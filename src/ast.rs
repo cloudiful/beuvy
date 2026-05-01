@@ -1,4 +1,7 @@
 use beuvy_runtime::input::InputType;
+use beuvy_runtime::text::{
+    FontFamilyRole, TypographyFontStyle, TypographyTextTransform,
+};
 use beuvy_runtime::utility::{UtilityTransitionProperty, UtilityTransitionTiming};
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
@@ -106,7 +109,7 @@ pub enum DeclarativeUiNode {
         disabled: bool,
         disabled_expr: Option<DeclarativeConditionExpr>,
         show_expr: Option<DeclarativeConditionExpr>,
-        label_size_override: Option<f32>,
+        label_typography_override: DeclarativeTypographyStyle,
     },
     Input {
         node_id: String,
@@ -155,7 +158,7 @@ pub enum DeclarativeUiNode {
         disabled: bool,
         disabled_expr: Option<DeclarativeConditionExpr>,
         show_expr: Option<DeclarativeConditionExpr>,
-        label_size_override: Option<f32>,
+        label_typography_override: DeclarativeTypographyStyle,
     },
     Template {
         node_id: String,
@@ -491,15 +494,29 @@ pub enum DeclarativeBinaryOp {
     NotEqual,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DeclarativeTextStyle {
     pub size: f32,
-    #[serde(default)]
+    pub family_role: Option<FontFamilyRole>,
+    pub weight: Option<u16>,
+    pub font_style: Option<TypographyFontStyle>,
+    pub line_height: Option<f32>,
+    pub letter_spacing_em: Option<f32>,
+    pub text_transform: Option<TypographyTextTransform>,
     pub color: Option<String>,
-    #[serde(default)]
     pub visual_style: DeclarativeVisualStyle,
-    #[serde(default)]
     pub state_visual_styles: DeclarativeStateVisualStyles,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DeclarativeTypographyStyle {
+    pub family_role: Option<FontFamilyRole>,
+    pub size: Option<f32>,
+    pub weight: Option<u16>,
+    pub font_style: Option<TypographyFontStyle>,
+    pub line_height: Option<f32>,
+    pub letter_spacing_em: Option<f32>,
+    pub text_transform: Option<TypographyTextTransform>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default, PartialEq)]

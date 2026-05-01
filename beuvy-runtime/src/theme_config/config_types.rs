@@ -19,13 +19,17 @@ pub struct UiThemeConfig {
 /// Font assets used by the UI kit.
 #[derive(Debug, Clone)]
 pub struct FontConfig {
-    pub path: String,
+    pub sans: String,
+    pub serif: String,
+    pub mono: String,
 }
 
 impl Default for FontConfig {
     fn default() -> Self {
         Self {
-            path: String::new(),
+            sans: String::new(),
+            serif: String::new(),
+            mono: String::new(),
         }
     }
 }
@@ -116,6 +120,25 @@ pub struct TypographyConfig {
     pub control_compact: f32,
     pub title: f32,
     pub display: f32,
+    pub leading_none: f32,
+    pub leading_tight: f32,
+    pub leading_snug: f32,
+    pub leading_normal: f32,
+    pub leading_relaxed: f32,
+    pub tracking_tighter: f32,
+    pub tracking_tight: f32,
+    pub tracking_normal: f32,
+    pub tracking_wide: f32,
+    pub tracking_wider: f32,
+    pub weight_thin: u16,
+    pub weight_extralight: u16,
+    pub weight_light: u16,
+    pub weight_normal: u16,
+    pub weight_medium: u16,
+    pub weight_semibold: u16,
+    pub weight_bold: u16,
+    pub weight_extrabold: u16,
+    pub weight_black: u16,
 }
 
 impl Default for TypographyConfig {
@@ -128,6 +151,25 @@ impl Default for TypographyConfig {
             control_compact: 16.0,
             title: 18.0,
             display: 20.0,
+            leading_none: 1.0,
+            leading_tight: 1.25,
+            leading_snug: 1.375,
+            leading_normal: 1.5,
+            leading_relaxed: 1.625,
+            tracking_tighter: -0.05,
+            tracking_tight: -0.025,
+            tracking_normal: 0.0,
+            tracking_wide: 0.025,
+            tracking_wider: 0.05,
+            weight_thin: 100,
+            weight_extralight: 200,
+            weight_light: 300,
+            weight_normal: 400,
+            weight_medium: 500,
+            weight_semibold: 600,
+            weight_bold: 700,
+            weight_extrabold: 800,
+            weight_black: 900,
         }
     }
 }

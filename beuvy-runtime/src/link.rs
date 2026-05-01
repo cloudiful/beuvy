@@ -1,6 +1,7 @@
 mod build;
 mod state;
 
+use crate::text::TypographyStyle;
 use bevy::prelude::*;
 
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -29,6 +30,7 @@ pub struct AddLink {
     pub text: String,
     pub class: Option<String>,
     pub label_class: Option<String>,
+    pub label_typography: TypographyStyle,
     pub visible: bool,
     pub disabled: bool,
 }
@@ -41,6 +43,7 @@ impl Default for AddLink {
             text: String::new(),
             class: None,
             label_class: None,
+            label_typography: TypographyStyle::default(),
             visible: true,
             disabled: false,
         }

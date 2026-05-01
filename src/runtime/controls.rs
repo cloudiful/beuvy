@@ -1,9 +1,10 @@
 use super::bindings::{condition_expr_matches, conditional_matches};
 use super::context::DeclarativeUiBuildContext;
-use super::text::{button_text_content, default_option_value};
+use super::text::{button_text_content, default_option_value, typography_with_override};
 use crate::ast::*;
 use beuvy_runtime::button::AddButton;
 use beuvy_runtime::input::{AddInput, InputType};
+use beuvy_runtime::text::control_typography;
 use beuvy_runtime::{AddSelect, AddSelectOption};
 use bevy::prelude::default;
 
@@ -29,6 +30,7 @@ pub(crate) fn build_declarative_button(
         disabled,
         disabled_expr,
         show_expr,
+        label_typography_override,
         ..
     } = node
     else {
@@ -43,6 +45,10 @@ pub(crate) fn build_declarative_button(
         localized_text,
         localized_text_format,
         class: (!class.is_empty()).then_some(class.clone()),
+        label_typography: typography_with_override(
+            control_typography(),
+            label_typography_override,
+        ),
         disabled: disabled_expr
             .as_ref()
             .map(|expr| condition_expr_matches(expr, context))
@@ -185,6 +191,7 @@ pub(crate) fn build_declarative_select(
         options,
         disabled,
         disabled_expr,
+        label_typography_override,
         ..
     } = node
     else {
@@ -213,6 +220,10 @@ pub(crate) fn build_declarative_select(
         value,
         options: built_options,
         class: (!class.is_empty()).then_some(class.clone()),
+        label_typography: typography_with_override(
+            control_typography(),
+            label_typography_override,
+        ),
         disabled: disabled_expr
             .as_ref()
             .map(|expr| condition_expr_matches(expr, context))

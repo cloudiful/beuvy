@@ -472,6 +472,7 @@ fn build_spawned_node(
                 text,
                 class: (!class.is_empty()).then_some(class.clone()),
                 label_class: (!class.is_empty()).then_some(class.clone()),
+                label_typography: super::text::typography_from_declarative_style(&style),
                 visible: show_expr
                     .as_ref()
                     .map(|expr| super::bindings::condition_expr_matches(expr, context))
@@ -982,11 +983,14 @@ fn merged_text_style(kind: &DeclarativeTextKind, mut style: DeclarativeTextStyle
             }
         }
         DeclarativeTextKind::Strong => {
+            style.weight.get_or_insert(600);
             if style.color.is_none() {
                 style.color = Some("#0f172a".to_string());
             }
         }
         DeclarativeTextKind::Emphasis => {
+            style.font_style
+                .get_or_insert(beuvy_runtime::text::TypographyFontStyle::Italic);
             if style.color.is_none() {
                 style.color = Some("#1d4ed8".to_string());
             }
@@ -1144,10 +1148,13 @@ fn list_marker_node_style() -> DeclarativeNodeStyle {
 fn build_list_marker_text(text: &str) -> beuvy_runtime::text::AddText {
     beuvy_runtime::text::AddText {
         text: text.to_string(),
-        size: 14.0,
         color: text_primary_color(),
         ..Default::default()
     }
+    .typography(beuvy_runtime::text::TypographyStyle {
+        font_size: 14.0,
+        ..Default::default()
+    })
 }
 
 #[cfg(test)]

@@ -178,7 +178,9 @@ fn apply_theme_variable(
     }
 
     match name {
-        "--font-ui" => config.font.path = unquote(value).to_string(),
+        "--font-ui" | "--font-sans" => config.font.sans = unquote(value).to_string(),
+        "--font-serif" => config.font.serif = unquote(value).to_string(),
+        "--font-mono" => config.font.mono = unquote(value).to_string(),
         "--border-regular" => config.border.regular = parse_px_value(name, value)?,
         "--border-tab" => config.border.tab = parse_px_value(name, value)?,
         "--border-emphasis" => config.border.emphasis = parse_px_value(name, value)?,
@@ -211,6 +213,43 @@ fn apply_theme_variable(
         "--spacing-button-compact-padding-y" => {
             config.spacing.button_compact_padding_y = parse_px_value(name, value)?
         }
+        "--leading-none" => config.typography.leading_none = parse_number_value(name, value)?,
+        "--leading-tight" => config.typography.leading_tight = parse_number_value(name, value)?,
+        "--leading-snug" => config.typography.leading_snug = parse_number_value(name, value)?,
+        "--leading-normal" => config.typography.leading_normal = parse_number_value(name, value)?,
+        "--leading-relaxed" => {
+            config.typography.leading_relaxed = parse_number_value(name, value)?
+        }
+        "--tracking-tighter" => {
+            config.typography.tracking_tighter = parse_number_value(name, value)?
+        }
+        "--tracking-tight" => config.typography.tracking_tight = parse_number_value(name, value)?,
+        "--tracking-normal" => {
+            config.typography.tracking_normal = parse_number_value(name, value)?
+        }
+        "--tracking-wide" => config.typography.tracking_wide = parse_number_value(name, value)?,
+        "--tracking-wider" => {
+            config.typography.tracking_wider = parse_number_value(name, value)?
+        }
+        "--font-weight-thin" => config.typography.weight_thin = parse_u16_value(name, value)?,
+        "--font-weight-extralight" => {
+            config.typography.weight_extralight = parse_u16_value(name, value)?
+        }
+        "--font-weight-light" => config.typography.weight_light = parse_u16_value(name, value)?,
+        "--font-weight-normal" => {
+            config.typography.weight_normal = parse_u16_value(name, value)?
+        }
+        "--font-weight-medium" => {
+            config.typography.weight_medium = parse_u16_value(name, value)?
+        }
+        "--font-weight-semibold" => {
+            config.typography.weight_semibold = parse_u16_value(name, value)?
+        }
+        "--font-weight-bold" => config.typography.weight_bold = parse_u16_value(name, value)?,
+        "--font-weight-extrabold" => {
+            config.typography.weight_extrabold = parse_u16_value(name, value)?
+        }
+        "--font-weight-black" => config.typography.weight_black = parse_u16_value(name, value)?,
         "--breakpoint-form-item-compact" => {
             config.responsive.form_item_compact_width = parse_px_value(name, value)?
         }
@@ -271,6 +310,22 @@ fn parse_px_value(name: &str, raw: &str) -> Result<f32, StyleSheetError> {
     value
         .parse::<f32>()
         .map_err(|_| StyleSheetError::new(format!("{name} expected px or unitless number")))
+}
+
+fn parse_number_value(name: &str, raw: &str) -> Result<f32, StyleSheetError> {
+    raw.trim().parse::<f32>().map_err(|_| {
+        StyleSheetError::new(format!(
+            "expected `{name}` to be a plain numeric value, got `{raw}`"
+        ))
+    })
+}
+
+fn parse_u16_value(name: &str, raw: &str) -> Result<u16, StyleSheetError> {
+    raw.trim().parse::<u16>().map_err(|_| {
+        StyleSheetError::new(format!(
+            "expected `{name}` to be an integer value, got `{raw}`"
+        ))
+    })
 }
 
 fn unquote(raw: &str) -> &str {

@@ -1,4 +1,4 @@
-use crate::ast::{DeclarativeSelectOption, DeclarativeUiNode};
+use crate::ast::{DeclarativeSelectOption, DeclarativeTypographyStyle, DeclarativeUiNode};
 use crate::error::DeclarativeUiAssetLoadError;
 use crate::parser::{
     DeclarativeStateSpec, attr, attr_error, bound_attr, dsl_error, element_children, model_attr,
@@ -52,7 +52,19 @@ pub(crate) fn parse_declarative_select_node(
         disabled,
         disabled_expr,
         show_expr,
-        label_size_override: class_patch.text_size,
+        label_typography_override: DeclarativeTypographyStyle {
+            family_role: class_patch
+                .font_family_role
+                .map(crate::parser::font_family_role_from_utility),
+            size: class_patch.font_size,
+            weight: class_patch.font_weight,
+            font_style: class_patch.font_style.map(crate::parser::font_style_from_utility),
+            line_height: class_patch.line_height,
+            letter_spacing_em: class_patch.letter_spacing_em,
+            text_transform: class_patch
+                .text_transform
+                .map(crate::parser::text_transform_from_utility),
+        },
     })
 }
 

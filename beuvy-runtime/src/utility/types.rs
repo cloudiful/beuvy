@@ -1,5 +1,26 @@
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum UtilityFontFamilyRole {
+    Sans,
+    Serif,
+    Mono,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum UtilityFontStyle {
+    Normal,
+    Italic,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum UtilityTextTransform {
+    None,
+    Uppercase,
+    Lowercase,
+    Capitalize,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum UtilityVal {
     Auto,
@@ -160,7 +181,13 @@ pub struct UtilityStylePatch {
     pub right: Option<UtilityVal>,
     pub top: Option<UtilityVal>,
     pub bottom: Option<UtilityVal>,
-    pub text_size: Option<f32>,
+    pub font_family_role: Option<UtilityFontFamilyRole>,
+    pub font_size: Option<f32>,
+    pub font_weight: Option<u16>,
+    pub font_style: Option<UtilityFontStyle>,
+    pub line_height: Option<f32>,
+    pub letter_spacing_em: Option<f32>,
+    pub text_transform: Option<UtilityTextTransform>,
     pub visual: UtilityVisualStylePatch,
     pub hover: UtilityVisualStylePatch,
     pub active: UtilityVisualStylePatch,

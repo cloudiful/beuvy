@@ -8,7 +8,7 @@ use crate::style::{
     apply_utility_patch, resolve_classes_with_fallback, root_visual_styles_from_patch,
     text_primary_color, text_visual_styles_from_patch,
 };
-use crate::text::AddText;
+use crate::text::{AddText, typography_from_patch};
 use bevy::picking::Pickable;
 use bevy::prelude::*;
 use bevy::text::TextLayout;
@@ -108,11 +108,10 @@ fn build_button_text(
     add_button: &AddButton,
     label_patch: &crate::utility::UtilityStylePatch,
 ) -> AddText {
+    let base_typography = typography_from_patch(label_patch, add_button.label_typography.clone());
     let base = AddText {
         text: add_button.text.clone(),
-        size: label_patch
-            .text_size
-            .unwrap_or_else(crate::style::font_size_control),
+        size: base_typography.font_size,
         color: label_patch
             .visual
             .text_color
@@ -120,7 +119,8 @@ fn build_button_text(
             .and_then(crate::style::resolve_color_value)
             .unwrap_or_else(text_primary_color),
         ..default()
-    };
+    }
+    .typography(base_typography);
 
     match (
         add_button.localized_text_format.clone(),

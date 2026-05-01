@@ -11,7 +11,7 @@ use crate::style::{
     resolve_classes_with_fallback, root_visual_styles_from_patch, scrollbar_width,
     text_primary_color,
 };
-use crate::text::AddText;
+use crate::text::{AddText, control_typography, typography_from_patch};
 use bevy::picking::Pickable;
 use bevy::prelude::*;
 use bevy::text::{Justify, LineHeight, TextLayout};
@@ -120,6 +120,7 @@ fn spawn_select_trigger(
                             .or(add_select.class.as_deref()),
                     )),
                     label_class: add_select.label_class.clone(),
+                    label_typography: add_select.label_typography.clone(),
                     ..default()
                 },
             ))
@@ -168,7 +169,7 @@ fn spawn_select_chevron_glyph(
                 AddText {
                     text: SELECT_CHEVRON_CLOSED.to_string(),
                     size: patch
-                        .text_size
+                        .font_size
                         .unwrap_or_else(crate::style::font_size_control),
                     line_height: LineHeight::RelativeToFont(1.0),
                     color: patch
@@ -178,7 +179,14 @@ fn spawn_select_chevron_glyph(
                         .and_then(crate::style::resolve_color_value)
                         .unwrap_or_else(text_primary_color),
                     ..default()
-                },
+                }
+                .typography(typography_from_patch(
+                    &patch,
+                    crate::text::TypographyStyle {
+                        line_height: LineHeight::RelativeToFont(1.0),
+                        ..control_typography()
+                    },
+                )),
             ))
             .id()
     })
@@ -241,6 +249,7 @@ fn spawn_select_option(
                             .or(add_select.class.as_deref()),
                     )),
                     label_class: add_select.label_class.clone(),
+                    label_typography: add_select.label_typography.clone(),
                     ..default()
                 },
             ))

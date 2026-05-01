@@ -48,8 +48,7 @@ fn apply_utility_token(
     token: &str,
     patch: &mut UtilityStylePatch,
 ) -> Result<(), ParseUtilityError> {
-    if let Some(size) = text::parse_text_size_token(config, token)? {
-        patch.text_size = Some(size);
+    if text::apply_text_utility_token(config, token, patch)? {
         return Ok(());
     }
     if border_radius::apply_border_radius_utility_token(config, token, patch)? {

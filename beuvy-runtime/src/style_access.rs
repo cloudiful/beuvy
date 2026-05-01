@@ -250,9 +250,19 @@ pub fn resolve_class_patch(classes: &str) -> Result<UtilityStylePatch, StyleShee
     parse_style_classes_with_sheet(&sheet, classes)
 }
 
-pub fn font_asset_path() -> String {
+pub fn sans_font_asset_path() -> String {
     let sheet = runtime_style_sheet();
-    crate::theme_config::ui_theme_asset_path(&sheet.config().font.path)
+    crate::theme_config::ui_theme_asset_path(&sheet.config().font.sans)
+}
+
+pub fn serif_font_asset_path() -> String {
+    let sheet = runtime_style_sheet();
+    crate::theme_config::ui_theme_asset_path(&sheet.config().font.serif)
+}
+
+pub fn mono_font_asset_path() -> String {
+    let sheet = runtime_style_sheet();
+    crate::theme_config::ui_theme_asset_path(&sheet.config().font.mono)
 }
 
 pub fn form_item_compact_width() -> f32 {

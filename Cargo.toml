@@ -11,6 +11,7 @@ homepage = "https://gitea.cloud1ful.com/games/beuvy"
 documentation = "https://docs.rs/beuvy"
 keywords = ["bevy", "ui", "gamedev", "declarative", "runtime"]
 categories = ["game-development", "gui", "parser-implementations"]
+exclude = ["assets/**", "target/**"]
 
 [workspace]
 members = [

@@ -41,6 +41,9 @@ pub(crate) use onclick::parse_onclick;
 #[allow(unused_imports)]
 pub(crate) use style::{parse_class_bindings, parse_utility_class_patch};
 pub(crate) use style::{parse_node_style, parse_state_visual_styles, parse_visual_style};
+pub(crate) use style::{
+    font_family_role_from_utility, font_style_from_utility, text_transform_from_utility,
+};
 pub(crate) use style_binding::parse_node_style_binding;
 
 use action::parse_literal;

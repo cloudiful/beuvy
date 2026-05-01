@@ -1,7 +1,7 @@
 mod build;
 mod state;
 
-use crate::text::LocalizedTextFormat;
+use crate::text::{LocalizedTextFormat, TypographyStyle};
 use bevy::{input_focus::InputFocus, prelude::*};
 use bevy_localization::TextKey;
 
@@ -54,6 +54,7 @@ pub struct AddButton {
     pub localized_text_format: Option<LocalizedTextFormat>,
     pub class: Option<String>,
     pub label_class: Option<String>,
+    pub label_typography: TypographyStyle,
     pub visible: bool,
     pub disabled: bool,
 }
@@ -68,6 +69,7 @@ impl Default for AddButton {
             localized_text_format: None,
             class: None,
             label_class: None,
+            label_typography: TypographyStyle::default(),
             visible: true,
             disabled: false,
         }

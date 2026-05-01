@@ -119,6 +119,12 @@ fn parse_raw_text_child(
         ref_binding: None,
         style: DeclarativeTextStyle {
             size: default_text_size_for_tag("span"),
+            family_role: None,
+            weight: None,
+            font_style: None,
+            line_height: None,
+            letter_spacing_em: None,
+            text_transform: None,
             color: None,
             visual_style: DeclarativeVisualStyle::default(),
             state_visual_styles: DeclarativeStateVisualStyles::default(),

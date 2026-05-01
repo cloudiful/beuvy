@@ -3,6 +3,7 @@ mod tests {
     use super::super::parse_utility_classes;
     use super::super::{
         UtilityAlignContent, UtilityAlignItems, UtilityAlignSelf, UtilityDisplay, UtilityFlexWrap,
+        UtilityFontFamilyRole, UtilityFontStyle, UtilityTextTransform,
         UtilityJustifyContent, UtilityOverflowAxis, UtilityRect, UtilityTransitionProperty,
         UtilityTransitionTiming, UtilityVal,
     };
@@ -151,7 +152,7 @@ mod tests {
         )
         .expect("text and theme numeric utilities should parse");
 
-        assert_eq!(patch.text_size, Some(16.0));
+        assert_eq!(patch.font_size, Some(16.0));
         assert_eq!(
             patch.padding,
             Some(UtilityRect {
@@ -183,7 +184,31 @@ mod tests {
             patch.visual.text_color.as_deref(),
             Some("var(--color-primary)")
         );
-        assert_eq!(patch.text_size, Some(18.0));
+        assert_eq!(patch.font_size, Some(18.0));
+    }
+
+    #[test]
+    fn parse_typography_family_weight_style_leading_tracking_and_transform() {
+        let patch = parse_utility_classes(
+            "font-sans font-bold italic leading-normal tracking-wide uppercase",
+        )
+        .expect("typography utilities should parse");
+
+        assert_eq!(patch.font_family_role, Some(UtilityFontFamilyRole::Sans));
+        assert_eq!(patch.font_weight, Some(700));
+        assert_eq!(patch.font_style, Some(UtilityFontStyle::Italic));
+        assert_eq!(patch.line_height, Some(1.5));
+        assert_eq!(patch.letter_spacing_em, Some(0.025));
+        assert_eq!(patch.text_transform, Some(UtilityTextTransform::Uppercase));
+    }
+
+    #[test]
+    fn parse_arbitrary_leading_and_tracking_values() {
+        let patch = parse_utility_classes("leading-[24px] tracking-[0.02em]")
+            .expect("arbitrary leading and tracking should parse");
+
+        assert_eq!(patch.line_height, Some(24.0));
+        assert_eq!(patch.letter_spacing_em, Some(0.02));
     }
 
     #[test]

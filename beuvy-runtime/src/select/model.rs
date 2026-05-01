@@ -1,6 +1,7 @@
 use crate::button::ButtonLabel;
 use crate::text::{
-    LocalizedTextFormat, set_localized_text, set_localized_text_format, set_plain_text,
+    LocalizedTextFormat, TypographyStyle, set_localized_text, set_localized_text_format,
+    set_plain_text,
 };
 use bevy::prelude::*;
 use bevy_localization::{Localization, TextKey};
@@ -79,6 +80,7 @@ pub struct AddSelect {
     pub class: Option<String>,
     pub trigger_class: Option<String>,
     pub label_class: Option<String>,
+    pub label_typography: TypographyStyle,
     pub panel_class: Option<String>,
     pub chevron_class: Option<String>,
     pub option_class: Option<String>,
@@ -95,6 +97,7 @@ impl Default for AddSelect {
             class: None,
             trigger_class: None,
             label_class: None,
+            label_typography: TypographyStyle::default(),
             panel_class: None,
             chevron_class: None,
             option_class: None,

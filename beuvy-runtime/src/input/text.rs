@@ -3,7 +3,7 @@ use crate::style::{
     control_radius, font_size_control, regular_border, text_disabled_color,
     text_placeholder_color, text_primary_color,
 };
-use crate::text::{AddText, FontResource, set_plain_text};
+use crate::text::{AddText, FontResource, control_typography, set_plain_text};
 use bevy::prelude::*;
 use bevy::text::{LineBreak, TextLayout};
 
@@ -74,6 +74,7 @@ pub(crate) fn input_text_bundle(add_input: &AddInput) -> AddText {
         },
         ..default()
     }
+    .typography(control_typography())
 }
 
 pub(crate) fn update_input_text(

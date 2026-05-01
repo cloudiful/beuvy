@@ -56,6 +56,7 @@ pub use ast::{
     DeclarativePositionType, DeclarativeRefSource, DeclarativeRuntimeExpr, DeclarativeScriptType,
     DeclarativeSelectOption, DeclarativeStateAssignment, DeclarativeStateVisualStyles,
     DeclarativeTextKeySource, DeclarativeTextKind, DeclarativeTextStyle,
+    DeclarativeTypographyStyle,
     DeclarativeTransitionProperty, DeclarativeTransitionTiming, DeclarativeUiAsset,
     DeclarativeUiNode, DeclarativeUiRect, DeclarativeUiTextContent, DeclarativeUiTextSegment,
     DeclarativeVal, DeclarativeValueExpr, DeclarativeVisualStyle,

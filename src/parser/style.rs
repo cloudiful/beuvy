@@ -1,4 +1,8 @@
 use super::*;
+use beuvy_runtime::utility::{UtilityFontFamilyRole, UtilityFontStyle, UtilityTextTransform};
+use beuvy_runtime::text::{
+    FontFamilyRole, TypographyFontStyle, TypographyTextTransform,
+};
 
 pub(crate) fn parse_node_style(
     node: XmlNode<'_, '_>,
@@ -44,8 +48,14 @@ pub(crate) fn parse_text_style(
     let class_patch = parse_utility_class_patch(node)?;
     Ok(DeclarativeTextStyle {
         size: class_patch
-            .text_size
+            .font_size
             .unwrap_or_else(|| default_text_size_for_tag(tag)),
+        family_role: class_patch.font_family_role.map(font_family_role_from_utility),
+        weight: class_patch.font_weight,
+        font_style: class_patch.font_style.map(font_style_from_utility),
+        line_height: class_patch.line_height,
+        letter_spacing_em: class_patch.letter_spacing_em,
+        text_transform: class_patch.text_transform.map(text_transform_from_utility),
         color: class_patch.visual.text_color.clone(),
         visual_style: visual_style_from_utility(&class_patch.visual),
         state_visual_styles: state_visual_styles_from_utility(&class_patch),
@@ -140,6 +150,34 @@ pub(super) fn transition_timing_from_utility(
     value: UtilityTransitionTiming,
 ) -> DeclarativeTransitionTiming {
     value.into()
+}
+
+pub(crate) fn font_family_role_from_utility(
+    value: UtilityFontFamilyRole,
+) -> FontFamilyRole {
+    match value {
+        UtilityFontFamilyRole::Sans => FontFamilyRole::Sans,
+        UtilityFontFamilyRole::Serif => FontFamilyRole::Serif,
+        UtilityFontFamilyRole::Mono => FontFamilyRole::Mono,
+    }
+}
+
+pub(crate) fn font_style_from_utility(value: UtilityFontStyle) -> TypographyFontStyle {
+    match value {
+        UtilityFontStyle::Normal => TypographyFontStyle::Normal,
+        UtilityFontStyle::Italic => TypographyFontStyle::Italic,
+    }
+}
+
+pub(crate) fn text_transform_from_utility(
+    value: UtilityTextTransform,
+) -> TypographyTextTransform {
+    match value {
+        UtilityTextTransform::None => TypographyTextTransform::None,
+        UtilityTextTransform::Uppercase => TypographyTextTransform::Uppercase,
+        UtilityTextTransform::Lowercase => TypographyTextTransform::Lowercase,
+        UtilityTextTransform::Capitalize => TypographyTextTransform::Capitalize,
+    }
 }
 
 pub(super) fn rect_from_utility(rect: &beuvy_runtime::utility::UtilityRect) -> DeclarativeUiRect {

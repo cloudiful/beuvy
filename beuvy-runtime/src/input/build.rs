@@ -16,7 +16,7 @@ use crate::style::{
     apply_utility_patch, checkbox_border_color, input_selection_color,
     resolve_classes_with_fallback, root_visual_styles_from_patch,
 };
-use crate::text::AddText;
+use crate::text::{AddText, control_typography, typography_from_patch};
 use bevy::picking::Pickable;
 use bevy::prelude::*;
 use core::f32::consts::PI;
@@ -186,6 +186,7 @@ pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)
                                     Node {
                                         width: Val::Px(8.0),
                                         height: Val::Px(8.0),
+                                        border_radius: BorderRadius::all(Val::Px(999.0)),
                                         ..default()
                                     },
                                     Visibility::Hidden,
@@ -261,10 +262,14 @@ pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)
                                 Pickable::IGNORE,
                                 AddText {
                                     size: text_patch
-                                        .text_size
+                                        .font_size
                                         .unwrap_or_else(crate::style::font_size_control),
                                     ..input_text_bundle(&text_add_input)
-                                },
+                                }
+                                .typography(typography_from_patch(
+                                    &text_patch,
+                                    control_typography(),
+                                )),
                                 InputScrollOffset::default(),
                                 text_node,
                             ))
@@ -406,5 +411,43 @@ mod tests {
 
         assert_eq!(mark_count, 2);
         assert_eq!(fill_count, 0);
+    }
+
+    #[test]
+    fn radio_builds_round_fill_dot() {
+        let mut app = App::new();
+        app.add_systems(Update, add_input);
+
+        let entity = app
+            .world_mut()
+            .spawn(AddInput {
+                input_type: InputType::Radio,
+                checked: true,
+                ..Default::default()
+            })
+            .id();
+
+        app.update();
+
+        let children = app
+            .world()
+            .entity(entity)
+            .get::<Children>()
+            .expect("radio should spawn indicator child");
+        let indicator = children[0];
+        let indicator_children = app
+            .world()
+            .entity(indicator)
+            .get::<Children>()
+            .expect("indicator should have visual children");
+        let fill = indicator_children[0];
+        let node = app
+            .world()
+            .entity(fill)
+            .get::<Node>()
+            .expect("radio fill should have node");
+
+        assert!(app.world().entity(fill).contains::<ToggleFill>());
+        assert_eq!(node.border_radius, BorderRadius::all(Val::Px(999.0)));
     }
 }

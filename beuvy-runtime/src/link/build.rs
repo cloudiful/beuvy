@@ -6,7 +6,7 @@ use crate::style::{
     apply_utility_patch, resolve_classes_with_fallback, root_visual_styles_from_patch,
     text_primary_color,
 };
-use crate::text::AddText;
+use crate::text::{AddText, typography_from_patch};
 use bevy::picking::Pickable;
 use bevy::prelude::*;
 
@@ -54,12 +54,14 @@ pub(super) fn add_link(mut commands: Commands, query: Query<(Entity, &AddLink)>)
                 let label = entity_commands.world_scope(|world| {
                     let mut label_node = Node::default();
                     apply_utility_patch(&mut label_node, &label_patch);
+                    let typography =
+                        typography_from_patch(&label_patch, add_link.label_typography.clone());
                     world
                         .spawn((
                             label_node,
                             AddText {
                                 text: add_link.text.clone(),
-                                size: label_patch.text_size.unwrap_or(15.0),
+                                size: typography.font_size,
                                 color: label_patch
                                     .visual
                                     .text_color
@@ -67,7 +69,8 @@ pub(super) fn add_link(mut commands: Commands, query: Query<(Entity, &AddLink)>)
                                     .and_then(crate::style::resolve_color_value)
                                     .unwrap_or_else(text_primary_color),
                                 ..default()
-                            },
+                            }
+                            .typography(typography),
                         ))
                         .id()
                 });
