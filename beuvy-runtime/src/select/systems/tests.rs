@@ -53,6 +53,7 @@ fn spawn_open_select(app: &mut App, trigger_y: f32) -> Entity {
     app.world_mut().entity_mut(select).insert(Select {
         name: "select".to_string(),
         value: "a".to_string(),
+        initial_value: "a".to_string(),
         options: Vec::new(),
         panel,
         trigger,
@@ -138,6 +139,7 @@ fn select_panel_uses_window_space_without_clip_ancestor() {
     app.world_mut().entity_mut(select).insert(Select {
         name: "select".to_string(),
         value: "a".to_string(),
+        initial_value: "a".to_string(),
         options: Vec::new(),
         panel,
         trigger,

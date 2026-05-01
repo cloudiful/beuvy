@@ -77,6 +77,8 @@ impl Plugin for UiKitPlugin {
             .add_plugins(link::LinkPlugin)
             .add_plugins(select::SelectPlugin)
             .add_plugins(interaction_style::UiStateStylePlugin)
+            .add_systems(Update, scroll::materialize_scroll_containers)
+            .add_observer(scroll::handle_mouse_wheel_scroll)
             .register_required_components::<AddText, build_pending::UiBuildPending>()
             .register_required_components::<AddButton, build_pending::UiBuildPending>()
             .register_required_components::<image::AddImage, build_pending::UiBuildPending>()

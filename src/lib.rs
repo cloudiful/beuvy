@@ -73,6 +73,7 @@ pub use runtime::{
     DeclarativeDisabledExpr, DeclarativeEventBindings, DeclarativeExplicitDisabled,
     DeclarativeFieldsetState, DeclarativeFormResetMessage, DeclarativeFormSubmitMessage,
     DeclarativeLabelForTarget, DeclarativeLabelNode,
+    DeclarativeActionMessage, DeclarativeEventData,
     DeclarativeLocalState, DeclarativeModelBinding, DeclarativeNodeId,
     DeclarativeNodeStyleBindingComponent, DeclarativeOnClickAssignment, DeclarativeRefBinding,
     DeclarativeRefRects, DeclarativeResolvedRef, DeclarativeRootComputedLocals,

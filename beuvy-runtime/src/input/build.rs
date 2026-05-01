@@ -5,8 +5,9 @@ use super::text::{
     default_textarea_node, input_text_bundle, input_text_marker, input_text_node,
 };
 use super::{
-    AddInput, DisabledInput, InputCaret, InputClickState, InputField, InputScrollOffset,
-    InputSelection, InputType, InputViewport, RangeState, ToggleFill, ToggleIndicator, UndoStack,
+    AddInput, CheckboxMark, DisabledInput, InputCaret, InputClickState, InputField,
+    InputScrollOffset, InputSelection, InputType, InputViewport, RangeState, ToggleFill,
+    ToggleIndicator, UndoStack,
 };
 use crate::build_pending::UiBuildPending;
 use crate::focus::{UiFocusable, hidden_outline};
@@ -18,12 +19,36 @@ use crate::style::{
 use crate::text::AddText;
 use bevy::picking::Pickable;
 use bevy::prelude::*;
+use core::f32::consts::PI;
 
 const DEFAULT_INPUT_CLASS: &str = "input-root";
 const DEFAULT_TEXTAREA_CLASS: &str = "textarea-root";
 const DEFAULT_RANGE_CLASS: &str = "input-range-root";
 const DEFAULT_CHECKBOX_CLASS: &str = "checkbox-root";
 const DEFAULT_RADIO_CLASS: &str = "radio-root";
+
+fn checkbox_mark_stroke(
+    width: f32,
+    height: f32,
+    left: f32,
+    top: f32,
+    rotation: f32,
+) -> impl Bundle {
+    (
+        CheckboxMark,
+        Pickable::IGNORE,
+        Node {
+            position_type: PositionType::Absolute,
+            width: Val::Px(width),
+            height: Val::Px(height),
+            left: Val::Px(left),
+            top: Val::Px(top),
+            ..default()
+        },
+        UiTransform::from_rotation(Rot2::radians(rotation)),
+        BackgroundColor(crate::style::text_primary_color()),
+    )
+}
 
 pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)>) {
     for (entity, add_input) in query {
@@ -153,25 +178,36 @@ pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)
                                 BackgroundColor(Color::NONE),
                             ))
                             .id();
-                        let fill_size = if add_input.input_type == InputType::Radio {
-                            8.0
+                        if add_input.input_type == InputType::Radio {
+                            let fill = world
+                                .spawn((
+                                    ToggleFill,
+                                    Pickable::IGNORE,
+                                    Node {
+                                        width: Val::Px(8.0),
+                                        height: Val::Px(8.0),
+                                        ..default()
+                                    },
+                                    Visibility::Hidden,
+                                    BackgroundColor(crate::style::text_primary_color()),
+                                ))
+                                .id();
+                            world.entity_mut(indicator).add_child(fill);
                         } else {
-                            10.0
-                        };
-                        let fill = world
-                            .spawn((
-                                ToggleFill,
-                                Pickable::IGNORE,
-                                Node {
-                                    width: Val::Px(fill_size),
-                                    height: Val::Px(fill_size),
-                                    ..default()
-                                },
-                                Visibility::Hidden,
-                                BackgroundColor(crate::style::text_primary_color()),
-                            ))
-                            .id();
-                        world.entity_mut(indicator).add_child(fill);
+                            let short_stroke = world
+                                .spawn((
+                                    checkbox_mark_stroke(3.0, 8.0, 4.5, 8.5, -PI / 4.0),
+                                    Visibility::Hidden,
+                                ))
+                                .id();
+                            let long_stroke = world
+                                .spawn((
+                                    checkbox_mark_stroke(3.0, 13.0, 9.5, 4.5, PI / 4.0),
+                                    Visibility::Hidden,
+                                ))
+                                .id();
+                            world.entity_mut(indicator).add_children(&[short_stroke, long_stroke]);
+                        }
                         world.entity_mut(input_entity).add_child(indicator);
                     });
                 } else {
@@ -286,7 +322,14 @@ pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)
 pub(super) fn sync_toggle_visuals(
     fields: Query<(&InputField, &Children), Or<(Changed<InputField>, Added<InputField>)>>,
     indicators: Query<&Children, With<ToggleIndicator>>,
-    mut fills: Query<(&mut Visibility, &mut Node, &mut BackgroundColor), With<ToggleFill>>,
+    mut fills: Query<
+        (&mut Visibility, &mut Node, &mut BackgroundColor),
+        (With<ToggleFill>, Without<CheckboxMark>),
+    >,
+    mut marks: Query<
+        (&mut Visibility, &mut BackgroundColor),
+        (With<CheckboxMark>, Without<ToggleFill>),
+    >,
 ) {
     for (field, children) in &fields {
         if !field.is_toggle() {
@@ -297,7 +340,16 @@ pub(super) fn sync_toggle_visuals(
                 continue;
             };
             for fill in fill_children.iter() {
-                let Ok((mut visibility, _node, mut color)) = fills.get_mut(fill) else {
+                if let Ok((mut visibility, _node, mut color)) = fills.get_mut(fill) {
+                    *visibility = if field.checked {
+                        Visibility::Visible
+                    } else {
+                        Visibility::Hidden
+                    };
+                    color.0 = crate::style::text_primary_color();
+                    continue;
+                }
+                let Ok((mut visibility, mut color)) = marks.get_mut(fill) else {
                     continue;
                 };
                 *visibility = if field.checked {
@@ -308,5 +360,51 @@ pub(super) fn sync_toggle_visuals(
                 color.0 = crate::style::text_primary_color();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checkbox_builds_checkmark_strokes_instead_of_fill_dot() {
+        let mut app = App::new();
+        app.add_systems(Update, add_input);
+
+        let entity = app
+            .world_mut()
+            .spawn(AddInput {
+                input_type: InputType::Checkbox,
+                checked: true,
+                ..Default::default()
+            })
+            .id();
+
+        app.update();
+
+        let children = app
+            .world()
+            .entity(entity)
+            .get::<Children>()
+            .expect("checkbox should spawn indicator child");
+        let indicator = children[0];
+        let indicator_children = app
+            .world()
+            .entity(indicator)
+            .get::<Children>()
+            .expect("indicator should have visual children");
+
+        let mark_count = indicator_children
+            .iter()
+            .filter(|child| app.world().entity(*child).contains::<CheckboxMark>())
+            .count();
+        let fill_count = indicator_children
+            .iter()
+            .filter(|child| app.world().entity(*child).contains::<ToggleFill>())
+            .count();
+
+        assert_eq!(mark_count, 2);
+        assert_eq!(fill_count, 0);
     }
 }

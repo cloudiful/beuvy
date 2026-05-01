@@ -1,5 +1,6 @@
 use beuvy_runtime::input::InputType;
 use beuvy_runtime::input::InputValueChangedMessage;
+use beuvy_runtime::scroll_container_node;
 use beuvy_runtime::text::set_plain_text;
 use beuvy_runtime::{AddButton, AddInput, AddSelect, AddSelectOption, AddText, UiKitPlugin};
 use bevy::prelude::*;
@@ -29,14 +30,15 @@ fn setup(mut commands: Commands) {
 
     commands
         .spawn((
-            Node {
+            scroll_container_node(Node {
                 width: Val::Percent(100.0),
                 height: Val::Percent(100.0),
                 padding: UiRect::all(Val::Px(24.0)),
                 column_gap: Val::Px(20.0),
-                overflow: Overflow::visible(),
+                align_items: AlignItems::Start,
                 ..default()
-            },
+            }),
+            ScrollPosition::default(),
             BackgroundColor(Color::srgb_u8(245, 247, 250)),
         ))
         .with_children(|parent| {

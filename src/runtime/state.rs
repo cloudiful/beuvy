@@ -5,6 +5,8 @@ use crate::ast::{
     DeclarativeUiTextContent,
 };
 use crate::value::UiValue;
+use beuvy_runtime::input::InputRuntimeValue;
+use bevy::input::mouse::MouseScrollUnit;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
@@ -61,6 +63,41 @@ pub struct DeclarativeResolvedRef(pub String);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct DeclarativeEventBindings(pub Vec<ResolvedDeclarativeEventBinding>);
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum DeclarativeEventData {
+    Activate,
+    Input {
+        value: String,
+        runtime_value: InputRuntimeValue,
+    },
+    Change {
+        value: String,
+    },
+    Scroll {
+        scroll_x: f32,
+        scroll_y: f32,
+    },
+    Wheel {
+        delta_x: f32,
+        delta_y: f32,
+        unit: MouseScrollUnit,
+    },
+    Submit {
+        values: HashMap<String, UiValue>,
+    },
+    Reset,
+}
+
+#[derive(Message, Debug, Clone, PartialEq)]
+pub struct DeclarativeActionMessage {
+    pub entity: Entity,
+    pub node_id: String,
+    pub kind: DeclarativeEventKind,
+    pub action_id: String,
+    pub params: BTreeMap<String, String>,
+    pub event_data: DeclarativeEventData,
+}
 
 #[derive(Component, Debug, Clone, Default, PartialEq)]
 pub struct DeclarativeLocalState(pub HashMap<String, UiValue>);

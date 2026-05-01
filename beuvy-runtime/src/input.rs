@@ -244,6 +244,9 @@ pub(crate) struct ToggleIndicator;
 #[derive(Component, Debug, Clone, Copy)]
 pub(crate) struct ToggleFill;
 
+#[derive(Component, Debug, Clone, Copy)]
+pub(crate) struct CheckboxMark;
+
 #[derive(Message, Debug, Clone)]
 pub struct InputValueChangedMessage {
     pub entity: Entity,

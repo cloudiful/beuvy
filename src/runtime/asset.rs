@@ -1,7 +1,9 @@
 use super::state::{DeclarativeRefRects, DeclarativeUiRuntimeValues};
 use super::sync::{
     apply_declarative_local_state_assignments, handle_declarative_label_click,
-    infer_wrapped_label_targets, materialize_declarative_overflow_scroll,
+    dispatch_activate_actions, dispatch_input_actions, dispatch_scroll_actions,
+    dispatch_select_change_actions, dispatch_submit_reset_actions, dispatch_wheel_actions,
+    infer_wrapped_label_targets,
     materialize_declarative_refs, sync_declarative_class_bindings, sync_declarative_disabled,
     sync_declarative_field_values, sync_declarative_image_bindings,
     sync_declarative_link_bindings, sync_declarative_node_style_bindings,
@@ -12,7 +14,9 @@ use super::semantic::{
     handle_form_button_clicks, handle_form_input_submits, handle_label_clicks,
     sync_fieldset_disabled_states,
 };
-use super::state::{DeclarativeFormResetMessage, DeclarativeFormSubmitMessage};
+use super::state::{
+    DeclarativeActionMessage, DeclarativeFormResetMessage, DeclarativeFormSubmitMessage,
+};
 use crate::ast::DeclarativeUiAsset;
 use crate::error::DeclarativeUiAssetLoadError;
 use crate::style::{BeuvyStyleSource, replace_style_source};
@@ -72,8 +76,10 @@ impl Plugin for DeclarativeUiPlugin {
             .register_asset_loader(DeclarativeUiAssetLoader)
             .init_resource::<DeclarativeUiRuntimeValues>()
             .init_resource::<DeclarativeRefRects>()
+            .add_message::<DeclarativeActionMessage>()
             .add_message::<DeclarativeFormSubmitMessage>()
             .add_message::<DeclarativeFormResetMessage>()
+            .add_observer(dispatch_wheel_actions)
             .add_systems(
                 Update,
                 (
@@ -82,7 +88,6 @@ impl Plugin for DeclarativeUiPlugin {
                     handle_label_clicks,
                     handle_form_button_clicks,
                     handle_form_input_submits,
-                    materialize_declarative_overflow_scroll,
                     materialize_declarative_refs,
                     sync_declarative_visibility,
                     sync_declarative_text_bindings,
@@ -90,6 +95,11 @@ impl Plugin for DeclarativeUiPlugin {
                     sync_declarative_field_values,
                     sync_declarative_image_bindings,
                     sync_declarative_link_bindings,
+                    dispatch_activate_actions,
+                    dispatch_input_actions,
+                    dispatch_select_change_actions,
+                    dispatch_scroll_actions,
+                    dispatch_submit_reset_actions,
                 ),
             )
             .add_systems(Update, write_input_values_to_runtime_store)

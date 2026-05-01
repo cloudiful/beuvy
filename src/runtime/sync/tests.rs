@@ -6,23 +6,35 @@ use crate::ast::{
     DeclarativeUiTextContent, DeclarativeUiTextSegment,
 };
 use crate::runtime::state::{
-    DeclarativeClassBindings, DeclarativeLocalState, DeclarativeModelBinding,
+    DeclarativeActionMessage, DeclarativeClassBindings, DeclarativeEventBindings,
+    DeclarativeEventData, DeclarativeFormResetMessage, DeclarativeFormSubmitMessage,
+    DeclarativeLocalState, DeclarativeModelBinding, DeclarativeNodeId,
     DeclarativeNodeStyleBindingComponent, DeclarativeRefBinding, DeclarativeRefRects,
     DeclarativeResolvedRef, DeclarativeRootComputedLocals, DeclarativeRootViewModel,
     DeclarativeSelectTextBindings, DeclarativeShowExpr, DeclarativeTextBinding,
     DeclarativeUiRuntimeValues, DeclarativeValueBinding,
+    ResolvedDeclarativeEventBinding,
 };
+use crate::DeclarativeEventKind;
 use crate::value::UiValue;
+use beuvy_runtime::button::ButtonClickMessage;
+use beuvy_runtime::link::LinkActivatedMessage;
 use beuvy_runtime::Select;
 use beuvy_runtime::button::ButtonLabel;
 use beuvy_runtime::input::{
     InputField, InputRuntimeValue, InputType, InputValueChangedMessage, TextEditState, UndoStack,
 };
 use beuvy_runtime::select::SelectOptionState;
+use beuvy_runtime::SelectValueChangedMessage;
+use bevy::camera::NormalizedRenderTarget;
+use bevy::input::mouse::MouseScrollUnit;
+use bevy::picking::backend::HitData;
+use bevy::picking::events::{Pointer, Scroll};
 use beuvy_runtime::text::FontResource;
 use bevy::ecs::system::SystemState;
+use bevy::ecs::message::Messages;
 use bevy::prelude::*;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 fn test_input_field(input_type: InputType, value: &str) -> InputField {
     InputField {
@@ -44,6 +56,23 @@ fn test_input_field(input_type: InputType, value: &str) -> InputField {
         preferred_caret_x: None,
         undo_stack: UndoStack::default(),
     }
+}
+
+fn test_event_binding(kind: DeclarativeEventKind) -> DeclarativeEventBindings {
+    DeclarativeEventBindings(vec![ResolvedDeclarativeEventBinding {
+        kind,
+        action_id: format!("action.{kind:?}").to_lowercase(),
+        params: BTreeMap::from([("key".to_string(), "value".to_string())]),
+    }])
+}
+
+fn action_messages(world: &mut World) -> Vec<DeclarativeActionMessage> {
+    world.flush();
+    world
+        .resource::<Messages<DeclarativeActionMessage>>()
+        .iter_current_update_messages()
+        .cloned()
+        .collect()
 }
 
 #[test]
@@ -106,6 +135,56 @@ fn value_binding_does_not_write_input_change_to_runtime_store() {
             .get("settings.volume")
             .is_none()
     );
+}
+
+#[test]
+fn button_click_dispatches_activate_action_message() {
+    let mut app = App::new();
+    app.add_message::<ButtonClickMessage>()
+        .add_message::<DeclarativeActionMessage>()
+        .add_systems(Update, dispatch_activate_actions);
+
+    let entity = app.world_mut().spawn((
+        DeclarativeNodeId("button_node".to_string()),
+        test_event_binding(DeclarativeEventKind::Activate),
+    )).id();
+
+    app.world_mut().write_message(ButtonClickMessage {
+        button: Default::default(),
+        entity,
+    });
+    app.update();
+
+    let actions = action_messages(app.world_mut());
+    assert_eq!(actions.len(), 1);
+    assert_eq!(actions[0].entity, entity);
+    assert_eq!(actions[0].node_id, "button_node");
+    assert_eq!(actions[0].kind, DeclarativeEventKind::Activate);
+    assert_eq!(actions[0].event_data, DeclarativeEventData::Activate);
+}
+
+#[test]
+fn link_activate_dispatches_activate_action_message() {
+    let mut app = App::new();
+    app.add_message::<LinkActivatedMessage>()
+        .add_message::<DeclarativeActionMessage>()
+        .add_systems(Update, dispatch_activate_actions);
+
+    let entity = app.world_mut().spawn((
+        DeclarativeNodeId("link_node".to_string()),
+        test_event_binding(DeclarativeEventKind::Activate),
+    )).id();
+
+    app.world_mut().write_message(LinkActivatedMessage {
+        entity,
+        name: "docs".to_string(),
+        href: "/docs".to_string(),
+    });
+    app.update();
+
+    let actions = action_messages(app.world_mut());
+    assert_eq!(actions.len(), 1);
+    assert_eq!(actions[0].event_data, DeclarativeEventData::Activate);
 }
 
 #[test]
@@ -188,6 +267,182 @@ fn checkbox_v_model_writes_bool_to_runtime_store() {
             .get("settings.enabled"),
         Some(&UiValue::Bool(true))
     );
+}
+
+#[test]
+fn input_change_dispatches_input_and_change_action_messages() {
+    let mut app = App::new();
+    app.add_message::<InputValueChangedMessage>()
+        .add_message::<DeclarativeActionMessage>()
+        .add_systems(Update, dispatch_input_actions);
+
+    let entity = app.world_mut().spawn((
+        DeclarativeNodeId("input_node".to_string()),
+        DeclarativeEventBindings(vec![
+            ResolvedDeclarativeEventBinding {
+                kind: DeclarativeEventKind::Input,
+                action_id: "action.input".to_string(),
+                params: BTreeMap::new(),
+            },
+            ResolvedDeclarativeEventBinding {
+                kind: DeclarativeEventKind::Change,
+                action_id: "action.change".to_string(),
+                params: BTreeMap::new(),
+            },
+        ]),
+    )).id();
+
+    app.world_mut().write_message(InputValueChangedMessage {
+        entity,
+        name: "title".to_string(),
+        value: "next".to_string(),
+        runtime_value: InputRuntimeValue::Text("next".to_string()),
+    });
+    app.update();
+
+    let actions = action_messages(app.world_mut());
+    assert_eq!(actions.len(), 2);
+    assert!(actions.iter().any(|action| matches!(
+        &action.event_data,
+        DeclarativeEventData::Input { value, runtime_value }
+            if value == "next" && runtime_value == &InputRuntimeValue::Text("next".to_string())
+    )));
+    assert!(actions.iter().any(|action| matches!(
+        &action.event_data,
+        DeclarativeEventData::Change { value } if value == "next"
+    )));
+}
+
+#[test]
+fn select_change_dispatches_change_action_message() {
+    let mut app = App::new();
+    app.add_message::<SelectValueChangedMessage>()
+        .add_message::<DeclarativeActionMessage>()
+        .add_systems(Update, dispatch_select_change_actions);
+
+    let entity = app.world_mut().spawn((
+        DeclarativeNodeId("select_node".to_string()),
+        test_event_binding(DeclarativeEventKind::Change),
+    )).id();
+
+    app.world_mut().write_message(SelectValueChangedMessage {
+        entity,
+        name: "theme".to_string(),
+        value: "dark".to_string(),
+    });
+    app.update();
+
+    let actions = action_messages(app.world_mut());
+    assert_eq!(actions.len(), 1);
+    assert!(matches!(
+        &actions[0].event_data,
+        DeclarativeEventData::Change { value } if value == "dark"
+    ));
+}
+
+#[test]
+fn scroll_position_change_dispatches_scroll_action_message() {
+    let mut app = App::new();
+    app.add_message::<DeclarativeActionMessage>()
+        .add_systems(Update, dispatch_scroll_actions);
+
+    let entity = app.world_mut().spawn((
+        DeclarativeNodeId("scroll_node".to_string()),
+        test_event_binding(DeclarativeEventKind::Scroll),
+        ScrollPosition(Vec2::ZERO),
+    )).id();
+
+    app.world_mut().entity_mut(entity).insert(ScrollPosition(Vec2::new(12.0, 34.0)));
+    app.update();
+
+    let actions = action_messages(app.world_mut());
+    assert_eq!(actions.len(), 1);
+    assert!(matches!(
+        &actions[0].event_data,
+        DeclarativeEventData::Scroll { scroll_x, scroll_y }
+            if *scroll_x == 12.0 && *scroll_y == 34.0
+    ));
+}
+
+#[test]
+fn wheel_pointer_event_dispatches_wheel_action_message() {
+    let mut app = App::new();
+    app.add_message::<DeclarativeActionMessage>()
+        .add_observer(dispatch_wheel_actions);
+
+    let entity = app.world_mut().spawn((
+        DeclarativeNodeId("wheel_node".to_string()),
+        test_event_binding(DeclarativeEventKind::Wheel),
+    )).id();
+    app.world_mut().flush();
+
+    let pointer = Pointer::new(
+        bevy::picking::pointer::PointerId::Mouse,
+        bevy::picking::pointer::Location {
+            target: NormalizedRenderTarget::None {
+                width: 1280,
+                height: 720,
+            },
+            position: Vec2::new(20.0, 40.0),
+        },
+        Scroll {
+            unit: MouseScrollUnit::Line,
+            x: 1.0,
+            y: -2.0,
+            hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
+        },
+        entity,
+    );
+    app.world_mut().trigger(pointer);
+
+    let actions = action_messages(app.world_mut());
+    assert_eq!(actions.len(), 1);
+    assert!(matches!(
+        &actions[0].event_data,
+        DeclarativeEventData::Wheel { delta_x, delta_y, unit }
+            if *delta_x == 1.0 && *delta_y == -2.0 && *unit == MouseScrollUnit::Line
+    ));
+}
+
+#[test]
+fn form_submit_and_reset_dispatch_action_messages() {
+    let mut app = App::new();
+    app.add_message::<DeclarativeFormSubmitMessage>()
+        .add_message::<DeclarativeFormResetMessage>()
+        .add_message::<DeclarativeActionMessage>()
+        .add_systems(Update, dispatch_submit_reset_actions);
+
+    let entity = app.world_mut().spawn((
+        DeclarativeNodeId("form_node".to_string()),
+        DeclarativeEventBindings(vec![
+            ResolvedDeclarativeEventBinding {
+                kind: DeclarativeEventKind::Submit,
+                action_id: "action.submit".to_string(),
+                params: BTreeMap::new(),
+            },
+            ResolvedDeclarativeEventBinding {
+                kind: DeclarativeEventKind::Reset,
+                action_id: "action.reset".to_string(),
+                params: BTreeMap::new(),
+            },
+        ]),
+    )).id();
+
+    app.world_mut().write_message(DeclarativeFormSubmitMessage {
+        entity,
+        values: HashMap::from([("name".to_string(), UiValue::from("pilot"))]),
+    });
+    app.world_mut()
+        .write_message(DeclarativeFormResetMessage { entity });
+    app.update();
+
+    let actions = action_messages(app.world_mut());
+    assert_eq!(actions.len(), 2);
+    assert!(actions.iter().any(|action| matches!(
+        &action.event_data,
+        DeclarativeEventData::Submit { values } if values.get("name") == Some(&UiValue::from("pilot"))
+    )));
+    assert!(actions.iter().any(|action| action.event_data == DeclarativeEventData::Reset));
 }
 
 #[test]
