@@ -177,7 +177,6 @@ fn setup(mut commands: Commands) {
                             name: "mode".to_string(),
                             input_type: InputType::Radio,
                             value: "easy".to_string(),
-                            input_value: Some("easy".to_string()),
                             checked: true,
                             ..default()
                         },
@@ -189,7 +188,6 @@ fn setup(mut commands: Commands) {
                             name: "mode".to_string(),
                             input_type: InputType::Radio,
                             value: "hard".to_string(),
-                            input_value: Some("hard".to_string()),
                             ..default()
                         },
                     );

@@ -79,18 +79,24 @@ fn can_insert_char(field: &InputField, chr: char) -> bool {
 }
 
 pub(crate) fn sync_radio_groups(
-    changed: Query<(Entity, &InputField), Changed<InputField>>,
-    mut radios: Query<(Entity, &mut InputField)>,
+    mut queries: ParamSet<(
+        Query<(Entity, &InputField), Changed<InputField>>,
+        Query<(Entity, &mut InputField)>,
+    )>,
 ) {
-    for (entity, field) in &changed {
-        if field.input_type != InputType::Radio || !field.checked {
-            continue;
-        }
-        for (other_entity, mut other) in &mut radios {
+    let active_groups: Vec<(Entity, String)> = queries
+        .p0()
+        .iter()
+        .filter(|(_, field)| field.input_type == InputType::Radio && field.checked)
+        .map(|(entity, field)| (entity, field.name.clone()))
+        .collect();
+
+    for (entity, group_name) in active_groups {
+        for (other_entity, mut other) in &mut queries.p1() {
             if other_entity == entity || other.input_type != InputType::Radio {
                 continue;
             }
-            if other.name == field.name && other.checked {
+            if other.name == group_name && other.checked {
                 other.checked = false;
             }
         }
