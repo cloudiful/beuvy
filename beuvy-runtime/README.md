@@ -169,16 +169,22 @@ layer.
 
 ## Fonts
 
-`beuvy-runtime` loads its default UI font from the active theme's
-`--font-ui` token. The built-in stylesheet points that token at
-`fonts/SarasaFixedSC-Regular.ttf`, and application stylesheets can override it
-with their own asset path:
+`beuvy-runtime` loads its UI font from the active theme's `--font-ui` token.
+The published crate does not ship a bundled default font, so applications
+should either provide a font path in their stylesheet or insert a
+`FontResource` before `UiKitPlugin`.
+
+Application stylesheets can point `--font-ui` at a project asset path:
 
 ```css
 @theme {
   --font-ui: "fonts/YourFont.ttf";
 }
 ```
+
+The repository examples still load `fonts/SarasaFixedSC-Regular.ttf` from the
+workspace assets directory, but that font is not included in the published
+crate tarball.
 
 If your app wants full control, insert a `FontResource` yourself before
 `UiKitPlugin`; the runtime leaves an existing resource untouched:

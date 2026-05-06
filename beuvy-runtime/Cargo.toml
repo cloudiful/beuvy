@@ -11,6 +11,7 @@ homepage.workspace = true
 documentation = "https://docs.rs/beuvy-runtime"
 keywords = ["bevy", "ui", "gamedev", "utility", "controls"]
 categories = ["game-development", "gui"]
+exclude = ["assets/**"]
 
 [dependencies]
 arboard = { version = "3", default-features = false }

@@ -1,5 +1,6 @@
 use beuvy_runtime::button::ButtonClickMessage;
 use beuvy_runtime::input::{InputType, InputValueChangedMessage};
+use beuvy_runtime::text::FontResource;
 use beuvy_runtime::text::set_plain_text;
 use beuvy_runtime::{
     AddButton, AddInput, AddSelect, AddSelectOption, AddText, SelectValueChangedMessage,
@@ -40,8 +41,11 @@ fn main() {
         .run();
 }
 
-fn setup(mut commands: Commands) {
+fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn(Camera2d);
+    commands.insert_resource(FontResource::from_handle(
+        asset_server.load("fonts/SarasaFixedSC-Regular.ttf"),
+    ));
 
     commands
         .spawn((
