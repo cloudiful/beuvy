@@ -39,6 +39,26 @@ beuvy = "0.1.0"
 Low-level runtime usage lives in
 [`beuvy-runtime/README.md`](./beuvy-runtime/README.md).
 
+Quick try:
+
+```bash
+cargo run --example declarative_vue
+```
+
+## Example
+
+Run the Vue-style page example with:
+
+```bash
+cargo run --example declarative_vue
+```
+
+It shows:
+
+- Rust props via `DeclarativeUiBuildContext::with_root`
+- Rust runtime values via `DeclarativeUiRuntimeValues`
+- Rust actions via `set_action_resolver` and `DeclarativeActionMessage`
+
 ## Vue-Style Authoring
 
 `beuvy` accepts a compact SFC-like format with top-level `<template>`, optional
@@ -105,7 +125,7 @@ use beuvy::DeclarativeUiPlugin;
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
-        .add_plugins(DeclarativeUiPlugin)
+        .add_plugins(DeclarativeUiPlugin::default())
         .run();
 }
 ```

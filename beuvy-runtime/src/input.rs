@@ -181,6 +181,7 @@ impl InputField {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct InputText;
 
+#[allow(dead_code)]
 #[derive(Component, Debug, Clone, Copy)]
 pub(crate) struct InputIndicator;
 
@@ -205,6 +206,7 @@ pub(crate) struct SelectionSegmentPool {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct InputCaret;
 
+#[allow(dead_code)]
 #[derive(Component, Debug, Clone, Copy)]
 pub(crate) struct InputCheckRoot;
 

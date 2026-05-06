@@ -93,6 +93,7 @@ pub(crate) fn resolve_color_value(raw: &str) -> Option<Color> {
         .or_else(|| beuvy_runtime::style::resolve_color_value(raw))
 }
 
+#[allow(dead_code)]
 pub(crate) fn scrollbar_width() -> f32 {
     current_style_sheet()
         .ok()

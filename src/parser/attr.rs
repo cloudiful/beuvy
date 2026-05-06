@@ -90,10 +90,14 @@ pub(crate) fn attr<'a>(node: XmlNode<'a, 'a>, name: &str) -> Option<&'a str> {
 
 pub(crate) fn parse_mustache_expr(raw: &str) -> Option<&str> {
     let raw = raw.trim();
-    raw.strip_prefix("{{")
-        .and_then(|value| value.strip_suffix("}}"))
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
+    let inner = raw
+        .strip_prefix("{{")
+        .and_then(|value| value.strip_suffix("}}"))?
+        .trim();
+    if inner.is_empty() || inner.contains("{{") || inner.contains("}}") {
+        return None;
+    }
+    Some(inner)
 }
 
 pub(crate) fn bound_attr<'a>(node: XmlNode<'a, 'a>, name: &str) -> Option<&'a str> {

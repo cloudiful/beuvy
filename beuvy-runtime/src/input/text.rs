@@ -147,6 +147,7 @@ pub fn set_input_value(
     true
 }
 
+#[allow(dead_code)]
 pub(crate) fn default_check_input_node() -> Node {
     Node {
         min_width: Val::Px(18.0),
@@ -169,6 +170,7 @@ pub(crate) fn apply_check_input_shape(node: &mut Node, input_type: InputType) {
     }
 }
 
+#[allow(dead_code)]
 pub(crate) fn default_check_indicator_node(input_type: InputType) -> Node {
     let mut node = Node {
         width: Val::Px(10.0),

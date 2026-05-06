@@ -550,6 +550,36 @@ mod tests {
     }
 
     #[test]
+    fn block_nodes_parse_multiple_mustaches_with_static_separator() {
+        let asset = parse_declarative_ui_asset(
+            r#"<template><li>{{ item.name }} - {{ item.count }}</li></template>"#,
+        )
+        .expect("multiple mustaches should parse");
+
+        let DeclarativeUiNode::Container { children, .. } = asset.root else {
+            panic!("expected container node");
+        };
+        let DeclarativeUiNode::Text { content, .. } = &children[0] else {
+            panic!("expected text child");
+        };
+        assert!(matches!(
+            content,
+            DeclarativeUiTextContent::Segments { segments }
+            if segments == &vec![
+                DeclarativeUiTextSegment::Bind {
+                    path: "item.name".to_string()
+                },
+                DeclarativeUiTextSegment::Static {
+                    text: " - ".to_string()
+                },
+                DeclarativeUiTextSegment::Bind {
+                    path: "item.count".to_string()
+                },
+            ]
+        ));
+    }
+
+    #[test]
     fn i18n_attribute_is_rejected() {
         let error = parse_declarative_ui_asset(r#"<template><p i18n="pad.title" /></template>"#)
             .expect_err("legacy i18n attr should fail");
