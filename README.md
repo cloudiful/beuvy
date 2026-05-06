@@ -59,6 +59,10 @@ It shows:
 - Rust runtime values via `DeclarativeUiRuntimeValues`
 - Rust actions via `set_action_resolver` and `DeclarativeActionMessage`
 
+The example also inserts `FontResource` explicitly. Published crates no longer
+bundle a default font asset, so real apps should either set `--font-ui` in
+their stylesheet or insert a font resource in Rust the same way.
+
 ## Vue-Style Authoring
 
 `beuvy` accepts a compact SFC-like format with top-level `<template>`, optional

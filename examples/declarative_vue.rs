@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 use beuvy::{
     DeclarativeActionMessage, DeclarativeActionSpec, DeclarativeUiBuildContext,
-    DeclarativeUiPlugin, DeclarativeUiRuntimeValues, UiKitPlugin, UiValue,
+    DeclarativeUiPlugin, DeclarativeUiRuntimeValues, FontResource, UiKitPlugin, UiValue,
     parse_declarative_ui_asset, set_action_resolver, spawn_declarative_ui_tree_collect_slots,
 };
 
@@ -34,8 +34,11 @@ fn main() {
         .run();
 }
 
-fn setup(mut commands: Commands) {
+fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn(Camera2d);
+    commands.insert_resource(FontResource::from_handle(
+        asset_server.load("fonts/SarasaFixedSC-Regular.ttf"),
+    ));
 
     let asset = parse_declarative_ui_asset(PAGE_SOURCE).expect("page should parse");
     let root_context = DeclarativeUiBuildContext::default().with_root(UiValue::object([

@@ -27,6 +27,7 @@ pub use beuvy_runtime::{
     parse_utility_classes, replace_runtime_style_source, runtime_style_sheet, runtime_style_source,
     scroll, scroll_container_node, select, selected_option, stylesheet,
     stylesheet_font_size_for_tag, sync_select_label, text, trigger_label_entity, utility,
+    text::FontResource,
 };
 
 #[cfg(feature = "declarative")]
