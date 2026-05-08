@@ -1,11 +1,13 @@
 use super::resolve::resolve_runtime_condition;
 use crate::runtime::state::{
-    DeclarativeLocalState, DeclarativeRefRects, DeclarativeRootComputedLocals,
-    DeclarativeRootViewModel, DeclarativeShowExpr, DeclarativeUiRuntimeValues,
+    DeclarativeBindingKind, DeclarativeDirtyBindings, DeclarativeLocalState,
+    DeclarativeRefRects, DeclarativeRootComputedLocals, DeclarativeRootViewModel,
+    DeclarativeShowExpr, DeclarativeUiRuntimeValues,
 };
 use bevy::prelude::*;
 
 pub(crate) fn sync_declarative_visibility(
+    dirty: Res<DeclarativeDirtyBindings>,
     values: Res<DeclarativeUiRuntimeValues>,
     parents: Query<&ChildOf>,
     local_states: Query<&DeclarativeLocalState>,
@@ -14,7 +16,10 @@ pub(crate) fn sync_declarative_visibility(
     ref_rects: Res<DeclarativeRefRects>,
     mut query: Query<(Entity, &DeclarativeShowExpr, &mut Visibility)>,
 ) {
-    for (entity, binding, mut visibility) in &mut query {
+    for entity in dirty.entities(DeclarativeBindingKind::Visibility) {
+        let Ok((entity, binding, mut visibility)) = query.get_mut(entity) else {
+            continue;
+        };
         let shown = resolve_runtime_condition(
             entity,
             &binding.0,

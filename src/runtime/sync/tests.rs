@@ -6,20 +6,22 @@ use crate::ast::{
     DeclarativeUiTextContent, DeclarativeUiTextSegment,
 };
 use crate::runtime::state::{
-    DeclarativeActionMessage, DeclarativeClassBindings, DeclarativeEventBindings,
-    DeclarativeEventData, DeclarativeFormResetMessage, DeclarativeFormSubmitMessage,
-    DeclarativeLocalState, DeclarativeModelBinding, DeclarativeNodeId,
-    DeclarativeNodeStyleBindingComponent, DeclarativeRefBinding, DeclarativeRefRects,
-    DeclarativeResolvedRef, DeclarativeRootComputedLocals, DeclarativeRootViewModel,
-    DeclarativeSelectTextBindings, DeclarativeShowExpr, DeclarativeTextBinding,
-    DeclarativeUiRuntimeValues, DeclarativeValueBinding,
+    DeclarativeActionMessage, DeclarativeBindingDeps, DeclarativeBindingKind,
+    DeclarativeClassBindings, DeclarativeDependencyIndex, DeclarativeDirtyBindings,
+    DeclarativeEventBindings, DeclarativeEventData, DeclarativeFieldsetState,
+    DeclarativeFormResetMessage, DeclarativeFormSubmitMessage, DeclarativeLocalState,
+    DeclarativeModelBinding, DeclarativeNodeId, DeclarativeNodeStyleBindingComponent,
+    DeclarativeRefBinding, DeclarativeRefRects, DeclarativeResolvedRef,
+    DeclarativeRootComputedLocals, DeclarativeRootViewModel, DeclarativeSelectTextBindings,
+    DeclarativeShowExpr, DeclarativeTextBinding, DeclarativeUiRuntimeValues,
+    DeclarativeValueBinding,
     ResolvedDeclarativeEventBinding,
 };
 use crate::DeclarativeEventKind;
 use crate::value::UiValue;
 use beuvy_runtime::button::ButtonClickMessage;
 use beuvy_runtime::link::LinkActivatedMessage;
-use beuvy_runtime::Select;
+use beuvy_runtime::{Select, SelectPanel};
 use beuvy_runtime::button::ButtonLabel;
 use beuvy_runtime::input::{
     InputField, InputRuntimeValue, InputType, InputValueChangedMessage, TextEditState, UndoStack,
@@ -35,6 +37,17 @@ use bevy::ecs::system::SystemState;
 use bevy::ecs::message::Messages;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
+
+fn init_dirty_resources(app: &mut App) {
+    app.init_resource::<DeclarativeDependencyIndex>()
+        .init_resource::<DeclarativeDirtyBindings>();
+}
+
+fn mark_dirty(app: &mut App, kind: DeclarativeBindingKind, entity: Entity) {
+    app.world_mut()
+        .resource_mut::<DeclarativeDirtyBindings>()
+        .mark(kind, entity);
+}
 
 fn test_input_field(input_type: InputType, value: &str) -> InputField {
     InputField {
@@ -82,6 +95,7 @@ fn numeric_field_value_sync_accepts_text_value() {
         .init_resource::<DeclarativeRefRects>()
         .insert_resource(FontResource::default())
         .add_systems(Update, sync_declarative_field_values);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -94,6 +108,8 @@ fn numeric_field_value_sync_accepts_text_value() {
             )])),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::FieldValue, entity);
 
     app.update();
 
@@ -452,6 +468,7 @@ fn radio_field_value_sync_marks_selected_option() {
         .init_resource::<DeclarativeRefRects>()
         .insert_resource(FontResource::default())
         .add_systems(Update, sync_declarative_field_values);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -483,6 +500,8 @@ fn radio_field_value_sync_marks_selected_option() {
             )])),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::FieldValue, entity);
 
     app.update();
 
@@ -500,6 +519,7 @@ fn v_show_updates_visibility_without_rebuild() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_visibility);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -510,10 +530,12 @@ fn v_show_updates_visibility_without_rebuild() {
             )),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
 
     app.world_mut()
         .resource_mut::<DeclarativeUiRuntimeValues>()
         .set("settings.visible", false);
+    mark_dirty(&mut app, DeclarativeBindingKind::Visibility, entity);
     app.update();
     assert_eq!(
         app.world().get::<Visibility>(entity),
@@ -523,6 +545,7 @@ fn v_show_updates_visibility_without_rebuild() {
     app.world_mut()
         .resource_mut::<DeclarativeUiRuntimeValues>()
         .set("settings.visible", true);
+    mark_dirty(&mut app, DeclarativeBindingKind::Visibility, entity);
     app.update();
     assert_eq!(
         app.world().get::<Visibility>(entity),
@@ -531,11 +554,129 @@ fn v_show_updates_visibility_without_rebuild() {
 }
 
 #[test]
+fn dirty_index_ignores_unrelated_runtime_keys() {
+    let mut app = App::new();
+    app.init_resource::<DeclarativeUiRuntimeValues>()
+        .init_resource::<DeclarativeRefRects>()
+        .init_resource::<DeclarativeDependencyIndex>()
+        .init_resource::<DeclarativeDirtyBindings>()
+        .add_systems(Update, index_text_binding_dependencies)
+        .add_systems(
+            Update,
+            collect_declarative_dirty_bindings.after(index_text_binding_dependencies),
+        );
+
+    let entity = app
+        .world_mut()
+        .spawn(DeclarativeTextBinding(DeclarativeUiTextContent::Bind {
+            path: "info.title".to_string(),
+        }))
+        .id();
+
+    app.update();
+    app.world_mut()
+        .resource_mut::<DeclarativeDirtyBindings>()
+        .clear();
+    app.world_mut()
+        .resource_mut::<DeclarativeUiRuntimeValues>()
+        .clear_changed_paths();
+
+    app.world_mut()
+        .resource_mut::<DeclarativeUiRuntimeValues>()
+        .set("other.path", "x");
+    app.update();
+
+    assert_eq!(
+        app.world()
+            .resource::<DeclarativeDirtyBindings>()
+            .entities(DeclarativeBindingKind::Text)
+            .collect::<Vec<_>>(),
+        Vec::<Entity>::new()
+    );
+    assert!(
+        app.world()
+            .entity(entity)
+            .contains::<DeclarativeBindingDeps>()
+    );
+}
+
+#[test]
+fn dirty_index_scopes_local_state_to_owner() {
+    let mut app = App::new();
+    app.init_resource::<DeclarativeUiRuntimeValues>()
+        .init_resource::<DeclarativeRefRects>()
+        .init_resource::<DeclarativeDependencyIndex>()
+        .init_resource::<DeclarativeDirtyBindings>()
+        .add_systems(Update, index_text_binding_dependencies)
+        .add_systems(
+            Update,
+            collect_declarative_dirty_bindings.after(index_text_binding_dependencies),
+        );
+
+    let owner_a = app
+        .world_mut()
+        .spawn(DeclarativeLocalState(HashMap::from([(
+            "label".to_string(),
+            UiValue::from("A"),
+        )])))
+        .id();
+    let owner_b = app
+        .world_mut()
+        .spawn(DeclarativeLocalState(HashMap::from([(
+            "label".to_string(),
+            UiValue::from("B"),
+        )])))
+        .id();
+    let entity_a = app
+        .world_mut()
+        .spawn((
+            ChildOf(owner_a),
+            DeclarativeTextBinding(DeclarativeUiTextContent::Bind {
+                path: "label".to_string(),
+            }),
+        ))
+        .id();
+    let entity_b = app
+        .world_mut()
+        .spawn((
+            ChildOf(owner_b),
+            DeclarativeTextBinding(DeclarativeUiTextContent::Bind {
+                path: "label".to_string(),
+            }),
+        ))
+        .id();
+    app.update();
+    app.world_mut()
+        .resource_mut::<DeclarativeDirtyBindings>()
+        .clear();
+    app.world_mut()
+        .resource_mut::<DeclarativeUiRuntimeValues>()
+        .clear_changed_paths();
+
+    app.world_mut()
+        .entity_mut(owner_a)
+        .get_mut::<DeclarativeLocalState>()
+        .expect("owner a local state")
+        .0
+        .insert("label".to_string(), UiValue::from("A2"));
+    app.update();
+
+    let dirty_entities = app
+        .world()
+        .resource::<DeclarativeDirtyBindings>()
+        .entities(DeclarativeBindingKind::Text)
+        .collect::<Vec<_>>();
+    assert_eq!(dirty_entities, vec![entity_a]);
+    assert_ne!(entity_b, entity_a);
+}
+
+#[test]
 fn text_binding_updates_from_runtime_store_without_rebuild() {
     let mut app = App::new();
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_text_bindings);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -546,10 +687,12 @@ fn text_binding_updates_from_runtime_store_without_rebuild() {
             }),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
 
     app.world_mut()
         .resource_mut::<DeclarativeUiRuntimeValues>()
         .set("info_panel.title", "New Title");
+    mark_dirty(&mut app, DeclarativeBindingKind::Text, entity);
     app.update();
 
     assert_eq!(
@@ -566,7 +709,8 @@ fn button_label_mixed_content_updates_from_runtime_store() {
     let mut app = App::new();
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
-        .add_systems(Update, sync_declarative_text_bindings);
+        .add_systems(Update, sync_declarative_button_text_bindings);
+    init_dirty_resources(&mut app);
 
     let label = app.world_mut().spawn(Text::new("old")).id();
     let button = app
@@ -585,10 +729,12 @@ fn button_label_mixed_content_updates_from_runtime_store() {
             }),
         ))
         .id();
+    app.world_mut().entity_mut(button).insert(DeclarativeBindingDeps::default());
 
     app.world_mut()
         .resource_mut::<DeclarativeUiRuntimeValues>()
         .set("count", 7);
+    mark_dirty(&mut app, DeclarativeBindingKind::Text, button);
     app.update();
 
     assert_eq!(
@@ -606,7 +752,8 @@ fn select_option_and_trigger_labels_update_from_runtime_store() {
     let mut app = App::new();
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
-        .add_systems(Update, sync_declarative_text_bindings);
+        .add_systems(Update, sync_declarative_select_bindings);
+    init_dirty_resources(&mut app);
 
     let trigger_label = app.world_mut().spawn(Text::new("Old")).id();
     let trigger = app
@@ -641,7 +788,9 @@ fn select_option_and_trigger_labels_update_from_runtime_store() {
         }),
     };
 
-    app.world_mut().spawn((
+    let select_entity = app
+        .world_mut()
+        .spawn((
         DeclarativeSelectTextBindings(vec![option_source]),
         Select {
             name: "language".to_string(),
@@ -661,7 +810,11 @@ fn select_option_and_trigger_labels_update_from_runtime_store() {
             open: false,
             disabled: false,
         },
-    ));
+    ))
+        .id();
+    app.world_mut()
+        .entity_mut(select_entity)
+        .insert(DeclarativeBindingDeps::default());
 
     app.world_mut()
         .resource_mut::<DeclarativeUiRuntimeValues>()
@@ -672,6 +825,7 @@ fn select_option_and_trigger_labels_update_from_runtime_store() {
                 ("text", UiValue::from("Updated")),
             ])]),
         );
+    mark_dirty(&mut app, DeclarativeBindingKind::Select, select_entity);
     app.update();
 
     assert_eq!(
@@ -691,11 +845,162 @@ fn select_option_and_trigger_labels_update_from_runtime_store() {
 }
 
 #[test]
+fn fieldset_disabled_state_recovers_when_expression_turns_false() {
+    let mut app = App::new();
+    app.add_systems(Update, crate::runtime::semantic::sync_fieldset_disabled_states);
+
+    let entity = app
+        .world_mut()
+        .spawn((
+            DeclarativeRootViewModel(UiValue::object([(
+                "settings",
+                UiValue::object([("disabled", UiValue::from(false))]),
+            )])),
+            DeclarativeFieldsetState {
+                explicit_disabled: false,
+                disabled_expr: Some(DeclarativeConditionExpr::Binding(
+                    "settings.disabled".to_string(),
+                )),
+                expr_disabled: false,
+                resolved_disabled: false,
+            },
+        ))
+        .id();
+
+    app.update();
+    assert_eq!(
+        app.world()
+            .get::<DeclarativeFieldsetState>(entity)
+            .map(|state| state.resolved_disabled),
+        Some(false)
+    );
+
+    app.world_mut().entity_mut(entity).insert(DeclarativeRootViewModel(UiValue::object([(
+        "settings",
+        UiValue::object([("disabled", UiValue::from(true))]),
+    )])));
+    app.update();
+    assert_eq!(
+        app.world()
+            .get::<DeclarativeFieldsetState>(entity)
+            .map(|state| state.resolved_disabled),
+        Some(true)
+    );
+
+    app.world_mut().entity_mut(entity).insert(DeclarativeRootViewModel(UiValue::object([(
+        "settings",
+        UiValue::object([("disabled", UiValue::from(false))]),
+    )])));
+    app.update();
+    assert_eq!(
+        app.world()
+            .get::<DeclarativeFieldsetState>(entity)
+            .map(|state| state.resolved_disabled),
+        Some(false)
+    );
+}
+
+#[test]
+fn select_binding_rebuilds_when_option_count_changes() {
+    let mut app = App::new();
+    app.init_resource::<DeclarativeUiRuntimeValues>()
+        .init_resource::<DeclarativeRefRects>()
+        .add_systems(Update, sync_declarative_select_bindings);
+    init_dirty_resources(&mut app);
+
+    let trigger_label = app.world_mut().spawn(Text::new("One")).id();
+    let trigger = app
+        .world_mut()
+        .spawn(ButtonLabel {
+            entity: trigger_label,
+        })
+        .id();
+    let option_label = app.world_mut().spawn(Text::new("One")).id();
+    let option_button = app
+        .world_mut()
+        .spawn(ButtonLabel {
+            entity: option_label,
+        })
+        .id();
+
+    let option_source = DeclarativeSelectOption {
+        value: None,
+        value_binding: Some("entry.value".to_string()),
+        content: DeclarativeUiTextContent::Bind {
+            path: "entry.text".to_string(),
+        },
+        selected: false,
+        disabled: false,
+        disabled_expr: None,
+        conditional: DeclarativeConditional::Always,
+        repeat: Some(DeclarativeForEach {
+            source: "options".to_string(),
+            item_alias: "entry".to_string(),
+            index_alias: None,
+            key_expr: None,
+        }),
+    };
+
+    let panel = app.world_mut().spawn((SelectPanel, Node::default())).id();
+    let select_entity = app
+        .world_mut()
+        .spawn((
+            DeclarativeSelectTextBindings(vec![option_source]),
+            DeclarativeBindingDeps::default(),
+            Select {
+                name: "language".to_string(),
+                value: "one".to_string(),
+                initial_value: "one".to_string(),
+                options: vec![SelectOptionState {
+                    entity: option_button,
+                    value: "one".to_string(),
+                    text: "One".to_string(),
+                    localized_text: None,
+                    localized_text_format: None,
+                    disabled: false,
+                }],
+                panel,
+                trigger,
+                chevron_glyph: Entity::PLACEHOLDER,
+                open: false,
+                disabled: false,
+            },
+        ))
+        .id();
+
+    app.world_mut()
+        .resource_mut::<DeclarativeUiRuntimeValues>()
+        .set(
+            "options",
+            UiValue::list([
+                UiValue::object([
+                    ("value", UiValue::from("one")),
+                    ("text", UiValue::from("One")),
+                ]),
+                UiValue::object([
+                    ("value", UiValue::from("two")),
+                    ("text", UiValue::from("Two")),
+                ]),
+            ]),
+        );
+    mark_dirty(&mut app, DeclarativeBindingKind::Select, select_entity);
+    app.update();
+
+    assert_eq!(
+        app.world()
+            .get::<Select>(select_entity)
+            .map(|select| select.options.len()),
+        Some(2)
+    );
+}
+
+#[test]
 fn dynamic_class_updates_and_restores_node_style() {
     let mut app = App::new();
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_class_bindings);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -715,6 +1020,8 @@ fn dynamic_class_updates_and_restores_node_style() {
             },
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Class, entity);
 
     app.update();
     assert_eq!(
@@ -738,6 +1045,7 @@ fn dynamic_class_updates_and_restores_node_style() {
         .expect("local state")
         .0
         .insert("selected".to_string(), UiValue::from(false));
+    mark_dirty(&mut app, DeclarativeBindingKind::Class, entity);
 
     app.update();
     assert_eq!(
@@ -762,6 +1070,7 @@ fn dynamic_class_waits_for_materialized_node_before_capturing_baseline() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_class_bindings);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -780,6 +1089,8 @@ fn dynamic_class_waits_for_materialized_node_before_capturing_baseline() {
             },
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Class, entity);
 
     app.update();
     assert!(
@@ -790,6 +1101,7 @@ fn dynamic_class_waits_for_materialized_node_before_capturing_baseline() {
     );
 
     app.world_mut().entity_mut(entity).insert(Node::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Class, entity);
     app.update();
     assert_eq!(
         app.world()
@@ -806,6 +1118,7 @@ fn runtime_expr_class_binding_resolves_string_and_array_values() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_class_bindings);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -839,6 +1152,8 @@ fn runtime_expr_class_binding_resolves_string_and_array_values() {
             },
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Class, entity);
 
     app.update();
     assert_eq!(
@@ -863,6 +1178,7 @@ fn node_style_binding_sync_writes_numeric_left_and_top() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_node_style_bindings);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -880,6 +1196,8 @@ fn node_style_binding_sync_writes_numeric_left_and_top() {
             )])),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Style, entity);
 
     app.update();
 
@@ -894,6 +1212,7 @@ fn node_style_binding_sync_ignores_missing_or_non_numeric_values() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_node_style_bindings);
+    init_dirty_resources(&mut app);
 
     let entity = app
         .world_mut()
@@ -915,6 +1234,8 @@ fn node_style_binding_sync_ignores_missing_or_non_numeric_values() {
             )])),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Style, entity);
 
     app.update();
 
@@ -929,6 +1250,7 @@ fn runtime_expression_reads_rect_fields_and_anchor_popup() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_node_style_bindings);
+    init_dirty_resources(&mut app);
 
     app.world_mut()
         .resource_mut::<DeclarativeRefRects>()
@@ -1022,6 +1344,8 @@ fn runtime_expression_reads_rect_fields_and_anchor_popup() {
             ])),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Style, entity);
 
     app.update();
 
@@ -1036,6 +1360,7 @@ fn root_computed_locals_resolve_through_style_binding() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_node_style_bindings);
+    init_dirty_resources(&mut app);
 
     app.world_mut()
         .resource_mut::<DeclarativeRefRects>()
@@ -1112,6 +1437,8 @@ fn root_computed_locals_resolve_through_style_binding() {
             ])),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Style, entity);
 
     app.update();
 
@@ -1126,6 +1453,7 @@ fn block_computed_locals_support_props_math_and_object_return() {
     app.init_resource::<DeclarativeUiRuntimeValues>()
         .init_resource::<DeclarativeRefRects>()
         .add_systems(Update, sync_declarative_node_style_bindings);
+    init_dirty_resources(&mut app);
 
     app.world_mut()
         .resource_mut::<DeclarativeRefRects>()
@@ -1375,6 +1703,8 @@ fn block_computed_locals_support_props_math_and_object_return() {
             ])),
         ))
         .id();
+    app.world_mut().entity_mut(entity).insert(DeclarativeBindingDeps::default());
+    mark_dirty(&mut app, DeclarativeBindingKind::Style, entity);
 
     app.update();
 

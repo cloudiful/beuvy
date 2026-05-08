@@ -1,5 +1,7 @@
 #[path = "sync/class.rs"]
 mod class;
+#[path = "sync/dirty.rs"]
+mod dirty;
 #[path = "sync/disabled.rs"]
 mod disabled;
 #[path = "sync/event.rs"]
@@ -30,7 +32,18 @@ mod visibility;
 #[cfg(test)]
 pub(crate) use class::DeclarativeClassBaseline;
 pub(crate) use class::sync_declarative_class_bindings;
-pub(crate) use disabled::sync_declarative_disabled;
+pub(crate) use dirty::{
+    collect_declarative_dirty_bindings, clear_declarative_binding_changes,
+    index_class_binding_dependencies, index_disabled_binding_dependencies,
+    index_field_value_binding_dependencies, index_image_binding_dependencies,
+    index_link_binding_dependencies, index_ref_binding_dependencies,
+    index_select_binding_dependencies, index_style_binding_dependencies,
+    index_text_binding_dependencies, index_visibility_binding_dependencies,
+};
+pub(crate) use disabled::{
+    sync_declarative_disabled, sync_declarative_disabled_inputs,
+    sync_declarative_disabled_selects,
+};
 pub(crate) use event::{
     dispatch_activate_actions, dispatch_input_actions, dispatch_scroll_actions,
     dispatch_select_change_actions, dispatch_submit_reset_actions, dispatch_wheel_actions,
@@ -42,7 +55,10 @@ pub(crate) use ref_rect::sync_declarative_ref_rects;
 pub(crate) use refs::materialize_declarative_refs;
 pub use resolve::resolve_runtime_path;
 pub(crate) use style::sync_declarative_node_style_bindings;
-pub(crate) use text::sync_declarative_text_bindings;
+pub(crate) use text::{
+    sync_declarative_button_text_bindings, sync_declarative_select_bindings,
+    sync_declarative_text_bindings, sync_declarative_link_text_bindings,
+};
 pub(crate) use media::{sync_declarative_image_bindings, sync_declarative_link_bindings};
 pub(crate) use value::{
     sync_declarative_field_values, write_input_values_to_runtime_store,

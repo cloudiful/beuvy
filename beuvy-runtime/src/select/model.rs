@@ -72,6 +72,9 @@ pub struct AddSelectOption {
     pub disabled: bool,
 }
 
+#[derive(Component, Debug, Clone)]
+pub(crate) struct SelectOwnedBy(pub Entity);
+
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct AddSelect {
     pub name: String,

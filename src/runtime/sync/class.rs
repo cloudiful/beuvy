@@ -1,7 +1,8 @@
 use super::resolve::resolve_runtime_condition;
 use super::{evaluate_runtime_expr, truthy};
 use crate::runtime::state::{
-    DeclarativeClassBindings, DeclarativeLocalState, DeclarativeRefRects,
+    DeclarativeBindingKind, DeclarativeClassBindingObserverState, DeclarativeClassBindings,
+    DeclarativeDirtyBindings, DeclarativeLocalState, DeclarativeRefRects,
     DeclarativeRootComputedLocals, DeclarativeRootViewModel, DeclarativeUiRuntimeValues,
 };
 use crate::{DeclarativeClassBinding, value::UiValue};
@@ -29,6 +30,7 @@ pub(crate) struct DeclarativeClassBaseline {
 #[allow(clippy::type_complexity)]
 pub(crate) fn sync_declarative_class_bindings(
     mut commands: Commands,
+    dirty: Res<DeclarativeDirtyBindings>,
     parents: Query<&ChildOf>,
     states: Query<&DeclarativeLocalState>,
     computed: Query<&DeclarativeRootComputedLocals>,
@@ -44,23 +46,28 @@ pub(crate) fn sync_declarative_class_bindings(
         Option<&mut BorderColor>,
         Option<&mut TextColor>,
         Option<&mut Outline>,
+        Option<&DeclarativeClassBindingObserverState>,
         Option<&ButtonLabel>,
         Option<&LinkLabel>,
     )>,
 ) {
-    for (
-        entity,
-        mut binding,
-        baseline,
-        mut node,
-        mut background,
-        mut border,
-        mut text,
-        mut outline,
-        label,
-        link_label,
-    ) in &mut query
-    {
+    for entity in dirty.entities(DeclarativeBindingKind::Class) {
+        let Ok((
+            entity,
+            mut binding,
+            baseline,
+            mut node,
+            mut background,
+            mut border,
+            mut text,
+            mut outline,
+            observer_state,
+            label,
+            link_label,
+        )) = query.get_mut(entity)
+        else {
+            continue;
+        };
         if baseline.is_none()
             && node.is_none()
             && background.is_none()
@@ -129,15 +136,19 @@ pub(crate) fn sync_declarative_class_bindings(
         } else {
             root_visual_styles_from_patch(&patch).unwrap_or_default()
         };
+        let needs_observers = observer_state.is_none();
         queue_entity_silenced(&mut commands, entity, move |entity| {
-            entity
-                .insert(root_styles)
-                .observe(pointer_hover_over)
-                .observe(pointer_hover_out)
-                .observe(pointer_press)
-                .observe(pointer_release)
-                .observe(pointer_cancel)
-                .observe(pointer_drag_end);
+            entity.insert(root_styles);
+            if needs_observers {
+                entity
+                    .insert(DeclarativeClassBindingObserverState)
+                    .observe(pointer_hover_over)
+                    .observe(pointer_hover_out)
+                    .observe(pointer_press)
+                    .observe(pointer_release)
+                    .observe(pointer_cancel)
+                    .observe(pointer_drag_end);
+            }
         });
 
         apply_label_dynamic_class(label.map(|v| v.entity), entity, &mut commands, &resolved);

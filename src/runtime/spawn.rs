@@ -340,8 +340,10 @@ fn build_spawned_node(
             entity.insert_component(DeclarativeExplicitDisabled(*disabled));
             if matches!(kind, DeclarativeContainerKind::Fieldset) {
                 entity.insert_component(DeclarativeFieldsetState {
-                    disabled: *disabled,
+                    explicit_disabled: *disabled,
                     disabled_expr: disabled_expr.clone(),
+                    expr_disabled: false,
+                    resolved_disabled: *disabled,
                 });
             }
             if outlet.is_some() {

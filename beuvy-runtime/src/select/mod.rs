@@ -6,6 +6,20 @@ pub use model::{
     AddSelect, AddSelectOption, Select, SelectOptionState, SelectPanel, SelectValueChangedMessage,
     default_select_node, selected_option, sync_select_label, trigger_label_entity,
 };
+pub use self::replace_select_options as replace_select_options_public;
+
+pub fn replace_select_options(
+    commands: &mut Commands,
+    select_entity: Entity,
+    select: &mut Select,
+    options: impl IntoIterator<Item = AddSelectOption>,
+) {
+    let options = options.into_iter().collect::<Vec<_>>();
+    let mut cloned = select.clone();
+    commands.queue(move |world: &mut World| {
+        build::rebuild_select_options_runtime(world, select_entity, &mut cloned, options);
+    });
+}
 
 use crate::button::ButtonSet;
 use crate::form_item::FormItemSet;

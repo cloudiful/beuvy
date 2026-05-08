@@ -1,13 +1,23 @@
 use super::state::{DeclarativeRefRects, DeclarativeUiRuntimeValues};
 use super::sync::{
     apply_declarative_local_state_assignments, handle_declarative_label_click,
+    clear_declarative_binding_changes, collect_declarative_dirty_bindings,
     dispatch_activate_actions, dispatch_input_actions, dispatch_scroll_actions,
     dispatch_select_change_actions, dispatch_submit_reset_actions, dispatch_wheel_actions,
+    index_class_binding_dependencies, index_disabled_binding_dependencies,
+    index_field_value_binding_dependencies, index_image_binding_dependencies,
+    index_link_binding_dependencies, index_ref_binding_dependencies,
+    index_select_binding_dependencies, index_style_binding_dependencies,
+    index_text_binding_dependencies, index_visibility_binding_dependencies,
     infer_wrapped_label_targets,
-    materialize_declarative_refs, sync_declarative_class_bindings, sync_declarative_disabled,
+    materialize_declarative_refs, sync_declarative_button_text_bindings,
+    sync_declarative_class_bindings, sync_declarative_disabled,
+    sync_declarative_disabled_inputs, sync_declarative_disabled_selects,
     sync_declarative_field_values, sync_declarative_image_bindings,
+    sync_declarative_link_text_bindings,
     sync_declarative_link_bindings, sync_declarative_node_style_bindings,
-    sync_declarative_ref_rects, sync_declarative_text_bindings, sync_declarative_visibility,
+    sync_declarative_ref_rects, sync_declarative_select_bindings,
+    sync_declarative_text_bindings, sync_declarative_visibility,
     write_input_values_to_runtime_store, write_select_values_to_runtime_store,
 };
 use super::semantic::{
@@ -15,7 +25,8 @@ use super::semantic::{
     sync_fieldset_disabled_states,
 };
 use super::state::{
-    DeclarativeActionMessage, DeclarativeFormResetMessage, DeclarativeFormSubmitMessage,
+    DeclarativeActionMessage, DeclarativeDependencyIndex, DeclarativeDirtyBindings,
+    DeclarativeFormResetMessage, DeclarativeFormSubmitMessage,
 };
 use crate::ast::DeclarativeUiAsset;
 use crate::error::DeclarativeUiAssetLoadError;
@@ -76,6 +87,8 @@ impl Plugin for DeclarativeUiPlugin {
             .register_asset_loader(DeclarativeUiAssetLoader)
             .init_resource::<DeclarativeUiRuntimeValues>()
             .init_resource::<DeclarativeRefRects>()
+            .init_resource::<DeclarativeDependencyIndex>()
+            .init_resource::<DeclarativeDirtyBindings>()
             .add_message::<DeclarativeActionMessage>()
             .add_message::<DeclarativeFormSubmitMessage>()
             .add_message::<DeclarativeFormResetMessage>()
@@ -83,37 +96,68 @@ impl Plugin for DeclarativeUiPlugin {
             .add_systems(
                 Update,
                 (
-                    sync_beuvy_style_source,
-                    sync_fieldset_disabled_states,
-                    handle_label_clicks,
-                    handle_form_button_clicks,
-                    handle_form_input_submits,
-                    materialize_declarative_refs,
-                    sync_declarative_visibility,
-                    sync_declarative_text_bindings,
-                    sync_declarative_disabled,
-                    sync_declarative_field_values,
-                    sync_declarative_image_bindings,
-                    sync_declarative_link_bindings,
-                    dispatch_activate_actions,
-                    dispatch_input_actions,
-                    dispatch_select_change_actions,
-                    dispatch_scroll_actions,
-                    dispatch_submit_reset_actions,
+                    write_input_values_to_runtime_store,
+                    write_select_values_to_runtime_store.after(write_input_values_to_runtime_store),
+                    infer_wrapped_label_targets.after(write_select_values_to_runtime_store),
+                    handle_declarative_label_click.after(infer_wrapped_label_targets),
+                    apply_declarative_local_state_assignments
+                        .after(handle_declarative_label_click),
+                    materialize_declarative_refs.after(apply_declarative_local_state_assignments),
+                    sync_declarative_ref_rects.after(materialize_declarative_refs),
                 ),
             )
-            .add_systems(Update, write_input_values_to_runtime_store)
-            .add_systems(Update, write_select_values_to_runtime_store)
-            .add_systems(Update, infer_wrapped_label_targets)
-            .add_systems(Update, apply_declarative_local_state_assignments)
-            .add_systems(Update, handle_declarative_label_click)
             .add_systems(
                 Update,
                 (
-                    sync_declarative_class_bindings,
-                    sync_declarative_ref_rects.after(materialize_declarative_refs),
-                    sync_declarative_node_style_bindings.after(sync_declarative_class_bindings),
-                    sync_declarative_node_style_bindings.after(sync_declarative_ref_rects),
+                    index_text_binding_dependencies.after(sync_declarative_ref_rects),
+                    index_select_binding_dependencies.after(index_text_binding_dependencies),
+                    index_visibility_binding_dependencies.after(index_select_binding_dependencies),
+                    index_disabled_binding_dependencies.after(index_visibility_binding_dependencies),
+                    index_style_binding_dependencies.after(index_disabled_binding_dependencies),
+                    index_class_binding_dependencies.after(index_style_binding_dependencies),
+                    index_field_value_binding_dependencies.after(index_class_binding_dependencies),
+                    index_image_binding_dependencies.after(index_field_value_binding_dependencies),
+                    index_link_binding_dependencies.after(index_image_binding_dependencies),
+                    index_ref_binding_dependencies.after(index_link_binding_dependencies),
+                    collect_declarative_dirty_bindings.after(index_ref_binding_dependencies),
+                ),
+            )
+            .add_systems(
+                Update,
+                (
+                    sync_beuvy_style_source.after(collect_declarative_dirty_bindings),
+                    sync_fieldset_disabled_states.after(sync_beuvy_style_source),
+                    sync_declarative_visibility.after(sync_fieldset_disabled_states),
+                    sync_declarative_text_bindings.after(sync_declarative_visibility),
+                    sync_declarative_button_text_bindings.after(sync_declarative_text_bindings),
+                    sync_declarative_link_text_bindings
+                        .after(sync_declarative_button_text_bindings),
+                    sync_declarative_select_bindings
+                        .after(sync_declarative_link_text_bindings),
+                    sync_declarative_disabled.after(sync_declarative_select_bindings),
+                    sync_declarative_disabled_inputs.after(sync_declarative_disabled),
+                    sync_declarative_disabled_selects
+                        .after(sync_declarative_disabled_inputs),
+                    sync_declarative_field_values.after(sync_declarative_disabled_selects),
+                    sync_declarative_image_bindings.after(sync_declarative_field_values),
+                    sync_declarative_link_bindings.after(sync_declarative_image_bindings),
+                    sync_declarative_class_bindings.after(sync_declarative_link_bindings),
+                    sync_declarative_node_style_bindings
+                        .after(sync_declarative_class_bindings),
+                ),
+            )
+            .add_systems(
+                Update,
+                (
+                    handle_label_clicks.after(sync_declarative_node_style_bindings),
+                    handle_form_button_clicks.after(handle_label_clicks),
+                    handle_form_input_submits.after(handle_form_button_clicks),
+                    dispatch_activate_actions.after(handle_form_input_submits),
+                    dispatch_input_actions.after(dispatch_activate_actions),
+                    dispatch_select_change_actions.after(dispatch_input_actions),
+                    dispatch_scroll_actions.after(dispatch_select_change_actions),
+                    dispatch_submit_reset_actions.after(dispatch_scroll_actions),
+                    clear_declarative_binding_changes.after(dispatch_submit_reset_actions),
                 ),
             );
     }

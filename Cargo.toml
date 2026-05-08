@@ -28,7 +28,7 @@ repository = "https://gitea.cloud1ful.com/games/beuvy"
 homepage = "https://gitea.cloud1ful.com/games/beuvy"
 
 [workspace.dependencies]
-beuvy-runtime = { version = "0.1.0" }
+beuvy-runtime = { version = "0.1.0", path = "beuvy-runtime" }
 bevy = { version = "0.18.1", features = ["debug"] }
 bevy-localization = { package = "cloudiful-bevy-localization", version = "0.1.2" }
 roxmltree = "0.21.1"

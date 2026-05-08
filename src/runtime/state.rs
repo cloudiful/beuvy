@@ -8,7 +8,8 @@ use crate::value::UiValue;
 use beuvy_runtime::input::InputRuntimeValue;
 use bevy::input::mouse::MouseScrollUnit;
 use bevy::prelude::*;
-use std::collections::{BTreeMap, HashMap};
+use bevy_localization::TextKey;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[derive(Component, Debug, Clone)]
 pub struct DeclarativeTextBinding(pub DeclarativeUiTextContent);
@@ -119,8 +120,76 @@ pub struct DeclarativeExplicitDisabled(pub bool);
 
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct DeclarativeFieldsetState {
-    pub disabled: bool,
+    pub explicit_disabled: bool,
     pub disabled_expr: Option<DeclarativeConditionExpr>,
+    pub expr_disabled: bool,
+    pub resolved_disabled: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DeclarativeBindingKind {
+    Visibility,
+    Text,
+    Select,
+    Class,
+    Style,
+    Disabled,
+    FieldValue,
+    Image,
+    Link,
+}
+
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeBindingDeps {
+    pub runtime_paths: BTreeSet<String>,
+    pub ref_paths: BTreeSet<String>,
+    pub local_owner: Option<Entity>,
+    pub root_owner: Option<Entity>,
+}
+
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeTextBindingState {
+    pub last: Option<DeclarativeResolvedText>,
+}
+
+#[derive(Component, Debug, Clone, Default, PartialEq)]
+pub struct DeclarativeNodeStyleBindingState {
+    pub last_left: Option<f64>,
+    pub last_top: Option<f64>,
+}
+
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeImageBindingState {
+    pub last_src: Option<String>,
+    pub last_alt: Option<String>,
+}
+
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeLinkBindingState {
+    pub last_href: Option<String>,
+}
+
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeClassBindingObserverState;
+
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeSelectBindingState {
+    pub last: Vec<DeclarativeResolvedSelectOption>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeResolvedText {
+    pub plain: String,
+    pub localized_text: Option<TextKey>,
+    pub localized_args: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeclarativeResolvedSelectOption {
+    pub value: String,
+    pub text: DeclarativeResolvedText,
+    pub disabled: bool,
+    pub selected: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -200,26 +269,47 @@ impl DeclarativeUiSlots {
 #[derive(Resource, Debug, Default, Clone)]
 pub struct DeclarativeUiRuntimeValues {
     values: HashMap<String, UiValue>,
+    changed_paths: BTreeSet<String>,
 }
 
 impl DeclarativeUiRuntimeValues {
     pub fn set(&mut self, path: impl Into<String>, value: impl Into<UiValue>) {
-        self.values.insert(path.into(), value.into());
+        let path = path.into();
+        let value = value.into();
+        let changed = self.values.get(&path) != Some(&value);
+        self.values.insert(path.clone(), value);
+        if changed {
+            self.changed_paths.insert(path);
+        }
     }
 
     pub fn get(&self, path: &str) -> Option<&UiValue> {
         self.values.get(path)
+    }
+
+    pub fn changed_paths(&self) -> &BTreeSet<String> {
+        &self.changed_paths
+    }
+
+    pub fn clear_changed_paths(&mut self) {
+        self.changed_paths.clear();
     }
 }
 
 #[derive(Resource, Debug, Default, Clone)]
 pub struct DeclarativeRefRects {
     rects: HashMap<String, UiValue>,
+    changed_refs: BTreeSet<String>,
 }
 
 impl DeclarativeRefRects {
     pub fn set_rect(&mut self, ref_id: impl Into<String>, rect: UiValue) {
-        self.rects.insert(ref_id.into(), rect);
+        let ref_id = ref_id.into();
+        let changed = self.rects.get(&ref_id) != Some(&rect);
+        self.rects.insert(ref_id.clone(), rect);
+        if changed {
+            self.changed_refs.insert(ref_id);
+        }
     }
 
     pub fn get_rect(&self, ref_id: &str) -> Option<&UiValue> {
@@ -228,6 +318,170 @@ impl DeclarativeRefRects {
 
     pub fn clear(&mut self) {
         self.rects.clear();
+        self.changed_refs.clear();
+    }
+
+    pub fn changed_refs(&self) -> &BTreeSet<String> {
+        &self.changed_refs
+    }
+
+    pub fn clear_changed_refs(&mut self) {
+        self.changed_refs.clear();
+    }
+}
+
+#[derive(Resource, Debug, Default, Clone)]
+pub struct DeclarativeDependencyIndex {
+    runtime_paths: HashMap<String, HashSet<(Entity, DeclarativeBindingKind)>>,
+    ref_paths: HashMap<String, HashSet<(Entity, DeclarativeBindingKind)>>,
+    local_owners: HashMap<Entity, HashSet<(Entity, DeclarativeBindingKind)>>,
+    root_owners: HashMap<Entity, HashSet<(Entity, DeclarativeBindingKind)>>,
+}
+
+impl DeclarativeDependencyIndex {
+    pub fn register(
+        &mut self,
+        entity: Entity,
+        kind: DeclarativeBindingKind,
+        deps: &DeclarativeBindingDeps,
+    ) {
+        for path in &deps.runtime_paths {
+            self.runtime_paths
+                .entry(path.clone())
+                .or_default()
+                .insert((entity, kind));
+        }
+        for path in &deps.ref_paths {
+            self.ref_paths
+                .entry(path.clone())
+                .or_default()
+                .insert((entity, kind));
+        }
+        if let Some(owner) = deps.local_owner {
+            self.local_owners
+                .entry(owner)
+                .or_default()
+                .insert((entity, kind));
+        }
+        if let Some(owner) = deps.root_owner {
+            self.root_owners
+                .entry(owner)
+                .or_default()
+                .insert((entity, kind));
+        }
+    }
+
+    pub fn unregister(
+        &mut self,
+        entity: Entity,
+        kind: DeclarativeBindingKind,
+        deps: &DeclarativeBindingDeps,
+    ) {
+        for path in &deps.runtime_paths {
+            if let Some(items) = self.runtime_paths.get_mut(path) {
+                items.remove(&(entity, kind));
+                if items.is_empty() {
+                    self.runtime_paths.remove(path);
+                }
+            }
+        }
+        for path in &deps.ref_paths {
+            if let Some(items) = self.ref_paths.get_mut(path) {
+                items.remove(&(entity, kind));
+                if items.is_empty() {
+                    self.ref_paths.remove(path);
+                }
+            }
+        }
+        if let Some(owner) = deps.local_owner
+            && let Some(items) = self.local_owners.get_mut(&owner)
+        {
+            items.remove(&(entity, kind));
+            if items.is_empty() {
+                self.local_owners.remove(&owner);
+            }
+        }
+        if let Some(owner) = deps.root_owner
+            && let Some(items) = self.root_owners.get_mut(&owner)
+        {
+            items.remove(&(entity, kind));
+            if items.is_empty() {
+                self.root_owners.remove(&owner);
+            }
+        }
+    }
+
+    pub fn runtime_path_entities(
+        &self,
+        path: &str,
+    ) -> impl Iterator<Item = (Entity, DeclarativeBindingKind)> + '_ {
+        self.runtime_paths
+            .get(path)
+            .into_iter()
+            .flat_map(|items| items.iter().copied())
+    }
+
+    pub fn ref_path_entities(
+        &self,
+        path: &str,
+    ) -> impl Iterator<Item = (Entity, DeclarativeBindingKind)> + '_ {
+        self.ref_paths
+            .get(path)
+            .into_iter()
+            .flat_map(|items| items.iter().copied())
+    }
+
+    pub fn local_owner_entities(
+        &self,
+        owner: Entity,
+    ) -> impl Iterator<Item = (Entity, DeclarativeBindingKind)> + '_ {
+        self.local_owners
+            .get(&owner)
+            .into_iter()
+            .flat_map(|items| items.iter().copied())
+    }
+
+    pub fn root_owner_entities(
+        &self,
+        owner: Entity,
+    ) -> impl Iterator<Item = (Entity, DeclarativeBindingKind)> + '_ {
+        self.root_owners
+            .get(&owner)
+            .into_iter()
+            .flat_map(|items| items.iter().copied())
+    }
+}
+
+#[derive(Resource, Debug, Default, Clone)]
+pub struct DeclarativeDirtyBindings {
+    by_kind: HashMap<DeclarativeBindingKind, HashSet<Entity>>,
+}
+
+impl DeclarativeDirtyBindings {
+    pub fn mark(&mut self, kind: DeclarativeBindingKind, entity: Entity) {
+        self.by_kind.entry(kind).or_default().insert(entity);
+    }
+
+    pub fn mark_many(
+        &mut self,
+        kind: DeclarativeBindingKind,
+        entities: impl IntoIterator<Item = Entity>,
+    ) {
+        let bucket = self.by_kind.entry(kind).or_default();
+        for entity in entities {
+            bucket.insert(entity);
+        }
+    }
+
+    pub fn entities(&self, kind: DeclarativeBindingKind) -> impl Iterator<Item = Entity> + '_ {
+        self.by_kind
+            .get(&kind)
+            .into_iter()
+            .flat_map(|items| items.iter().copied())
+    }
+
+    pub fn clear(&mut self) {
+        self.by_kind.clear();
     }
 }
 

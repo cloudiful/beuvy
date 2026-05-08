@@ -12,7 +12,7 @@ pub(crate) fn sync_fieldset_disabled_states(
     mut fieldsets: Query<(Entity, &mut DeclarativeFieldsetState)>,
 ) {
     for (entity, mut fieldset) in &mut fieldsets {
-        fieldset.disabled = if let Some(expr) = &fieldset.disabled_expr {
+        fieldset.expr_disabled = if let Some(expr) = &fieldset.disabled_expr {
             let root = roots.get(entity).map(|value| value.0.clone()).unwrap_or_default();
             let local_state = locals
                 .get(entity)
@@ -21,9 +21,10 @@ pub(crate) fn sync_fieldset_disabled_states(
             let context = DeclarativeUiBuildContext::default()
                 .with_root(root)
                 .with_local_state(local_state.into_iter().collect::<Vec<(String, UiValue)>>());
-            condition_expr_matches(expr, &context) || fieldset.disabled
+            condition_expr_matches(expr, &context)
         } else {
-            fieldset.disabled
+            false
         };
+        fieldset.resolved_disabled = fieldset.explicit_disabled || fieldset.expr_disabled;
     }
 }

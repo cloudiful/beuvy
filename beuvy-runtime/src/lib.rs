@@ -49,7 +49,7 @@ pub use scroll::{MouseWheelScroll, scroll_container_node};
 pub use select::{AddSelect, AddSelectOption};
 pub use select::{
     Select, SelectPanel, SelectValueChangedMessage, default_select_node, selected_option,
-    sync_select_label, trigger_label_entity,
+    sync_select_label, trigger_label_entity, replace_select_options,
 };
 pub use stylesheet::{
     RuntimeStyleSource, StyleSheetError, UiStyleSheet, compose_style_sheet, default_style_sheet,

@@ -1,6 +1,7 @@
 use super::model::{
     AddSelect, AddSelectOption, SELECT_CHEVRON_CLOSED, Select, SelectChevron, SelectChevronGlyph,
-    SelectOptionButton, SelectOptionIndicator, SelectOptionState, SelectPanel, SelectTrigger,
+    SelectOptionButton, SelectOptionIndicator, SelectOptionState, SelectOwnedBy, SelectPanel,
+    SelectTrigger,
 };
 use super::systems::{select_option_click, select_trigger_click};
 use crate::build_pending::UiBuildPending;
@@ -231,6 +232,7 @@ fn spawn_select_option(
     let option_entity = root.world_scope(|world| {
         world
             .spawn((
+                SelectOwnedBy(select),
                 SelectOptionButton {
                     select,
                     value: add_select_option.value.clone(),
@@ -321,4 +323,52 @@ fn selected_trigger_text(add_select: &AddSelect) -> String {
         .map(|option| option.text.clone())
         .or_else(|| add_select.options.first().map(|option| option.text.clone()))
         .unwrap_or_else(|| add_select.value.clone())
+}
+
+pub(crate) fn rebuild_select_options_runtime(
+    world: &mut World,
+    select_entity: Entity,
+    select: &mut Select,
+    options: impl IntoIterator<Item = AddSelectOption>,
+) {
+    let owned = world
+        .query::<(Entity, &SelectOwnedBy)>()
+        .iter(world)
+        .filter_map(|(entity, owner)| (owner.0 == select_entity).then_some(entity))
+        .collect::<Vec<_>>();
+    for entity in owned {
+        let _ = world.despawn(entity);
+    }
+
+    let add_select = AddSelect {
+        name: select.name.clone(),
+        value: select.value.clone(),
+        options: options.into_iter().collect(),
+        ..Default::default()
+    };
+
+    let rebuilt = add_select
+        .options
+        .iter()
+        .map(|option| {
+            let option_entity = {
+                let mut root = world.entity_mut(select_entity);
+                spawn_select_option(&mut root, select_entity, select.panel, option, &add_select)
+            };
+            SelectOptionState {
+                entity: option_entity,
+                value: option.value.clone(),
+                text: option.text.clone(),
+                localized_text: option.localized_text,
+                localized_text_format: option.localized_text_format.clone(),
+                disabled: option.disabled,
+            }
+        })
+        .collect::<Vec<_>>();
+
+    if let Ok(mut select_entity_mut) = world.get_entity_mut(select_entity) {
+        if let Some(mut select_component) = select_entity_mut.get_mut::<Select>() {
+            select_component.options = rebuilt;
+        }
+    }
 }

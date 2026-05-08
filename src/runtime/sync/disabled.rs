@@ -1,9 +1,10 @@
 use super::resolve::resolve_runtime_condition;
 use crate::ast::DeclarativeContainerKind;
 use crate::runtime::state::{
-    DeclarativeContainerSemantic, DeclarativeDisabledExpr, DeclarativeExplicitDisabled,
-    DeclarativeFieldsetState, DeclarativeLocalState, DeclarativeRefRects,
-    DeclarativeRootComputedLocals, DeclarativeRootViewModel, DeclarativeUiRuntimeValues,
+    DeclarativeBindingKind, DeclarativeContainerSemantic, DeclarativeDirtyBindings,
+    DeclarativeDisabledExpr, DeclarativeExplicitDisabled, DeclarativeFieldsetState,
+    DeclarativeLocalState, DeclarativeRefRects, DeclarativeRootComputedLocals,
+    DeclarativeRootViewModel, DeclarativeUiRuntimeValues,
 };
 use beuvy_runtime::button::{Button, ButtonLabel, DisabledButton};
 use beuvy_runtime::input::{DisabledInput, InputField, set_input_disabled};
@@ -15,27 +16,15 @@ use bevy::prelude::*;
 
 pub(crate) fn sync_declarative_disabled(
     mut commands: Commands,
+    dirty: Res<DeclarativeDirtyBindings>,
     values: Res<DeclarativeUiRuntimeValues>,
-    font_resource: Res<FontResource>,
-    localization: Option<Res<bevy_localization::Localization>>,
     parents: Query<&ChildOf>,
     local_states: Query<&DeclarativeLocalState>,
     computed: Query<&DeclarativeRootComputedLocals>,
     roots: Query<&DeclarativeRootViewModel>,
     ref_rects: Res<DeclarativeRefRects>,
-    button_labels: Query<&ButtonLabel>,
     semantics: Query<&DeclarativeContainerSemantic>,
     fieldsets: Query<&DeclarativeFieldsetState>,
-    mut inputs: Query<
-        (
-            Entity,
-            &DeclarativeExplicitDisabled,
-            Option<&DeclarativeDisabledExpr>,
-            &InputField,
-            Has<DisabledInput>,
-        ),
-        With<InputField>,
-    >,
     buttons: Query<
         (
             Entity,
@@ -45,34 +34,11 @@ pub(crate) fn sync_declarative_disabled(
         ),
         (With<Button>, Without<InputField>),
     >,
-    mut selects: Query<(
-        Entity,
-        &DeclarativeExplicitDisabled,
-        Option<&DeclarativeDisabledExpr>,
-        &mut Select,
-    )>,
-    mut panel_nodes: Query<&mut Node, With<SelectPanel>>,
 ) {
-    for (entity, explicit_disabled, binding, field, disabled) in &mut inputs {
-        let next = effective_disabled(
-            entity,
-            explicit_disabled.0,
-            binding.map(|value| &value.0),
-            &parents,
-            &local_states,
-            &computed,
-            &roots,
-            &values,
-            &ref_rects,
-            &semantics,
-            &fieldsets,
-        );
-        if disabled != next {
-            set_input_disabled(&mut commands, &font_resource, entity, field, next);
-        }
-    }
-
-    for (entity, explicit_disabled, binding, disabled) in &buttons {
+    for entity in dirty.entities(DeclarativeBindingKind::Disabled) {
+        let Ok((entity, explicit_disabled, binding, disabled)) = buttons.get(entity) else {
+            continue;
+        };
         let next = effective_disabled(
             entity,
             explicit_disabled.0,
@@ -101,8 +67,79 @@ pub(crate) fn sync_declarative_disabled(
                 .try_remove::<beuvy_runtime::interaction_style::UiDisabled>();
         }
     }
+}
 
-    for (entity, explicit_disabled, binding, mut select) in &mut selects {
+pub(crate) fn sync_declarative_disabled_inputs(
+    mut commands: Commands,
+    dirty: Res<DeclarativeDirtyBindings>,
+    values: Res<DeclarativeUiRuntimeValues>,
+    font_resource: Res<FontResource>,
+    parents: Query<&ChildOf>,
+    local_states: Query<&DeclarativeLocalState>,
+    computed: Query<&DeclarativeRootComputedLocals>,
+    roots: Query<&DeclarativeRootViewModel>,
+    ref_rects: Res<DeclarativeRefRects>,
+    semantics: Query<&DeclarativeContainerSemantic>,
+    fieldsets: Query<&DeclarativeFieldsetState>,
+    mut inputs: Query<
+        (
+            Entity,
+            &DeclarativeExplicitDisabled,
+            Option<&DeclarativeDisabledExpr>,
+            &InputField,
+            Has<DisabledInput>,
+        ),
+        With<InputField>,
+    >,
+) {
+    for entity in dirty.entities(DeclarativeBindingKind::Disabled) {
+        let Ok((entity, explicit_disabled, binding, field, disabled)) = inputs.get_mut(entity) else {
+            continue;
+        };
+        let next = effective_disabled(
+            entity,
+            explicit_disabled.0,
+            binding.map(|value| &value.0),
+            &parents,
+            &local_states,
+            &computed,
+            &roots,
+            &values,
+            &ref_rects,
+            &semantics,
+            &fieldsets,
+        );
+        if disabled != next {
+            set_input_disabled(&mut commands, &font_resource, entity, field, next);
+        }
+    }
+}
+
+pub(crate) fn sync_declarative_disabled_selects(
+    mut commands: Commands,
+    dirty: Res<DeclarativeDirtyBindings>,
+    values: Res<DeclarativeUiRuntimeValues>,
+    localization: Option<Res<bevy_localization::Localization>>,
+    parents: Query<&ChildOf>,
+    local_states: Query<&DeclarativeLocalState>,
+    computed: Query<&DeclarativeRootComputedLocals>,
+    roots: Query<&DeclarativeRootViewModel>,
+    ref_rects: Res<DeclarativeRefRects>,
+    button_labels: Query<&ButtonLabel>,
+    semantics: Query<&DeclarativeContainerSemantic>,
+    fieldsets: Query<&DeclarativeFieldsetState>,
+    mut selects: Query<(
+        Entity,
+        &DeclarativeExplicitDisabled,
+        Option<&DeclarativeDisabledExpr>,
+        &mut Select,
+    )>,
+    mut panel_nodes: Query<&mut Node, With<SelectPanel>>,
+) {
+    for entity in dirty.entities(DeclarativeBindingKind::Disabled) {
+        let Ok((entity, explicit_disabled, binding, mut select)) = selects.get_mut(entity) else {
+            continue;
+        };
         let next = effective_disabled(
             entity,
             explicit_disabled.0,
@@ -181,7 +218,9 @@ fn ancestor_fieldset_disabled(
         if semantics
             .get(entity)
             .is_ok_and(|semantic| semantic.kind == DeclarativeContainerKind::Fieldset)
-            && fieldsets.get(entity).is_ok_and(|fieldset| fieldset.disabled)
+            && fieldsets
+                .get(entity)
+                .is_ok_and(|fieldset| fieldset.resolved_disabled)
         {
             return true;
         }

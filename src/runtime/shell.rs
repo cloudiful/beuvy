@@ -100,8 +100,10 @@ fn materialize_declarative_ui_shell_on_entity_inner(
             entity.insert(DeclarativeExplicitDisabled(*disabled));
             if matches!(kind, DeclarativeContainerKind::Fieldset) {
                 entity.insert(DeclarativeFieldsetState {
-                    disabled: *disabled,
+                    explicit_disabled: *disabled,
                     disabled_expr: disabled_expr.clone(),
+                    expr_disabled: false,
+                    resolved_disabled: *disabled,
                 });
             }
             entity.insert(DeclarativeRootViewModel(context.root().clone()));

@@ -1,6 +1,7 @@
 use super::resolve::resolve_runtime_path;
 use crate::runtime::state::{
-    DeclarativeCheckedBinding, DeclarativeLocalState, DeclarativeModelBinding, DeclarativeRefRects,
+    DeclarativeBindingKind, DeclarativeCheckedBinding, DeclarativeDirtyBindings,
+    DeclarativeLocalState, DeclarativeModelBinding, DeclarativeRefRects,
     DeclarativeRootComputedLocals, DeclarativeRootViewModel, DeclarativeUiRuntimeValues,
     DeclarativeValueBinding,
 };
@@ -17,6 +18,7 @@ use bevy::prelude::*;
 
 pub(crate) fn sync_declarative_field_values(
     mut commands: Commands,
+    dirty: Res<DeclarativeDirtyBindings>,
     values: Res<DeclarativeUiRuntimeValues>,
     font_resource: Res<FontResource>,
     localization: Option<Res<bevy_localization::Localization>>,
@@ -35,7 +37,10 @@ pub(crate) fn sync_declarative_field_values(
     )>,
     mut selects: Query<(Entity, &DeclarativeValueBinding, &mut Select)>,
 ) {
-    for (entity, binding, checked_binding, mut field, disabled) in &mut inputs {
+    for entity in dirty.entities(DeclarativeBindingKind::FieldValue) {
+        let Ok((entity, binding, checked_binding, mut field, disabled)) = inputs.get_mut(entity) else {
+            continue;
+        };
         if matches!(field.input_type, InputType::Checkbox) {
             let binding_path = checked_binding
                 .map(|binding| binding.0.as_str())
@@ -117,7 +122,10 @@ pub(crate) fn sync_declarative_field_values(
         }
     }
 
-    for (entity, binding, mut select) in &mut selects {
+    for entity in dirty.entities(DeclarativeBindingKind::FieldValue) {
+        let Ok((entity, binding, mut select)) = selects.get_mut(entity) else {
+            continue;
+        };
         let Some(value) = resolve_runtime_path(
             entity,
             &binding.0,
