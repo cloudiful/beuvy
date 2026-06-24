@@ -406,6 +406,7 @@ fn wheel_pointer_event_dispatches_wheel_action_message() {
             x: 1.0,
             y: -2.0,
             hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
+            phase: bevy::input::touch::TouchPhase::Moved,
         },
         entity,
     );
@@ -1795,7 +1796,10 @@ fn runtime_path_resolves_props_root_and_nested_fields() {
         Res<DeclarativeUiRuntimeValues>,
         Res<DeclarativeRefRects>,
     )> = SystemState::new(app.world_mut());
-    let (parents, states, computed, roots, values, ref_rects) = system_state.get(app.world());
+    let Ok((parents, states, computed, roots, values, ref_rects)) = system_state.get(app.world())
+    else {
+        panic!("system state should resolve runtime path dependencies");
+    };
 
     assert_eq!(
         resolve_runtime_path(

@@ -1,6 +1,6 @@
 use crate::runtime::state::{DeclarativeLabelForTarget, DeclarativeLabelNode};
 use beuvy_runtime::input::{InputField, InputValueChangedMessage};
-use bevy::input_focus::InputFocus;
+use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
@@ -67,7 +67,7 @@ pub(crate) fn handle_declarative_label_click(
                 }
             }
         }
-        input_focus.set(target_entity);
+        input_focus.set(target_entity, FocusCause::Pressed);
     }
 }
 

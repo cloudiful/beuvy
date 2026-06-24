@@ -117,7 +117,7 @@ pub(super) fn add_text(
             .and_then(|registry| registry.resolve(&add_text.typography))
             .or_else(|| font_resource.primary_font.clone());
         let mut text_font = font_handle.map(TextFont::from).unwrap_or_default();
-        text_font.font_size = add_text.typography.font_size;
+        text_font.font_size = FontSize::Px(add_text.typography.font_size);
         text_font.weight = add_text.typography.font_weight;
 
         entity_commands.try_insert((

@@ -68,9 +68,9 @@ pub(crate) fn input_text_bundle(add_input: &AddInput) -> AddText {
         size: font_size_control(),
         color,
         layout: if add_input.input_type == InputType::Textarea {
-            TextLayout::new_with_linebreak(LineBreak::WordBoundary)
+            TextLayout::linebreak(LineBreak::WordBoundary)
         } else {
-            TextLayout::new_with_no_wrap()
+            TextLayout::no_wrap()
         },
         ..default()
     }

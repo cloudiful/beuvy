@@ -23,7 +23,7 @@ higher-level declarative `.vue` DSL used by GPMO.
 [dependencies]
 bevy = "0.18.1"
 beuvy-runtime = "0.1.0"
-bevy-localization = { package = "cloudiful-bevy-localization", version = "0.1.2" }
+bevy-localization = { package = "cloudiful-bevy-localization", version = "0.2.0" }
 ```
 
 If you only need the low-level runtime controls through the top-level crate:

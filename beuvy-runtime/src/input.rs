@@ -10,7 +10,7 @@ mod value;
 pub use text::{set_input_disabled, set_input_value};
 
 use bevy::input::keyboard::{Key, KeyboardInput};
-use bevy::input_focus::InputFocus;
+use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 use bevy::ui::UiSystems;
 use bevy::window::Ime;
@@ -273,7 +273,7 @@ impl Plugin for InputPlugin {
             .init_resource::<InputFocus>()
             .init_resource::<SelectionSegmentPool>()
             .init_resource::<InputTextEngine>()
-            .insert_non_send_resource(InputClipboard::new())
+            .insert_non_send(InputClipboard::new())
             .add_systems(
                 Update,
                 (
@@ -308,7 +308,7 @@ fn active_input_entity(
 }
 
 fn set_input_focus(input_focus: &mut InputFocus, entity: Entity) {
-    input_focus.set(entity);
+    input_focus.set(entity, FocusCause::Navigated);
 }
 
 fn clear_input_focus(input_focus: &mut InputFocus) {

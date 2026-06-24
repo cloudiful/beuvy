@@ -1,7 +1,7 @@
 use super::{DisabledLink, Link, LinkActivatedMessage};
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
-use bevy::input_focus::InputFocus;
+use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
@@ -17,7 +17,7 @@ pub(super) fn link_click(
     let Ok((link, disabled)) = links.get(event.entity) else {
         return;
     };
-    input_focus.set(event.entity);
+    input_focus.set(event.entity, FocusCause::Pressed);
     if disabled {
         event.propagate(false);
         return;

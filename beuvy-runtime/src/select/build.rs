@@ -166,7 +166,7 @@ fn spawn_select_chevron_glyph(
                 SelectChevronGlyph,
                 Pickable::IGNORE,
                 Node::default(),
-                TextLayout::new_with_justify(Justify::Center),
+                TextLayout::justify(Justify::Center),
                 AddText {
                     text: SELECT_CHEVRON_CLOSED.to_string(),
                     size: patch

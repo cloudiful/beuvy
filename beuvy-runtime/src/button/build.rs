@@ -68,7 +68,7 @@ pub(super) fn add_button(mut commands: Commands, query: Query<(Entity, &AddButto
                         ButtonInner,
                         Pickable::IGNORE,
                         Node::default(),
-                        TextLayout::new_with_no_wrap(),
+                        TextLayout::no_wrap(),
                         build_button_text(&add_button, &label_patch),
                     ));
                     if let Some(styles) = label_styles.clone() {

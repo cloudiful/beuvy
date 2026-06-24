@@ -186,7 +186,7 @@ impl Default for AddText {
             line_height: TypographyStyle::default().line_height,
             size: TypographyStyle::default().font_size,
             color: text_primary_color(),
-            layout: TextLayout::new_with_linebreak(LineBreak::WordBoundary),
+            layout: TextLayout::linebreak(LineBreak::WordBoundary),
             localized_text: None,
             localized_text_format: None,
             typography: TypographyStyle::default(),

@@ -3,7 +3,7 @@ use crate::ast::DeclarativeContainerKind;
 use crate::runtime::state::{DeclarativeContainerSemantic, DeclarativeNodeId};
 use beuvy_runtime::input::{InputField, InputRuntimeValue, InputValueChangedMessage};
 use beuvy_runtime::select::{Select, SelectPanel};
-use bevy::input_focus::InputFocus;
+use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 
 pub(crate) fn handle_label_clicks(
@@ -94,7 +94,7 @@ fn activate_label_target(
     input_changes: &mut MessageWriter<InputValueChangedMessage>,
 ) {
     if let Ok((entity, mut input)) = inputs.get_mut(target) {
-        input_focus.set(entity);
+        input_focus.set(entity, FocusCause::Pressed);
         if input.is_toggle() {
             match input.input_type {
                 beuvy_runtime::input::InputType::Checkbox => input.checked = !input.checked,
