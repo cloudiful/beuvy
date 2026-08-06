@@ -53,3 +53,7 @@ beuvy-runtime = { workspace = true, optional = true }
 bevy-localization = { workspace = true, optional = true }
 roxmltree = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
+
+[[example]]
+name = "declarative_vue"
+required-features = ["declarative"]

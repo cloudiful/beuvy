@@ -1,6 +1,6 @@
 use super::{
-    AddText, FontFaceEntry, FontRegistry, FontResource, LocalizedText, LocalizedTextFormat,
-    TypographyFontStyle, apply_text_transform,
+    apply_text_transform, AddText, FontFaceEntry, FontRegistry, FontResource, LocalizedText,
+    LocalizedTextFormat, TypographyFontStyle,
 };
 use crate::build_pending::UiBuildPending;
 use crate::style::{mono_font_asset_path, sans_font_asset_path, serif_font_asset_path};
@@ -165,8 +165,9 @@ mod tests {
             Res<FontResource>,
             Option<Res<Localization>>,
         )> = SystemState::new(app.world_mut());
-        let (commands, query, font_registry, font_resource, localization) =
-            system_state.get_mut(app.world_mut());
+        let (commands, query, font_registry, font_resource, localization) = system_state
+            .get_mut(app.world_mut())
+            .expect("text build test system state should be valid");
         add_text(commands, query, font_registry, font_resource, localization);
 
         app.world_mut().despawn(entity);
@@ -174,7 +175,7 @@ mod tests {
     }
 
     #[test]
-fn setup_keeps_existing_font_resource() {
+    fn setup_keeps_existing_font_resource() {
         let mut app = App::new();
         app.add_plugins(AssetPlugin::default());
         app.insert_resource(FontResource::default());
@@ -184,10 +185,10 @@ fn setup_keeps_existing_font_resource() {
             Res<AssetServer>,
             Option<Res<FontRegistry>>,
             Option<Res<FontResource>>,
-        )> =
-            SystemState::new(app.world_mut());
-        let (commands, asset_server, font_registry, font_resource) =
-            system_state.get_mut(app.world_mut());
+        )> = SystemState::new(app.world_mut());
+        let (commands, asset_server, font_registry, font_resource) = system_state
+            .get_mut(app.world_mut())
+            .expect("text setup test system state should be valid");
         setup(commands, asset_server, font_registry, font_resource);
         system_state.apply(app.world_mut());
 
