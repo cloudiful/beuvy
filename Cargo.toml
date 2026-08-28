@@ -57,3 +57,6 @@ serde = { workspace = true, optional = true }
 [[example]]
 name = "declarative_vue"
 required-features = ["declarative"]
+
+[patch.crates-io]
+parley = { git = "https://github.com/linebender/parley", rev = "b95564a00352f22563a09297c27b4036a9441707" }
