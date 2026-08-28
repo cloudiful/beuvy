@@ -550,7 +550,7 @@ fn v_show_updates_visibility_without_rebuild() {
     app.update();
     assert_eq!(
         app.world().get::<Visibility>(entity),
-        Some(&Visibility::Visible)
+        Some(&Visibility::Inherited)
     );
 }
 

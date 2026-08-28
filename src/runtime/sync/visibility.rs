@@ -31,7 +31,7 @@ pub(crate) fn sync_declarative_visibility(
             &ref_rects,
         );
         let next = if shown {
-            Visibility::Visible
+            Visibility::Inherited
         } else {
             Visibility::Hidden
         };

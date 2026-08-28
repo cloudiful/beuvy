@@ -109,7 +109,7 @@ fn materialize_declarative_ui_shell_on_entity_inner(
             entity.insert(DeclarativeRootViewModel(context.root().clone()));
             entity.insert((
                 apply_node_style(Node::default(), style_node),
-                Visibility::Visible,
+                Visibility::Inherited,
             ));
             if !asset.root_state.is_empty() && !entity.contains::<DeclarativeLocalState>() {
                 entity.insert(DeclarativeLocalState(context.local_state().clone()));

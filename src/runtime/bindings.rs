@@ -118,7 +118,7 @@ pub(crate) fn visibility_for_show_binding(
         .map(|expr| condition_expr_matches(expr, context))
         .unwrap_or(true)
     {
-        Visibility::Visible
+        Visibility::Inherited
     } else {
         Visibility::Hidden
     }
@@ -139,6 +139,8 @@ pub(crate) fn apply_common_bindings_to_entity(
     if let Some(expr) = show_expr {
         entity.insert_component(DeclarativeShowExpr(expr.clone()));
         entity.insert_component(visibility_for_show_binding(show_expr, context));
+    } else {
+        entity.insert_component(Visibility::Inherited);
     }
     if let Some(expr) = disabled_expr {
         entity.insert_component(DeclarativeDisabledExpr(expr.clone()));

@@ -331,7 +331,7 @@ fn build_spawned_node(
             let style_node = merge_node_styles(default_container_node_style(*kind), node);
             entity.insert_component((
                 apply_node_style(Node::default(), &style_node),
-                Visibility::Visible,
+                Visibility::Inherited,
             ));
             entity.insert_component(DeclarativeContainerSemantic {
                 kind: *kind,
@@ -520,7 +520,7 @@ fn build_spawned_node(
                     Node::default(),
                     &merge_optional_node_styles(default_hr_node_style(), node_override),
                 ),
-                Visibility::Visible,
+                Visibility::Inherited,
             ));
             apply_common_bindings_to_entity(
                 entity,
@@ -548,6 +548,7 @@ fn build_spawned_node(
             class,
             class_bindings,
             style_binding,
+            show_expr,
             disabled,
             ..
         } => {
@@ -567,7 +568,7 @@ fn build_spawned_node(
             }
             apply_common_bindings_to_entity(
                 entity,
-                None,
+                show_expr.as_ref(),
                 None,
                 None,
                 None,
@@ -1163,8 +1164,10 @@ fn build_list_marker_text(text: &str) -> beuvy_runtime::text::AddText {
 mod tests {
     use super::super::shell::materialize_declarative_ui_shell_on_entity_in_world;
     use super::*;
+    use crate::runtime::context::DeclarativeUiBuildContext;
     use crate::runtime::state::DeclarativeConditionalSubtree;
     use crate::{UiValue, parse_declarative_ui_asset};
+    use bevy::prelude::*;
 
     #[test]
     fn sibling_conditional_chain_materializes_only_first_matching_branch() {
@@ -1290,5 +1293,218 @@ mod tests {
 
         let mut query = app.world_mut().query::<&DeclarativeConditionalSubtree>();
         assert_eq!(query.iter(app.world()).count(), 0);
+    }
+
+    #[test]
+    fn shell_v_show_false_hides_nested_container_and_text_via_inherited() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div v-show="info_panel.visible">
+                <header>{{ info_panel.title }}</header>
+                <main>{{ info_panel.text }}</main>
+              </div>
+            </template>
+            "#,
+        )
+        .expect("asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default().with_root(UiValue::object([(
+                "info_panel",
+                UiValue::object([
+                    ("visible", UiValue::from(false)),
+                    ("title", UiValue::from("Title")),
+                    ("text", UiValue::from("Body")),
+                ]),
+            )])),
+        );
+
+        assert_eq!(
+            app.world().get::<Visibility>(host),
+            Some(&Visibility::Hidden),
+            "root with v-show=false should be Hidden"
+        );
+
+        // All descendants should be Inherited, never Visible, so they hide with parent.
+        let mut query = app.world_mut().query::<(Entity, &Visibility)>();
+        let mut descendant_count = 0;
+        for (entity, vis) in query.iter(app.world()) {
+            if entity == host {
+                continue;
+            }
+            descendant_count += 1;
+            assert_eq!(
+                *vis,
+                Visibility::Inherited,
+                "nested descendant {entity:?} should be Inherited, got {vis:?}"
+            );
+        }
+        assert!(
+            descendant_count >= 2,
+            "expected at least header/main descendants, got {descendant_count}"
+        );
+    }
+
+    #[test]
+    fn shell_v_show_true_is_inherited_and_respects_hidden_parent() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div v-show="visible">
+                <div><span>child</span></div>
+              </div>
+            </template>
+            "#,
+        )
+        .expect("asset should parse");
+
+        // Case 1: visible parent -> root should be Inherited (visible at root)
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default()
+                .with_root(UiValue::object([("visible", UiValue::from(true))])),
+        );
+        assert_eq!(
+            app.world().get::<Visibility>(host),
+            Some(&Visibility::Inherited),
+            "root with v-show=true should be Inherited (visible at root but inheritable)"
+        );
+        let mut query = app.world_mut().query::<(Entity, &Visibility)>();
+        for (entity, vis) in query.iter(app.world()) {
+            if entity == host {
+                continue;
+            }
+            assert_eq!(
+                *vis,
+                Visibility::Inherited,
+                "descendant {entity:?} with v-show=true parent should be Inherited"
+            );
+        }
+
+        // Case 2: hidden parent -> child with v-show=true should still be Inherited, not Visible
+        let mut app2 = App::new();
+        let hidden_parent = app2
+            .world_mut()
+            .spawn((Node::default(), Visibility::Hidden))
+            .id();
+        let host2 = app2.world_mut().spawn(ChildOf(hidden_parent)).id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app2.world_mut().entity_mut(host2),
+            &asset,
+            DeclarativeUiBuildContext::default()
+                .with_root(UiValue::object([("visible", UiValue::from(true))])),
+        );
+        assert_eq!(
+            app2.world().get::<Visibility>(host2),
+            Some(&Visibility::Inherited),
+            "root with v-show=true under hidden parent must be Inherited, not Visible"
+        );
+    }
+
+    #[test]
+    fn declarative_node_without_v_show_inherits_parent() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div>
+                <div><span>hello</span></div>
+              </div>
+            </template>
+            "#,
+        )
+        .expect("asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        // Root without v-show should be Inherited
+        assert_eq!(
+            app.world().get::<Visibility>(host),
+            Some(&Visibility::Inherited)
+        );
+        let mut query = app.world_mut().query::<(Entity, &Visibility)>();
+        for (entity, vis) in query.iter(app.world()) {
+            assert_eq!(
+                *vis,
+                Visibility::Inherited,
+                "every declarative node without v-show should be Inherited, entity {entity:?} got {vis:?}"
+            );
+        }
+
+        // Also verify that under a hidden parent, an Inherited child would hide via propagation
+        let mut app2 = App::new();
+        let hidden_parent = app2
+            .world_mut()
+            .spawn((Node::default(), Visibility::Hidden))
+            .id();
+        let host2 = app2.world_mut().spawn(ChildOf(hidden_parent)).id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app2.world_mut().entity_mut(host2),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        assert_eq!(
+            app2.world().get::<Visibility>(host2),
+            Some(&Visibility::Inherited)
+        );
+    }
+
+    #[test]
+    fn normal_tree_v_show_false_hides_nested_descendants_via_inherited() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div v-show="visible">
+                <div><span>nested</span></div>
+              </div>
+            </template>
+            "#,
+        )
+        .expect("asset should parse");
+        let mut app = App::new();
+        // Use startup system to exercise the normal declarative tree spawning path
+        let asset_clone = asset.clone();
+        app.add_systems(Startup, move |mut commands: Commands| {
+            let parent = commands
+                .spawn((Node::default(), Visibility::Inherited))
+                .id();
+            commands.entity(parent).with_children(|parent| {
+                crate::runtime::spawn::spawn_declarative_ui_tree_collect_slots(
+                    parent,
+                    &asset_clone,
+                    DeclarativeUiBuildContext::default()
+                        .with_root(UiValue::object([("visible", UiValue::from(false))])),
+                );
+            });
+        });
+        app.update();
+
+        let mut query = app.world_mut().query::<&Visibility>();
+        let vis: Vec<Visibility> = query.iter(app.world()).copied().collect();
+        assert!(
+            vis.contains(&Visibility::Hidden),
+            "normal tree root with v-show=false should be Hidden, got {vis:?}"
+        );
+        assert!(
+            !vis.contains(&Visibility::Visible),
+            "no declarative descendant should be Visible; got {vis:?}"
+        );
+        for v in &vis {
+            assert!(
+                matches!(v, Visibility::Hidden | Visibility::Inherited),
+                "unexpected visibility {v:?}"
+            );
+        }
     }
 }
