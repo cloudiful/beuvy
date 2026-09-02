@@ -942,6 +942,21 @@ fn default_container_node_style(kind: DeclarativeContainerKind) -> DeclarativeNo
             style.flex_direction = Some(DeclarativeFlexDirection::Column);
             style.row_gap = Some(DeclarativeVal::Px(12.0));
         }
+        DeclarativeContainerKind::Table
+        | DeclarativeContainerKind::TableHead
+        | DeclarativeContainerKind::TableBody
+        | DeclarativeContainerKind::TableFoot => {
+            style.flex_direction = Some(DeclarativeFlexDirection::Column);
+        }
+        DeclarativeContainerKind::TableRow => {
+            style.flex_direction = Some(DeclarativeFlexDirection::Row);
+        }
+        DeclarativeContainerKind::TableHeaderCell | DeclarativeContainerKind::TableCell => {
+            style.flex_grow = Some(1.0);
+            style.flex_shrink = Some(1.0);
+            style.flex_basis = Some(DeclarativeVal::Px(0.0));
+            style.min_width = Some(DeclarativeVal::Px(0.0));
+        }
         _ => {}
     }
     style
@@ -1506,5 +1521,209 @@ mod tests {
                 "unexpected visibility {v:?}"
             );
         }
+    }
+
+    #[test]
+    fn table_default_flex_layout_after_materialization() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div>
+                <table>
+                  <thead><tr><th>H1</th><th>H2</th></tr></thead>
+                  <tbody><tr><td>A</td><td>B</td></tr></tbody>
+                  <tfoot><tr><td>F</td></tr></tfoot>
+                </table>
+              </div>
+            </template>
+            "#,
+        )
+        .expect("table asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+
+        let mut query = app
+            .world_mut()
+            .query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        let mut found_table = false;
+        let mut found_head = false;
+        let mut found_body = false;
+        let mut found_foot = false;
+        let mut found_row = false;
+        let mut found_cell = false;
+        let mut found_header_cell = false;
+        for (semantic, node) in query.iter(app.world()) {
+            match semantic.kind {
+                crate::DeclarativeContainerKind::Table => {
+                    found_table = true;
+                    assert_eq!(
+                        node.flex_direction,
+                        FlexDirection::Column,
+                        "table should be column"
+                    );
+                }
+                crate::DeclarativeContainerKind::TableHead => {
+                    found_head = true;
+                    assert_eq!(node.flex_direction, FlexDirection::Column);
+                }
+                crate::DeclarativeContainerKind::TableBody => {
+                    found_body = true;
+                    assert_eq!(node.flex_direction, FlexDirection::Column);
+                }
+                crate::DeclarativeContainerKind::TableFoot => {
+                    found_foot = true;
+                    assert_eq!(node.flex_direction, FlexDirection::Column);
+                }
+                crate::DeclarativeContainerKind::TableRow => {
+                    found_row = true;
+                    assert_eq!(node.flex_direction, FlexDirection::Row);
+                }
+                crate::DeclarativeContainerKind::TableCell => {
+                    found_cell = true;
+                    assert_eq!(node.flex_grow, 1.0);
+                    assert_eq!(node.flex_shrink, 1.0);
+                    assert_eq!(node.flex_basis, Val::Px(0.0));
+                    assert_eq!(node.min_width, Val::Px(0.0));
+                }
+                crate::DeclarativeContainerKind::TableHeaderCell => {
+                    found_header_cell = true;
+                    assert_eq!(node.flex_grow, 1.0);
+                    assert_eq!(node.flex_shrink, 1.0);
+                    assert_eq!(node.flex_basis, Val::Px(0.0));
+                    assert_eq!(node.min_width, Val::Px(0.0));
+                }
+                _ => {}
+            }
+        }
+        assert!(found_table, "table semantic should exist");
+        assert!(found_head, "thead semantic should exist");
+        assert!(found_body, "tbody semantic should exist");
+        assert!(found_foot, "tfoot semantic should exist");
+        assert!(found_row, "tr semantic should exist");
+        assert!(found_cell, "td semantic should exist");
+        assert!(found_header_cell, "th semantic should exist");
+    }
+
+    #[test]
+    fn table_cell_user_class_can_override_flex_defaults() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <tbody>
+                  <tr>
+                    <td class="flex-none">fixed</td>
+                    <td>flex</td>
+                  </tr>
+                </tbody>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("table with class override should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+
+        let mut query = app
+            .world_mut()
+            .query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        let mut cells: Vec<(crate::DeclarativeContainerKind, Node)> = Vec::new();
+        for (semantic, node) in query.iter(app.world()) {
+            if matches!(
+                semantic.kind,
+                crate::DeclarativeContainerKind::TableCell
+                    | crate::DeclarativeContainerKind::TableHeaderCell
+            ) {
+                cells.push((semantic.kind, node.clone()));
+            }
+        }
+        assert_eq!(cells.len(), 2, "expected two cells, got {cells:?}");
+        // One cell should keep defaults (flex_grow 1), the other overridden to 0 via flex-none
+        let has_default = cells.iter().any(|(_, node)| node.flex_grow == 1.0);
+        let has_overridden = cells.iter().any(|(_, node)| node.flex_grow == 0.0);
+        assert!(
+            has_default,
+            "one cell should keep default flex_grow 1, got {cells:?}"
+        );
+        assert!(
+            has_overridden,
+            "one cell should be overridden to flex_grow 0 via flex-none, got {cells:?}"
+        );
+        // Overridden cell should have flex_basis Auto per flex-none definition
+        let overridden_basis = cells
+            .iter()
+            .find(|(_, node)| node.flex_grow == 0.0)
+            .map(|(_, node)| node.flex_basis);
+        assert_eq!(overridden_basis, Some(Val::Auto));
+    }
+
+    #[test]
+    fn table_template_v_for_rows_expand_via_shell_materialization() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <tbody>
+                  <template v-for="row in rows">
+                    <tr><td>{{ row.name }}</td><td>{{ row.count }}</td></tr>
+                  </template>
+                </tbody>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("table v-for asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        let rows = UiValue::list([
+            UiValue::object([
+                ("name", UiValue::from("alpha")),
+                ("count", UiValue::from(1)),
+            ]),
+            UiValue::object([("name", UiValue::from("beta")), ("count", UiValue::from(2))]),
+            UiValue::object([
+                ("name", UiValue::from("gamma")),
+                ("count", UiValue::from(3)),
+            ]),
+        ]);
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default().with_local_state([("rows".to_string(), rows)]),
+        );
+
+        let mut row_query = app
+            .world_mut()
+            .query::<&crate::runtime::state::DeclarativeContainerSemantic>();
+        let row_count = row_query
+            .iter(app.world())
+            .filter(|semantic| semantic.kind == crate::DeclarativeContainerKind::TableRow)
+            .count();
+        assert_eq!(row_count, 3, "template v-for should expand to 3 rows");
+
+        let mut cell_query = app
+            .world_mut()
+            .query::<&crate::runtime::state::DeclarativeContainerSemantic>();
+        let cell_count = cell_query
+            .iter(app.world())
+            .filter(|semantic| {
+                matches!(
+                    semantic.kind,
+                    crate::DeclarativeContainerKind::TableCell
+                        | crate::DeclarativeContainerKind::TableHeaderCell
+                )
+            })
+            .count();
+        assert_eq!(cell_count, 6, "each row has 2 cells, 3 rows => 6 cells");
     }
 }

@@ -178,6 +178,13 @@ pub enum DeclarativeContainerKind {
     UnorderedList,
     OrderedList,
     ListItem,
+    Table,
+    TableHead,
+    TableBody,
+    TableFoot,
+    TableRow,
+    TableHeaderCell,
+    TableCell,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq, Default)]

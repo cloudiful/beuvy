@@ -24,6 +24,13 @@ pub(crate) fn parse_declarative_container_node(
         "ul" => DeclarativeContainerKind::UnorderedList,
         "ol" => DeclarativeContainerKind::OrderedList,
         "li" => DeclarativeContainerKind::ListItem,
+        "table" => DeclarativeContainerKind::Table,
+        "thead" => DeclarativeContainerKind::TableHead,
+        "tbody" => DeclarativeContainerKind::TableBody,
+        "tfoot" => DeclarativeContainerKind::TableFoot,
+        "tr" => DeclarativeContainerKind::TableRow,
+        "th" => DeclarativeContainerKind::TableHeaderCell,
+        "td" => DeclarativeContainerKind::TableCell,
         _ => DeclarativeContainerKind::Generic,
     };
     let (disabled, disabled_expr) = if matches!(kind, DeclarativeContainerKind::Fieldset) {
@@ -112,5 +119,151 @@ mod tests {
         };
         assert_eq!(kind, DeclarativeContainerKind::Fieldset);
         assert!(disabled);
+    }
+
+    #[test]
+    fn table_tags_parse_to_expected_container_kinds_and_nesting() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <thead><tr><th>H1</th><th>H2</th></tr></thead>
+                <tbody><tr><td>A</td><td>B</td></tr></tbody>
+                <tfoot><tr><td>F1</td><td>F2</td></tr></tfoot>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("table should parse");
+
+        let DeclarativeUiNode::Container { kind, children, .. } = asset.root else {
+            panic!("expected table container");
+        };
+        assert_eq!(kind, DeclarativeContainerKind::Table);
+        assert_eq!(children.len(), 3);
+
+        let DeclarativeUiNode::Container { kind: head_kind, children: head_children, .. } = &children[0] else {
+            panic!("expected thead");
+        };
+        assert_eq!(*head_kind, DeclarativeContainerKind::TableHead);
+        let DeclarativeUiNode::Container { kind: row_kind, children: row_cells, .. } = &head_children[0] else {
+            panic!("expected thead tr");
+        };
+        assert_eq!(*row_kind, DeclarativeContainerKind::TableRow);
+        assert!(row_cells.iter().all(|cell| matches!(
+            cell,
+            DeclarativeUiNode::Container { kind: DeclarativeContainerKind::TableHeaderCell, .. }
+        )));
+
+        let DeclarativeUiNode::Container { kind: body_kind, children: body_children, .. } = &children[1] else {
+            panic!("expected tbody");
+        };
+        assert_eq!(*body_kind, DeclarativeContainerKind::TableBody);
+        let DeclarativeUiNode::Container { kind: body_row_kind, children: body_cells, .. } = &body_children[0] else {
+            panic!("expected tbody tr");
+        };
+        assert_eq!(*body_row_kind, DeclarativeContainerKind::TableRow);
+        assert!(body_cells.iter().all(|cell| matches!(
+            cell,
+            DeclarativeUiNode::Container { kind: DeclarativeContainerKind::TableCell, .. }
+        )));
+
+        let DeclarativeUiNode::Container { kind: foot_kind, .. } = &children[2] else {
+            panic!("expected tfoot");
+        };
+        assert_eq!(*foot_kind, DeclarativeContainerKind::TableFoot);
+    }
+
+    #[test]
+    fn table_cells_support_nested_controls_and_bindings() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <tbody>
+                  <tr>
+                    <td><span>text</span></td>
+                    <td><button>Action</button></td>
+                    <td><input name="field" /></td>
+                  </tr>
+                  <tr>
+                    <td v-if="show">conditional</td>
+                    <td v-show="visible">shown</td>
+                  </tr>
+                </tbody>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("table mixed content should parse");
+
+        let DeclarativeUiNode::Container { children, .. } = asset.root else {
+            panic!("expected table");
+        };
+        let tbody = &children[0];
+        let DeclarativeUiNode::Container { children: rows, .. } = tbody else {
+            panic!("expected tbody");
+        };
+        assert_eq!(rows.len(), 2);
+        let DeclarativeUiNode::Container { children: first_cells, .. } = &rows[0] else {
+            panic!("expected first row");
+        };
+        assert_eq!(first_cells.len(), 3);
+        // first cell contains <span>
+        let DeclarativeUiNode::Container { children: span_children, .. } = &first_cells[0] else {
+            panic!("expected first td");
+        };
+        assert!(matches!(span_children[0], DeclarativeUiNode::Text { .. }));
+        // second cell contains <button>
+        let DeclarativeUiNode::Container { children: button_children, .. } = &first_cells[1] else {
+            panic!("expected second td");
+        };
+        assert!(matches!(button_children[0], DeclarativeUiNode::Button { .. }));
+        // third cell contains <input>
+        let DeclarativeUiNode::Container { children: input_children, .. } = &first_cells[2] else {
+            panic!("expected third td");
+        };
+        assert!(matches!(input_children[0], DeclarativeUiNode::Input { .. }));
+        // conditional and v-show cells in second row
+        let DeclarativeUiNode::Container { children: second_cells, .. } = &rows[1] else {
+            panic!("expected second row");
+        };
+        assert_eq!(second_cells.len(), 2);
+    }
+
+    #[test]
+    fn table_template_v_for_parses_expected_structure() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <tbody>
+                  <template v-for="row in rows">
+                    <tr><td>{{ row.name }}</td><td>{{ row.count }}</td></tr>
+                  </template>
+                </tbody>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("table v-for should parse");
+
+        let DeclarativeUiNode::Container { children, .. } = asset.root else {
+            panic!("expected table");
+        };
+        let DeclarativeUiNode::Container { children: body_children, .. } = &children[0] else {
+            panic!("expected tbody");
+        };
+        assert_eq!(body_children.len(), 1);
+        let DeclarativeUiNode::Template { for_each, children: tmpl_children, .. } = &body_children[0] else {
+            panic!("expected template");
+        };
+        assert_eq!(for_each.source, "rows");
+        assert_eq!(for_each.item_alias, "row");
+        let DeclarativeUiNode::Container { kind, children: row_cells, .. } = &tmpl_children[0] else {
+            panic!("expected tr inside template");
+        };
+        assert_eq!(*kind, DeclarativeContainerKind::TableRow);
+        assert_eq!(row_cells.len(), 2);
     }
 }

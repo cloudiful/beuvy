@@ -36,6 +36,29 @@
       </li>
     </ul>
     <p v-else>Switch to inventory to see the Rust-provided list.</p>
+
+    <table class="flex flex-col">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        <template v-for="item in props.items">
+          <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.count }}</td>
+          </tr>
+        </template>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>Total</td>
+          <td>{{ props.items.length }}</td>
+        </tr>
+      </tfoot>
+    </table>
   </main>
 </template>
 

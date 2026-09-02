@@ -388,6 +388,13 @@ pub(super) fn is_block_tag(tag: &str) -> bool {
             | "ul"
             | "ol"
             | "li"
+            | "table"
+            | "thead"
+            | "tbody"
+            | "tfoot"
+            | "tr"
+            | "th"
+            | "td"
     )
 }
 
