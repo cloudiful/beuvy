@@ -1,140 +1,65 @@
 # beuvy
 
-`beuvy` is a Vue-flavored declarative UI layer for Bevy. It lets you describe
-UI with a compact SFC-like template format, parse it into typed assets, and
-materialize it with the reusable controls from `beuvy-runtime`.
+`beuvy` is a Vue-flavored declarative UI layer for Bevy. Write UI in a compact
+SFC-like `.vue` format and materialize it with reusable controls from
+`beuvy-runtime`.
 
-Use `beuvy` when you want:
-
-- `<template>`-driven UI authoring
-- Vue-style directives like `v-if`, `v-show`, `v-for`, `v-model`, and `@click`
-- runtime bindings, refs, localized text, and style patches on top of Bevy UI
-
-## Crates
-
-- `beuvy`: the high-level declarative authoring crate.
-- `beuvy-runtime`: reusable Bevy UI controls, utility-class styling, and
-  state-driven visual styles used underneath `beuvy`.
+- `beuvy` - declarative authoring: `<template>` parsing, directives such as
+  `v-if`, `v-for`, `v-model`, `@click`, bindings, refs, and shell
+  materialization on top of Bevy UI.
+- `beuvy-runtime` - low-level Bevy UI kit: text, button, input, select, image,
+  and link controls with utility-class styling and state-driven styles.
 
 ## Version Compatibility
 
 | beuvy | bevy | MSRV |
 | --- | --- | --- |
-| 0.1 | 0.18 | 1.85 |
+| 0.2 | 0.19 | 1.85 |
 
 ## Install
 
 ```toml
 [dependencies]
-beuvy = { version = "0.1.0", default-features = false, features = ["vue"] }
+beuvy = "0.2.0"
 ```
 
-If you want the current default bundle:
+With explicit features:
 
 ```toml
 [dependencies]
-beuvy = "0.1.0"
+beuvy = { version = "0.2.0", default-features = false, features = ["vue"] }
 ```
 
-Low-level runtime usage lives in
-[`beuvy-runtime/README.md`](./beuvy-runtime/README.md).
+Low-level runtime docs: [`beuvy-runtime/README.md`](./beuvy-runtime/README.md).
 
-Quick try:
+## Usage
 
-```bash
-cargo run --example declarative_vue
-```
-
-## Example
-
-Run the Vue-style page example with:
-
-```bash
-cargo run --example declarative_vue
-```
-
-It shows:
-
-- Rust props via `DeclarativeUiBuildContext::with_root`
-- Rust runtime values via `DeclarativeUiRuntimeValues`
-- Rust actions via `set_action_resolver` and `DeclarativeActionMessage`
-
-The example also inserts `FontResource` explicitly. Published crates no longer
-bundle a default font asset, so real apps should either set `--font-ui` in
-their stylesheet or insert a font resource in Rust the same way.
-
-## Vue-Style Authoring
-
-`beuvy` accepts a compact SFC-like format with top-level `<template>`, optional
-`<script>`, and optional `<style>` blocks. The current surface focuses on
-pragmatic UI authoring rather than full Vue compatibility.
-
-Supported patterns include:
-
-- `v-if`, `v-else-if`, `v-else`, `v-show`
-- `v-for`
-- `v-model`
-- `:class`, `:style`, `:value`, `:disabled`, `:ref`
-- `@click`, `@input`, `@change`, `@scroll`, `@wheel`
-- `{{ mustache }}` text interpolation and `$t(...)` localized text
-
-### Current Authoring Focus
-
-`beuvy` currently targets practical Vue-style UI authoring for Bevy, with a
-usable "form + content basics" surface instead of full browser / DOM parity.
-
-That includes:
-
-- common structural tags and text tags
-- core form controls with `v-model`
-- basic content tags such as images, links, separators, and lists
-- Vue-style bindings, refs, conditional rendering, and repeated rendering
-
-Current notable limits:
-
-- no `table` family yet
-- no `video`, `audio`, or `canvas`
-- `br` and full inline-flow layout are intentionally deferred
-
-Example:
-
-```xml
-<template>
-  <section class="flex flex-col gap-3 p-4">
-    <h1>{{ title }}</h1>
-
-    <input v-model="draft.name" placeholder="Pilot name" />
-
-    <button @click="selectedTab = 'inventory'">Inventory</button>
-
-    <p v-if="draft.name">Hello {{ draft.name }}</p>
-
-    <select v-model="selectedItem">
-      <option v-for="entry in items" :value="entry.value">
-        {{ entry.text }}
-      </option>
-    </select>
-  </section>
-</template>
-```
-
-## Bevy Integration
-
-Register the declarative runtime plugin:
+Register both the runtime and declarative plugins. Published crates do not
+bundle a default font, so insert `FontResource` with your own font asset before
+`UiKitPlugin`, or set `--font-ui` to an asset path in your stylesheet.
 
 ```rust
 use bevy::prelude::*;
-use beuvy::DeclarativeUiPlugin;
+use beuvy::{DeclarativeUiPlugin, FontResource, UiKitPlugin};
 
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
+        .add_plugins(UiKitPlugin)
         .add_plugins(DeclarativeUiPlugin::default())
+        .add_systems(Startup, setup)
         .run();
+}
+
+fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
+    commands.spawn(Camera2d);
+    commands.insert_resource(FontResource::from_handle(
+        asset_server.load("fonts/YourFont.ttf"),
+    ));
 }
 ```
 
-Programmatic parsing is also available:
+Parse a template programmatically:
 
 ```rust
 use beuvy::parse_declarative_ui_asset;
@@ -144,11 +69,11 @@ let asset = parse_declarative_ui_asset(
 )?;
 ```
 
-## Feature Layout
+Run the included example:
 
-- `runtime`: re-exports `beuvy-runtime` for direct low-level use.
-- `declarative`: parser, asset loader, shell materialization, bindings.
-- `vue`: preferred high-level feature alias for declarative authoring.
+```bash
+cargo run --example declarative_vue
+```
 
 ## License
 
