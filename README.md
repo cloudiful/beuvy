@@ -14,7 +14,7 @@ SFC-like `.vue` format and materialize it with reusable controls from
 
 | beuvy | bevy | MSRV |
 | --- | --- | --- |
-| 0.2 | 0.19 | 1.85 |
+| 0.2 | 0.19 | 1.98 |
 
 ## Install
 
