@@ -1726,4 +1726,93 @@ mod tests {
             .count();
         assert_eq!(cell_count, 6, "each row has 2 cells, 3 rows => 6 cells");
     }
+
+    #[test]
+    fn table_template_v_for_with_props_items_expands_via_shell_materialization() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <tbody>
+                  <template v-for="item in props.items">
+                    <tr><td>{{ item.name }}</td><td>{{ item.count }}</td></tr>
+                  </template>
+                </tbody>
+                <tfoot><tr><td>Total</td><td>{{ props.items.length }}</td></tr></tfoot>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("table v-for with props asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        let items = UiValue::list([
+            UiValue::object([
+                ("name", UiValue::from("Engine")),
+                ("count", UiValue::from(3)),
+            ]),
+            UiValue::object([
+                ("name", UiValue::from("Shield")),
+                ("count", UiValue::from(8)),
+            ]),
+            UiValue::object([
+                ("name", UiValue::from("Fuel")),
+                ("count", UiValue::from(42)),
+            ]),
+        ]);
+        let root = UiValue::object([
+            ("title", UiValue::from("Beuvy declarative example")),
+            ("items", items),
+        ]);
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default().with_root(root),
+        );
+
+        let mut row_query = app
+            .world_mut()
+            .query::<&crate::runtime::state::DeclarativeContainerSemantic>();
+        let row_count = row_query
+            .iter(app.world())
+            .filter(|semantic| semantic.kind == crate::DeclarativeContainerKind::TableRow)
+            .count();
+        assert_eq!(row_count, 4, "props.items v-for should expand to 3 body rows + 1 footer row");
+
+        // filter to body rows only via parent tbody? easier: total cells expectation
+        let mut cell_query = app
+            .world_mut()
+            .query::<&crate::runtime::state::DeclarativeContainerSemantic>();
+        let cell_count = cell_query
+            .iter(app.world())
+            .filter(|semantic| {
+                matches!(
+                    semantic.kind,
+                    crate::DeclarativeContainerKind::TableCell
+                        | crate::DeclarativeContainerKind::TableHeaderCell
+                )
+            })
+            .count();
+        // 3 body rows *2 + 1 footer row *2 = 8
+        assert_eq!(cell_count, 8, "3 body rows + 1 footer row => 8 cells");
+
+        // verify footer total text is "3" (props.items.length) via context string eval
+        let check_ctx = DeclarativeUiBuildContext::default().with_root(UiValue::object([
+            ("items", UiValue::list([
+                UiValue::object([("name", UiValue::from("a"))]),
+                UiValue::object([("name", UiValue::from("b"))]),
+                UiValue::object([("name", UiValue::from("c"))]),
+            ])),
+        ]));
+        assert_eq!(check_ctx.string("props.items.length"), Some("3".to_string()));
+        // Also verify title resolves via props
+        let title_ctx = DeclarativeUiBuildContext::default().with_root(UiValue::object([(
+            "title",
+            UiValue::from("Beuvy declarative example"),
+        )]));
+        assert_eq!(
+            title_ctx.string("props.title"),
+            Some("Beuvy declarative example".to_string())
+        );
+    }
 }
