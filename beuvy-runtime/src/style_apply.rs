@@ -1,10 +1,11 @@
 use crate::utility::{
     UtilityAlignContent, UtilityAlignItems, UtilityAlignSelf, UtilityDisplay, UtilityFlexDirection,
-    UtilityFlexWrap, UtilityJustifyContent, UtilityOverflowAxis, UtilityPositionType, UtilityRect,
+    UtilityFlexWrap, UtilityGridAutoFlow, UtilityGridPlacement, UtilityGridTrack,
+    UtilityJustifyContent, UtilityOverflowAxis, UtilityPositionType, UtilityRect,
     UtilityStylePatch, UtilityVal,
 };
 use bevy::prelude::*;
-use bevy::ui::OverflowAxis;
+use bevy::ui::{GridAutoFlow, GridPlacement, GridTrack, OverflowAxis, RepeatedGridTrack};
 
 pub fn apply_utility_patch(node: &mut Node, patch: &UtilityStylePatch) {
     if let Some(value) = patch.width {
@@ -144,6 +145,55 @@ pub fn apply_utility_patch(node: &mut Node, patch: &UtilityStylePatch) {
     }
     if let Some(value) = patch.bottom {
         node.bottom = utility_val_to_val(value);
+    }
+    if let Some(value) = patch.grid_auto_flow {
+        node.grid_auto_flow = match value {
+            UtilityGridAutoFlow::Row => GridAutoFlow::Row,
+            UtilityGridAutoFlow::Column => GridAutoFlow::Column,
+            UtilityGridAutoFlow::RowDense => GridAutoFlow::RowDense,
+            UtilityGridAutoFlow::ColumnDense => GridAutoFlow::ColumnDense,
+        };
+    }
+    if let Some(tracks) = &patch.grid_template_columns {
+        node.grid_template_columns = utility_grid_tracks_to_repeated(tracks);
+    }
+    if let Some(tracks) = &patch.grid_template_rows {
+        node.grid_template_rows = utility_grid_tracks_to_repeated(tracks);
+    }
+    if let Some(placement) = &patch.grid_column {
+        node.grid_column = utility_grid_placement_to_bevy(placement);
+    }
+    if let Some(placement) = &patch.grid_row {
+        node.grid_row = utility_grid_placement_to_bevy(placement);
+    }
+}
+
+pub(crate) fn utility_grid_tracks_to_repeated(
+    tracks: &[UtilityGridTrack],
+) -> Vec<RepeatedGridTrack> {
+    tracks
+        .iter()
+        .map(|track| match track {
+            UtilityGridTrack::Px(value) => GridTrack::px(*value),
+            UtilityGridTrack::Percent(value) => GridTrack::percent(*value),
+            UtilityGridTrack::Fr(value) => GridTrack::fr(*value),
+            UtilityGridTrack::Flex(value) => GridTrack::flex(*value),
+            UtilityGridTrack::Auto => GridTrack::auto(),
+        })
+        .collect()
+}
+
+pub(crate) fn utility_grid_placement_to_bevy(
+    placement: &UtilityGridPlacement,
+) -> GridPlacement {
+    match (placement.start, placement.end, placement.span) {
+        (Some(start), Some(end), _) => GridPlacement::start_end(start, end),
+        (Some(start), None, Some(span)) => GridPlacement::start_span(start, span),
+        (None, Some(end), Some(span)) => GridPlacement::end_span(end, span),
+        (Some(start), None, None) => GridPlacement::start(start),
+        (None, Some(end), None) => GridPlacement::end(end),
+        (None, None, Some(span)) => GridPlacement::span(span),
+        (None, None, None) => GridPlacement::DEFAULT,
     }
 }
 

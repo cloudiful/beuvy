@@ -948,6 +948,9 @@ fn default_container_node_style(kind: DeclarativeContainerKind) -> DeclarativeNo
         | DeclarativeContainerKind::TableFoot => {
             style.flex_direction = Some(DeclarativeFlexDirection::Column);
         }
+        DeclarativeContainerKind::TableCaption => {
+            // caption renders as a regular container inside table; keep generic flow
+        }
         DeclarativeContainerKind::TableRow => {
             style.flex_direction = Some(DeclarativeFlexDirection::Row);
         }
@@ -1066,6 +1069,14 @@ fn merge_node_styles(
     apply_field!(right);
     apply_field!(top);
     apply_field!(bottom);
+    apply_field!(grid_auto_flow);
+    apply_field!(grid_template_columns);
+    apply_field!(grid_template_rows);
+    apply_field!(grid_column);
+    apply_field!(grid_row);
+
+    // also ensure grid helpers are used for any extra merging (future compatibility)
+    crate::runtime::grid::merge_grid_styles(&mut base, override_style);
 
     base
 }
@@ -1814,5 +1825,249 @@ mod tests {
             title_ctx.string("props.title"),
             Some("Beuvy declarative example".to_string())
         );
+    }
+
+    #[test]
+    fn caption_materializes_with_children() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <caption>Caption text</caption>
+                <tbody><tr><td>A</td></tr></tbody>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("caption asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let mut query = app
+            .world_mut()
+            .query::<&crate::runtime::state::DeclarativeContainerSemantic>();
+        let caption_count = query
+            .iter(app.world())
+            .filter(|s| s.kind == crate::DeclarativeContainerKind::TableCaption)
+            .count();
+        assert_eq!(caption_count, 1, "caption should materialize");
+        // also ensure at least one AddText child exists (caption text)
+        let text_count = app
+            .world_mut()
+            .query::<&beuvy_runtime::text::AddText>()
+            .iter(app.world())
+            .count();
+        assert!(text_count >= 1, "caption text should materialize, found {text_count}");
+    }
+
+    #[test]
+    fn colspan_materializes_flex_and_grid_placement() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <tbody>
+                  <tr><td colspan="3">spanned</td><td>other</td></tr>
+                </tbody>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("colspan materialization should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let mut query = app.world_mut().query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        let mut spanned_found = false;
+        let mut other_found = false;
+        for (semantic, node) in query.iter(app.world()) {
+            if semantic.kind == crate::DeclarativeContainerKind::TableCell {
+                if node.flex_grow == 3.0 && node.grid_column == bevy::ui::GridPlacement::span(3) {
+                    spanned_found = true;
+                }
+                if node.flex_grow == 1.0 && node.grid_column == bevy::ui::GridPlacement::DEFAULT {
+                    other_found = true;
+                }
+            }
+        }
+        assert!(spanned_found, "colspan=3 cell should have flex_grow 3 and grid_column span 3");
+        assert!(other_found, "regular cell should keep defaults");
+    }
+
+    #[test]
+    fn grid_utilities_materialize_to_node() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div>
+                <div class="grid grid-cols-3 grid-rows-2 grid-flow-col-dense"></div>
+                <div class="grid grid-cols-[200px_1fr_auto] grid-rows-[100px_50%]"></div>
+              </div>
+            </template>
+            "#,
+        )
+        .expect("grid utilities should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let mut query = app.world_mut().query::<&Node>();
+        let nodes: Vec<Node> = query.iter(app.world()).cloned().collect();
+        // Should have at least 3 nodes (root div + 2 grid divs) maybe plus host? We'll check that some node has grid_template
+        let has_grid_cols_3 = nodes.iter().any(|n| n.grid_template_columns.len() == 3);
+        assert!(has_grid_cols_3, "grid-cols-3 should produce 3 tracks");
+        let has_arbitrary = nodes.iter().any(|n| n.grid_template_columns.len() == 3 && n.grid_template_rows.len() == 2);
+        assert!(has_arbitrary, "arbitrary grid-cols_[...] should materialize");
+        // check flow
+        let has_dense = nodes.iter().any(|n| n.grid_auto_flow == bevy::ui::GridAutoFlow::ColumnDense);
+        assert!(has_dense, "grid-flow-col-dense should apply");
+    }
+
+    #[test]
+    fn grid_placement_utilities_merge_and_apply() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div>
+                <div class="grid grid-cols-4"><div class="col-start-1 col-span-2">a</div><div class="col-start-3 row-span-2">b</div></div>
+              </div>
+            </template>
+            "#,
+        )
+        .expect("grid placement merge should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let mut query = app.world_mut().query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        // We need to check Node grid placements for children of grid; they are generic containers (div) not TableCell, so semantic Generic
+        let mut found_start_span = false;
+        let mut found_start = false;
+        for (semantic, node) in query.iter(app.world()) {
+            // look for nodes with placements
+            if node.grid_column == bevy::ui::GridPlacement::start_span(1, 2) {
+                found_start_span = true;
+            }
+            if node.grid_row == bevy::ui::GridPlacement::span(2) {
+                found_start = true;
+            }
+            let _ = semantic;
+        }
+        // also directly query all Nodes without semantic filter
+        let mut all_nodes = app.world_mut().query::<&Node>();
+        for node in all_nodes.iter(app.world()) {
+            if node.grid_column == bevy::ui::GridPlacement::start_span(1, 2) {
+                found_start_span = true;
+            }
+            if node.grid_row == bevy::ui::GridPlacement::span(2) {
+                found_start = true;
+            }
+        }
+        assert!(found_start_span, "col-start-1 col-span-2 should merge to start_span");
+        assert!(found_start, "row-span-2 should apply");
+    }
+
+    #[test]
+    fn complex_table_with_caption_and_grid_and_colspan_parses_and_materializes() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table class="flex flex-col w-[640px]">
+                <caption>Caption {{ props.title }}</caption>
+                <thead><tr class="grid grid-cols-[48px_1fr_84px_120px]"><th>#</th><th>Item</th><th>Count</th><th>Action</th></tr></thead>
+                <tbody>
+                  <template v-for="(item, index) in props.items">
+                    <tr class="grid grid-cols-[48px_1fr_84px_120px]">
+                      <td>{{ index }}</td>
+                      <td :class="item.count > 3 ? 'bg-[#dbeafe]' : ''">{{ item.name }}</td>
+                      <td><span v-if="item.count === 0">empty</span><span v-else>{{ item.count }}</span></td>
+                      <td><button>Set busy</button></td>
+                    </tr>
+                  </template>
+                  <tr class="grid grid-cols-[200px_1fr_96px]"><td colspan="3">footer {{ props.subtitle }}</td></tr>
+                </tbody>
+                <tfoot><tr class="grid grid-cols-4"><td>{{ props.items.length }}</td><td colspan="3">total</td></tr></tfoot>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("complex table should parse");
+        // Should have caption, thead, tbody, tfoot
+        let DeclarativeUiNode::Container { kind, children, .. } = &asset.root else {
+            panic!("expected table");
+        };
+        assert_eq!(*kind, crate::DeclarativeContainerKind::Table);
+        // children[0] is caption
+        assert_eq!(children[0].children().unwrap().len(), 1); // rough check
+        // materialize
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        let items = UiValue::list([
+            UiValue::object([("name", UiValue::from("a")), ("count", UiValue::from(0))]),
+            UiValue::object([("name", UiValue::from("b")), ("count", UiValue::from(5))]),
+        ]);
+        let root = UiValue::object([
+            ("title", UiValue::from("t")),
+            ("subtitle", UiValue::from("sub")),
+            ("items", items),
+        ]);
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default().with_root(root),
+        );
+        // Verify grid template applied for header row
+        let mut nodes = app.world_mut().query::<&Node>();
+        let has_grid_header = nodes.iter(app.world()).any(|n| n.grid_template_columns.len() == 4);
+        assert!(has_grid_header, "header grid should have 4 columns");
+        // Verify colspan 3 cell has span
+        let mut spanned_found = false;
+        for node in nodes.iter(app.world()) {
+            if node.grid_column == bevy::ui::GridPlacement::span(3) && node.flex_grow == 3.0 {
+                spanned_found = true;
+            }
+        }
+        assert!(spanned_found, "colspan 3 should materialize with span");
+    }
+
+    #[test]
+    fn class_override_for_grid_and_flex_on_cell() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table><tbody><tr><td colspan="3" class="flex-none col-span-1">override</td></tr></tbody></table>
+            </template>
+            "#,
+        )
+        .expect("override should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let mut query = app.world_mut().query::<&Node>();
+        let mut found_override = false;
+        for node in query.iter(app.world()) {
+            if node.flex_grow == 0.0 && node.grid_column == bevy::ui::GridPlacement::span(1) {
+                found_override = true;
+            }
+        }
+        assert!(found_override, "class should override colspan defaults: flex-none and col-span-1");
     }
 }

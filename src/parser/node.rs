@@ -389,6 +389,7 @@ pub(super) fn is_block_tag(tag: &str) -> bool {
             | "ol"
             | "li"
             | "table"
+            | "caption"
             | "thead"
             | "tbody"
             | "tfoot"

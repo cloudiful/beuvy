@@ -1,10 +1,11 @@
 use crate::ast::{DeclarativeContainerKind, DeclarativeUiNode};
 use crate::error::DeclarativeUiAssetLoadError;
 use crate::parser::{
-    DeclarativeStateSpec, attr, parse_bool_or_condition_attr, parse_child_nodes,
+    attr, attr_error, dsl_error, parse_bool_or_condition_attr, parse_child_nodes,
     parse_class_bindings, parse_conditional, parse_event_bindings, parse_node_style,
     parse_node_style_binding, parse_ref_binding, parse_show_attr, parse_state_visual_styles,
     parse_visual_style, reject_legacy_attrs, reject_legacy_bind_attrs, reject_style_attrs_except,
+    DeclarativeStateSpec,
 };
 use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
@@ -25,6 +26,7 @@ pub(crate) fn parse_declarative_container_node(
         "ol" => DeclarativeContainerKind::OrderedList,
         "li" => DeclarativeContainerKind::ListItem,
         "table" => DeclarativeContainerKind::Table,
+        "caption" => DeclarativeContainerKind::TableCaption,
         "thead" => DeclarativeContainerKind::TableHead,
         "tbody" => DeclarativeContainerKind::TableBody,
         "tfoot" => DeclarativeContainerKind::TableFoot,
@@ -39,12 +41,86 @@ pub(crate) fn parse_declarative_container_node(
         (false, None)
     };
 
+    if matches!(
+        kind,
+        DeclarativeContainerKind::TableCell | DeclarativeContainerKind::TableHeaderCell
+    ) && attr(node, "rowspan").is_some() {
+        return Err(dsl_error(
+            node,
+            "rowspan is not supported on <td> and <th> (only colspan is supported)",
+        ));
+    }
+    // also reject rowspan on other elements? treat as unsupported as well
+    if attr(node, "rowspan").is_some() {
+        return Err(dsl_error(node, "rowspan is not supported"));
+    }
+    if attr(node, "colspan").is_some()
+        && !matches!(
+            kind,
+            DeclarativeContainerKind::TableCell | DeclarativeContainerKind::TableHeaderCell
+        )
+    {
+        return Err(attr_error(
+            node,
+            "colspan",
+            attr(node, "colspan").unwrap_or_default(),
+            "colspan is only supported on <td> and <th>",
+        ));
+    }
+
+    let mut node_style = parse_node_style(node)?;
+    if let Some(raw) = attr(node, "colspan") {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Err(attr_error(
+                node,
+                "colspan",
+                raw,
+                "colspan must be a positive integer",
+            ));
+        }
+        let span: u16 = trimmed.parse().map_err(|_| {
+            attr_error(
+                node,
+                "colspan",
+                raw,
+                "colspan must be a positive integer",
+            )
+        })?;
+        if span == 0 {
+            return Err(attr_error(
+                node,
+                "colspan",
+                raw,
+                "colspan must be a positive integer",
+            ));
+        }
+        if node_style.flex_grow.is_none() {
+            node_style.flex_grow = Some(span as f32);
+        }
+        match &mut node_style.grid_column {
+            None => {
+                node_style.grid_column =
+                    Some(beuvy_runtime::utility::UtilityGridPlacement {
+                        start: None,
+                        end: None,
+                        span: Some(span),
+                    });
+            }
+            Some(placement) => {
+                if placement.span.is_none() {
+                    placement.span = Some(span);
+                }
+            }
+        }
+    }
+
     Ok(DeclarativeUiNode::Container {
         node_id: String::new(),
         kind,
         class: attr(node, "class").unwrap_or_default().to_string(),
         class_bindings: parse_class_bindings(node, state_specs)?,
-        node: parse_node_style(node)?,
+        node: node_style,
         style_binding: parse_node_style_binding(node)?,
         outlet: attr(node, "slot").map(str::to_string),
         conditional: parse_conditional(node, state_specs)?,
@@ -265,5 +341,160 @@ mod tests {
         };
         assert_eq!(*kind, DeclarativeContainerKind::TableRow);
         assert_eq!(row_cells.len(), 2);
+    }
+
+    #[test]
+    fn caption_parses_to_table_caption_kind() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <caption>Inventory caption</caption>
+                <thead><tr><th>H</th></tr></thead>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("caption should parse");
+        let DeclarativeUiNode::Container { kind, children, .. } = asset.root else {
+            panic!("expected table");
+        };
+        assert_eq!(kind, DeclarativeContainerKind::Table);
+        // caption is first child
+        let DeclarativeUiNode::Container {
+            kind: caption_kind,
+            children: caption_children,
+            ..
+        } = &children[0]
+        else {
+            panic!("expected caption");
+        };
+        assert_eq!(*caption_kind, DeclarativeContainerKind::TableCaption);
+        assert_eq!(caption_children.len(), 1);
+        assert!(matches!(
+            caption_children[0],
+            DeclarativeUiNode::Text { .. }
+        ));
+    }
+
+    #[test]
+    fn caption_supports_children_and_nesting() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <table>
+                <caption><span>Title</span> caption</caption>
+                <tbody><tr><td>A</td></tr></tbody>
+              </table>
+            </template>
+            "#,
+        )
+        .expect("caption with children should parse");
+        let DeclarativeUiNode::Container { children, .. } = asset.root else {
+            panic!("expected table");
+        };
+        let DeclarativeUiNode::Container { kind, children: cap_children, .. } = &children[0] else {
+            panic!("expected caption");
+        };
+        assert_eq!(*kind, DeclarativeContainerKind::TableCaption);
+        assert_eq!(cap_children.len(), 2);
+    }
+
+    #[test]
+    fn colspan_sets_flex_grow_and_grid_column_span() {
+        let asset = parse_declarative_ui_asset(
+            r#"<template><table><tbody><tr><td colspan="3">span</td><td>other</td></tr></tbody></table></template>"#,
+        )
+        .expect("colspan should parse");
+        let DeclarativeUiNode::Container { children, .. } = asset.root else {
+            panic!("expected table");
+        };
+        let DeclarativeUiNode::Container { children: body_children, .. } = &children[0] else {
+            panic!("expected tbody");
+        };
+        let DeclarativeUiNode::Container { children: row_cells, .. } = &body_children[0] else {
+            panic!("expected tr");
+        };
+        let DeclarativeUiNode::Container { node, .. } = &row_cells[0] else {
+            panic!("expected first td");
+        };
+        assert_eq!(node.flex_grow, Some(3.0));
+        assert_eq!(
+            node.grid_column,
+            Some(beuvy_runtime::utility::UtilityGridPlacement {
+                start: None,
+                end: None,
+                span: Some(3)
+            })
+        );
+        // second cell without colspan should have default None grid_column and flex_grow derived from default handling not class
+        let DeclarativeUiNode::Container { node: second_node, .. } = &row_cells[1] else {
+            panic!("expected second td");
+        };
+        assert_eq!(second_node.grid_column, None);
+    }
+
+    #[test]
+    fn colspan_class_override_preserves_explicit_values() {
+        let asset = parse_declarative_ui_asset(
+            r#"<template><table><tbody><tr><td colspan="3" class="grow-0 col-span-2 col-start-2">span</td></tr></tbody></table></template>"#,
+        )
+        .expect("colspan with class override should parse");
+        let DeclarativeUiNode::Container { children, .. } = asset.root else {
+            panic!("expected table");
+        };
+        let DeclarativeUiNode::Container { children: body_children, .. } = &children[0] else {
+            panic!("expected tbody");
+        };
+        let DeclarativeUiNode::Container { children: row_cells, .. } = &body_children[0] else {
+            panic!("expected tr");
+        };
+        let DeclarativeUiNode::Container { node, .. } = &row_cells[0] else {
+            panic!("expected td");
+        };
+        // flex_grow explicit from grow-0 should win over colspan default 3
+        assert_eq!(node.flex_grow, Some(0.0));
+        // grid_column from class sets start 2 and span 2; colspan span 3 should not overwrite because span already Some
+        assert_eq!(node.grid_column.as_ref().unwrap().start, Some(2));
+        assert_eq!(node.grid_column.as_ref().unwrap().span, Some(2));
+    }
+
+    #[test]
+    fn colspan_invalid_values_are_rejected() {
+        for raw in ["0", "-1", "foo", ""] {
+            let src = format!(r#"<template><table><tbody><tr><td colspan="{raw}">x</td></tr></tbody></table></template>"#);
+            let err = parse_declarative_ui_asset(&src).expect_err("invalid colspan should fail");
+            assert!(
+                err.to_string().contains("colspan must be a positive integer"),
+                "error for {raw}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn rowspan_is_rejected_with_explicit_error() {
+        let err = parse_declarative_ui_asset(
+            r#"<template><table><tbody><tr><td rowspan="2">x</td></tr></tbody></table></template>"#,
+        )
+        .expect_err("rowspan should be rejected");
+        let msg = err.to_string();
+        assert!(msg.contains("rowspan"), "rowspan error missing: {msg}");
+        assert!(msg.contains("not supported"), "unsupported message missing: {msg}");
+
+        // th rowspan also rejected
+        let err2 = parse_declarative_ui_asset(
+            r#"<template><table><thead><tr><th rowspan="2">h</th></tr></thead></table></template>"#,
+        )
+        .expect_err("th rowspan should be rejected");
+        assert!(err2.to_string().contains("rowspan"));
+    }
+
+    #[test]
+    fn colspan_on_non_cell_is_rejected() {
+        let err = parse_declarative_ui_asset(
+            r#"<template><div colspan="2">x</div></template>"#,
+        )
+        .expect_err("non-cell colspan should fail");
+        assert!(err.to_string().contains("colspan"));
     }
 }

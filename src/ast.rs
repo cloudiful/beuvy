@@ -2,7 +2,10 @@ use beuvy_runtime::input::InputType;
 use beuvy_runtime::text::{
     FontFamilyRole, TypographyFontStyle, TypographyTextTransform,
 };
-use beuvy_runtime::utility::{UtilityTransitionProperty, UtilityTransitionTiming};
+use beuvy_runtime::utility::{
+    UtilityGridAutoFlow, UtilityGridPlacement, UtilityGridTrack, UtilityTransitionProperty,
+    UtilityTransitionTiming,
+};
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use serde::Deserialize;
@@ -179,6 +182,7 @@ pub enum DeclarativeContainerKind {
     OrderedList,
     ListItem,
     Table,
+    TableCaption,
     TableHead,
     TableBody,
     TableFoot,
@@ -433,6 +437,16 @@ pub struct DeclarativeNodeStyle {
     pub top: Option<DeclarativeVal>,
     #[serde(default)]
     pub bottom: Option<DeclarativeVal>,
+    #[serde(default)]
+    pub grid_auto_flow: Option<UtilityGridAutoFlow>,
+    #[serde(default)]
+    pub grid_template_columns: Option<Vec<UtilityGridTrack>>,
+    #[serde(default)]
+    pub grid_template_rows: Option<Vec<UtilityGridTrack>>,
+    #[serde(default)]
+    pub grid_column: Option<UtilityGridPlacement>,
+    #[serde(default)]
+    pub grid_row: Option<UtilityGridPlacement>,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Default)]

@@ -141,7 +141,8 @@ fn utility_transition_timing(value: DeclarativeTransitionTiming) -> UtilityTrans
     }
 }
 
-pub fn apply_node_style(mut node: Node, style: &DeclarativeNodeStyle) -> Node {
+pub fn apply_node_style(node: Node, style: &DeclarativeNodeStyle) -> Node {
+    let mut node = apply_grid(node, style);
     if let Some(value) = style.width {
         node.width = val(value);
     }
@@ -290,6 +291,10 @@ pub fn apply_node_style(mut node: Node, style: &DeclarativeNodeStyle) -> Node {
     }
 
     node
+}
+
+fn apply_grid(node: Node, style: &DeclarativeNodeStyle) -> Node {
+    crate::runtime::grid::apply_grid_style(node, style)
 }
 
 fn margin_rect(value: &DeclarativeUiRect) -> UiRect {

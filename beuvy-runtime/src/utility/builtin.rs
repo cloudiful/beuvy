@@ -1,5 +1,7 @@
 #[path = "builtin_border_radius.rs"]
 mod border_radius;
+#[path = "builtin_grid.rs"]
+mod grid;
 #[path = "builtin_layout.rs"]
 mod layout;
 #[path = "builtin_size_spacing.rs"]
@@ -58,6 +60,9 @@ fn apply_utility_token(
         return Ok(());
     }
     if layout::apply_layout_utility_token(token, patch) {
+        return Ok(());
+    }
+    if grid::apply_grid_utility_token(token, patch)? {
         return Ok(());
     }
     if size_spacing::apply_size_spacing_utility_token(config, token, patch)? {

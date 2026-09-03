@@ -10,7 +10,8 @@ pub use parser::parse_utility_classes_with_config;
 pub use types::{
     ParseUtilityError, UtilityAlignContent, UtilityAlignItems, UtilityAlignSelf, UtilityDisplay,
     UtilityFlexDirection, UtilityFlexWrap, UtilityFontFamilyRole, UtilityFontStyle,
-    UtilityJustifyContent, UtilityOverflowAxis, UtilityPositionType, UtilityRect,
-    UtilityStateVariant, UtilityStylePatch, UtilityTextTransform, UtilityTransitionProperty,
-    UtilityTransitionTiming, UtilityVal, UtilityVisualStylePatch,
+    UtilityGridAutoFlow, UtilityGridPlacement, UtilityGridTrack, UtilityJustifyContent,
+    UtilityOverflowAxis, UtilityPositionType, UtilityRect, UtilityStateVariant, UtilityStylePatch,
+    UtilityTextTransform, UtilityTransitionProperty, UtilityTransitionTiming, UtilityVal,
+    UtilityVisualStylePatch,
 };

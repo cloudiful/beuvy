@@ -188,11 +188,50 @@ pub struct UtilityStylePatch {
     pub line_height: Option<f32>,
     pub letter_spacing_em: Option<f32>,
     pub text_transform: Option<UtilityTextTransform>,
+    #[serde(default)]
+    pub grid_auto_flow: Option<UtilityGridAutoFlow>,
+    #[serde(default)]
+    pub grid_template_columns: Option<Vec<UtilityGridTrack>>,
+    #[serde(default)]
+    pub grid_template_rows: Option<Vec<UtilityGridTrack>>,
+    #[serde(default)]
+    pub grid_column: Option<UtilityGridPlacement>,
+    #[serde(default)]
+    pub grid_row: Option<UtilityGridPlacement>,
     pub visual: UtilityVisualStylePatch,
     pub hover: UtilityVisualStylePatch,
     pub active: UtilityVisualStylePatch,
     pub focus: UtilityVisualStylePatch,
     pub disabled: UtilityVisualStylePatch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UtilityGridAutoFlow {
+    Row,
+    Column,
+    RowDense,
+    ColumnDense,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UtilityGridTrack {
+    Px(f32),
+    Percent(f32),
+    Fr(f32),
+    Flex(f32),
+    Auto,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct UtilityGridPlacement {
+    #[serde(default)]
+    pub start: Option<i16>,
+    #[serde(default)]
+    pub end: Option<i16>,
+    #[serde(default)]
+    pub span: Option<u16>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

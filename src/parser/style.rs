@@ -38,6 +38,11 @@ pub(crate) fn parse_node_style(
         right: map_utility_val(class_patch.right),
         top: map_utility_val(class_patch.top),
         bottom: map_utility_val(class_patch.bottom),
+        grid_auto_flow: class_patch.grid_auto_flow,
+        grid_template_columns: class_patch.grid_template_columns.clone(),
+        grid_template_rows: class_patch.grid_template_rows.clone(),
+        grid_column: class_patch.grid_column.clone(),
+        grid_row: class_patch.grid_row.clone(),
     })
 }
 
