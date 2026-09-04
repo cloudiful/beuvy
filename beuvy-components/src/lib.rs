@@ -21,12 +21,22 @@
 //!
 //! - [`date`]: [`DateValue`](date::DateValue), a strict calendar date.
 //! - [`time`]: [`TimeValue`](time::TimeValue), a strict 24-hour wall-clock time.
+//! - [`calendar`]: [`CalendarMonth`](calendar::CalendarMonth),
+//!   [`Weekday`](calendar::Weekday), and [`DateRange`](calendar::DateRange)
+//!   month-grid and date-bound foundations.
+//! - [`time_range`]: [`TimeRange`](time_range::TimeRange) and
+//!   [`TimeStep`](time_range::TimeStep) time-bound and stepping foundations.
 //!
 //! Both value types are `Copy`, comparable, and round-trip through their
-//! canonical ISO strings.
+//! canonical ISO strings. The calendar/time-range types are pure-`std`
+//! domain contracts for future pickers; there is still no widget or plugin.
 
+pub mod calendar;
 pub mod date;
 pub mod time;
+pub mod time_range;
 
+pub use calendar::{CalendarError, CalendarMonth, DateRange, Weekday};
 pub use date::{DateError, DateValue};
 pub use time::{TimeError, TimeValue};
+pub use time_range::{TimeRange, TimeRangeError, TimeStep, TimeStepError};
