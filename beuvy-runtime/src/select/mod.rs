@@ -27,14 +27,16 @@ use bevy::prelude::*;
 use build::add_select;
 use systems::{
     close_selects_on_foreign_click, sync_select_accessory_layout, sync_select_button_layouts,
-    sync_select_option_indicators, sync_select_panel_placement, sync_select_semantics,
-    sync_select_visual_state,
+    sync_select_option_indicators, sync_select_semantics, sync_select_visual_state,
 };
 
 pub struct SelectPlugin;
 
 impl Plugin for SelectPlugin {
     fn build(&self, app: &mut App) {
+        if !app.is_plugin_added::<crate::popup::PopupPlugin>() {
+            app.add_plugins(crate::popup::PopupPlugin);
+        }
         app.add_message::<Pointer<Click>>()
             .add_message::<SelectValueChangedMessage>()
             .add_systems(Update, add_select.after(FormItemSet::Build))
@@ -44,7 +46,6 @@ impl Plugin for SelectPlugin {
                     close_selects_on_foreign_click,
                     sync_select_visual_state,
                     sync_select_semantics,
-                    sync_select_panel_placement,
                     sync_select_button_layouts,
                     sync_select_accessory_layout,
                     sync_select_option_indicators,
@@ -57,11 +58,40 @@ impl Plugin for SelectPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::popup::PopupPlugin;
 
     #[test]
     fn select_plugin_schedule_initializes() {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins).add_plugins(SelectPlugin);
         app.update();
+    }
+
+    #[test]
+    fn select_plugin_registers_popup_placement() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins).add_plugins(SelectPlugin);
+        assert!(
+            app.is_plugin_added::<PopupPlugin>(),
+            "SelectPlugin alone must provide popup placement"
+        );
+        app.update();
+    }
+
+    #[test]
+    fn uikit_plugin_registers_popup_once() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(crate::UiKitPlugin);
+        assert!(
+            app.is_plugin_added::<PopupPlugin>(),
+            "UiKitPlugin must provide popup placement"
+        );
+        assert!(
+            app.is_plugin_added::<SelectPlugin>(),
+            "UiKitPlugin must provide select behavior"
+        );
+        // UiKitPlugin needs assets/window at run time, so only verify
+        // registration here; behavior is covered by popup/select tests.
     }
 }

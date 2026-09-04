@@ -8,6 +8,7 @@ mod sync;
 mod visual;
 
 pub(crate) use open::{close_selects_on_foreign_click, select_option_click, select_trigger_click};
+#[allow(unused_imports)]
 pub(crate) use placement::sync_select_panel_placement;
 pub(crate) use sync::{
     sync_select_accessory_layout, sync_select_button_layouts, sync_select_option_indicators,

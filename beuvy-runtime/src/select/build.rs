@@ -6,6 +6,7 @@ use super::model::{
 use super::systems::{select_option_click, select_trigger_click};
 use crate::build_pending::UiBuildPending;
 use crate::button::AddButton;
+use crate::popup::PopupPanel;
 use crate::scroll::MouseWheelScroll;
 use crate::style::{
     apply_utility_patch, merge_classes, resolve_class_patch_or_empty,
@@ -44,7 +45,7 @@ pub(crate) fn add_select(mut commands: Commands, query: Query<(Entity, &AddSelec
                     spawn_select_trigger(&mut entity_commands, select_entity, &add_select);
                 let chevron = spawn_select_chevron(&mut entity_commands, &add_select);
                 let chevron_glyph = spawn_select_chevron_glyph(&mut entity_commands, &add_select);
-                let panel = spawn_select_panel(&mut entity_commands, &add_select);
+                let panel = spawn_select_panel(&mut entity_commands, &add_select, trigger);
 
                 entity_commands.add_child(trigger);
                 entity_commands.world_scope(|world| {
@@ -193,7 +194,11 @@ fn spawn_select_chevron_glyph(
     })
 }
 
-fn spawn_select_panel(entity_commands: &mut EntityWorldMut, add_select: &AddSelect) -> Entity {
+fn spawn_select_panel(
+    entity_commands: &mut EntityWorldMut,
+    add_select: &AddSelect,
+    trigger: Entity,
+) -> Entity {
     let patch = resolve_classes_with_fallback(
         DEFAULT_SELECT_PANEL_CLASS,
         add_select.panel_class.as_deref(),
@@ -208,6 +213,7 @@ fn spawn_select_panel(entity_commands: &mut EntityWorldMut, add_select: &AddSele
         node.scrollbar_width = scrollbar_width();
         let mut entity = world.spawn((
             SelectPanel,
+            PopupPanel::new(trigger),
             node,
             ScrollPosition::default(),
             MouseWheelScroll,

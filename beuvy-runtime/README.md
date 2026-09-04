@@ -5,7 +5,34 @@ and utility-class styling used by the `beuvy` declarative layer.
 
 - Core plugin `UiKitPlugin` with text, button, input, select, image, and link
   builders.
+- Low-level popup placement contract `PopupPanel`/`PopupPlugin` shared by
+  floating panels such as select.
 - Utility-class parsing via `parse_utility_classes`.
+
+## Popup placement contract
+
+`PopupPanel` binds a floating panel to an anchor entity and `PopupPlugin`
+registers the shared `sync_popup_panel_placement` system. The contract only
+positions visible `Node`s inside the nearest clipping ancestor or window
+(above/below flip, clamped position, anchor width, max height, vertical
+scroll). Open state, `Node.display`, outside-click close, focus trap, and
+keyboard navigation stay with the owning composite control.
+
+```rust
+use bevy::prelude::*;
+use beuvy_runtime::{PopupPanel, PopupPlugin};
+
+fn spawn_popup(commands: &mut Commands, anchor: Entity) -> Entity {
+    commands.spawn((
+        PopupPanel::new(anchor),
+        Node {
+            display: Display::None,
+            position_type: PositionType::Absolute,
+            ..default()
+        },
+    )).id()
+}
+```
 
 ## Version Compatibility
 

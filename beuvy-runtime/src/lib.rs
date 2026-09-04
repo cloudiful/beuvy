@@ -31,6 +31,7 @@ pub mod input;
 #[doc(hidden)]
 pub mod interaction_style;
 pub mod link;
+pub mod popup;
 pub mod scroll;
 pub mod select;
 #[doc(hidden)]
@@ -45,6 +46,10 @@ pub use input::{AddInput, InputRuntimeValue, InputSubmitMessage};
 pub use image::AddImage;
 pub use interaction_style as state_style;
 pub use link::{AddLink, LinkActivatedMessage};
+pub use popup::{
+    DEFAULT_POPUP_GAP, DEFAULT_POPUP_MAX_HEIGHT, DEFAULT_POPUP_MIN_HEIGHT, PopupPanel, PopupPlugin,
+    sync_popup_panel_placement,
+};
 pub use scroll::{MouseWheelScroll, scroll_container_node};
 pub use select::{AddSelect, AddSelectOption};
 pub use select::{
@@ -67,6 +72,9 @@ pub struct UiKitPlugin;
 
 impl Plugin for UiKitPlugin {
     fn build(&self, app: &mut App) {
+        if !app.is_plugin_added::<popup::PopupPlugin>() {
+            app.add_plugins(popup::PopupPlugin);
+        }
         app.add_plugins(backdrop::BackdropPlugin)
             .add_plugins(focus::FocusableUiPlugin)
             .add_plugins(text::TextPlugin)
