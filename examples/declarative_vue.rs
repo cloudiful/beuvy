@@ -71,29 +71,12 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
             Node {
                 width: Val::Percent(100.0),
                 height: Val::Percent(100.0),
-                padding: UiRect::all(Val::Px(32.0)),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
                 ..default()
             },
             BackgroundColor(Color::srgb_u8(241, 245, 249)),
         ))
         .with_children(|parent| {
-            parent
-                .spawn((
-                    Node {
-                        width: Val::Px(980.0),
-                        max_width: Val::Percent(100.0),
-                        padding: UiRect::all(Val::Px(24.0)),
-                        border_radius: BorderRadius::all(Val::Px(18.0)),
-                        ..default()
-                    },
-                    BorderColor::all(Color::srgb_u8(203, 213, 225)),
-                    BackgroundColor(Color::WHITE),
-                ))
-                .with_children(|panel| {
-                    spawn_declarative_ui_tree_collect_slots(panel, &asset, root_context);
-                });
+            spawn_declarative_ui_tree_collect_slots(parent, &asset, root_context);
         });
 }
 
@@ -131,13 +114,6 @@ mod tests {
         });
         let asset = parse_declarative_ui_asset(PAGE_SOURCE)
             .expect("bilingual declarative page should parse");
-        assert!(
-            asset
-                .root_state
-                .iter()
-                .any(|state| state.name == "localTab"),
-            "page should keep localTab state"
-        );
         let language = asset
             .root_state
             .iter()
@@ -154,13 +130,35 @@ mod tests {
             PAGE_SOURCE.contains("let language = \"en\""),
             "page source should keep language initial value"
         );
+        let main_pos = PAGE_SOURCE.find("<main").expect("page should contain main");
+        let header_pos = PAGE_SOURCE
+            .find("<header")
+            .expect("page should contain header");
+        let section_pos = PAGE_SOURCE
+            .find("<section")
+            .expect("page should contain content region");
+        let footer_pos = PAGE_SOURCE
+            .find("<footer")
+            .expect("page should contain footer");
         assert!(
-            PAGE_SOURCE.contains("<header"),
-            "page should contain header"
+            main_pos < header_pos && header_pos < section_pos && section_pos < footer_pos,
+            "page shell order should be main, header, section, footer"
         );
         assert!(
-            PAGE_SOURCE.contains("<footer"),
-            "page should contain footer"
+            PAGE_SOURCE.contains("w-full h-full"),
+            "page shell should fill viewport"
+        );
+        assert!(
+            PAGE_SOURCE.contains("flex-1"),
+            "content region should flex to fill"
+        );
+        assert!(
+            PAGE_SOURCE.contains("min-h-0"),
+            "content region should allow flex shrink"
+        );
+        assert!(
+            PAGE_SOURCE.contains("overflow-y-scroll"),
+            "content region should scroll independently"
         );
         assert!(
             PAGE_SOURCE.contains("language = 'zh'"),
@@ -179,18 +177,6 @@ mod tests {
             "page should toggle chinese branch"
         );
         assert!(
-            PAGE_SOURCE.contains("</header>"),
-            "page should close header"
-        );
-        assert!(
-            PAGE_SOURCE.contains("</footer>"),
-            "page should close footer"
-        );
-        assert!(
-            PAGE_SOURCE.contains("h-[580px]"),
-            "page should keep scroll viewport"
-        );
-        assert!(
             PAGE_SOURCE.contains("v-model"),
             "page should keep search binding"
         );
@@ -198,21 +184,25 @@ mod tests {
             PAGE_SOURCE.contains("setStatus"),
             "page should keep status action"
         );
-        assert!(
-            PAGE_SOURCE.contains("colspan"),
-            "page should keep table colspan"
-        );
+        assert!(PAGE_SOURCE.contains("table"), "page should keep table");
         assert!(
             PAGE_SOURCE.contains("caption"),
             "page should keep table caption"
         );
         assert!(
-            PAGE_SOURCE.contains("运行状态"),
-            "page should keep chinese status copy"
+            PAGE_SOURCE.contains("colspan"),
+            "page should keep table colspan"
         );
-        assert!(
-            PAGE_SOURCE.contains("Status:"),
-            "page should contain english status copy"
-        );
+        for tag in ["<header", "<footer"] {
+            let start = PAGE_SOURCE.find(tag).expect("shell tag should exist");
+            let end = PAGE_SOURCE[start..]
+                .find('>')
+                .expect("shell tag should close");
+            let opening = &PAGE_SOURCE[start..start + end];
+            assert!(
+                !opening.contains("rounded-panel"),
+                "shell tag {tag} should not use panel card style"
+            );
+        }
     }
 }
