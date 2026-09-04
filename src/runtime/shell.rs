@@ -1,6 +1,9 @@
 use super::bindings::{apply_common_bindings_to_entity, conditional_matches};
 use super::context::DeclarativeUiBuildContext;
-use super::spawn::{spawn_declarative_child_nodes_in_world, sync_conditional_subtree_component};
+use super::spawn::{
+    default_container_node_style, merge_node_styles, spawn_declarative_child_nodes_in_world,
+    sync_conditional_subtree_component, with_root_scroll_defaults,
+};
 use super::state::{
     DeclarativeClassBindings, DeclarativeContainerSemantic, DeclarativeExplicitDisabled,
     DeclarativeFieldsetState, DeclarativeLocalState, DeclarativeNodeId,
@@ -107,10 +110,14 @@ fn materialize_declarative_ui_shell_on_entity_inner(
                 });
             }
             entity.insert(DeclarativeRootViewModel(context.root().clone()));
-            entity.insert((
-                apply_node_style(Node::default(), style_node),
-                Visibility::Inherited,
-            ));
+            let mut merged_style =
+                merge_node_styles(default_container_node_style(*kind), style_node);
+            merged_style = with_root_scroll_defaults(merged_style);
+            let mut node_component = apply_node_style(Node::default(), &merged_style);
+            if merged_style.overflow_y == Some(crate::ast::DeclarativeOverflowAxis::Scroll) {
+                node_component.scrollbar_width = crate::style::scrollbar_width();
+            }
+            entity.insert((node_component, Visibility::Inherited));
             if !asset.root_state.is_empty() && !entity.contains::<DeclarativeLocalState>() {
                 entity.insert(DeclarativeLocalState(context.local_state().clone()));
             }

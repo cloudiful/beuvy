@@ -328,11 +328,15 @@ fn build_spawned_node(
             children,
             ..
         } => {
-            let style_node = merge_node_styles(default_container_node_style(*kind), node);
-            entity.insert_component((
-                apply_node_style(Node::default(), &style_node),
-                Visibility::Inherited,
-            ));
+            let mut style_node = merge_node_styles(default_container_node_style(*kind), node);
+            if is_root {
+                style_node = with_root_scroll_defaults(style_node);
+            }
+            let mut node_component = apply_node_style(Node::default(), &style_node);
+            if is_root && style_node.overflow_y == Some(DeclarativeOverflowAxis::Scroll) {
+                node_component.scrollbar_width = crate::style::scrollbar_width();
+            }
+            entity.insert_component((node_component, Visibility::Inherited));
             entity.insert_component(DeclarativeContainerSemantic {
                 kind: *kind,
                 label_for: label_for.clone(),
@@ -918,7 +922,7 @@ fn node_children(node: &DeclarativeUiNode) -> Option<&[DeclarativeUiNode]> {
     }
 }
 
-fn default_container_node_style(kind: DeclarativeContainerKind) -> DeclarativeNodeStyle {
+pub(crate) fn default_container_node_style(kind: DeclarativeContainerKind) -> DeclarativeNodeStyle {
     let mut style = DeclarativeNodeStyle::default();
     match kind {
         DeclarativeContainerKind::Fieldset => {
@@ -965,6 +969,21 @@ fn default_container_node_style(kind: DeclarativeContainerKind) -> DeclarativeNo
     style
 }
 
+pub(crate) fn with_root_scroll_defaults(mut style: DeclarativeNodeStyle) -> DeclarativeNodeStyle {
+    // Declarative root should scroll vertically by default without stealing explicit user choice.
+    // Only fill missing fields so overflow-hidden/visible/clip/scroll on the root are respected.
+    if style.overflow_y.is_none() {
+        style.overflow_y = Some(DeclarativeOverflowAxis::Scroll);
+    }
+    if style.min_width.is_none() {
+        style.min_width = Some(DeclarativeVal::Px(0.0));
+    }
+    if style.min_height.is_none() {
+        style.min_height = Some(DeclarativeVal::Px(0.0));
+    }
+    style
+}
+
 fn default_image_node_style() -> DeclarativeNodeStyle {
     DeclarativeNodeStyle {
         display: Some(DeclarativeDisplay::Block),
@@ -988,7 +1007,10 @@ fn default_hr_visual_style() -> DeclarativeVisualStyle {
     }
 }
 
-fn merged_text_style(kind: &DeclarativeTextKind, mut style: DeclarativeTextStyle) -> DeclarativeTextStyle {
+fn merged_text_style(
+    kind: &DeclarativeTextKind,
+    mut style: DeclarativeTextStyle,
+) -> DeclarativeTextStyle {
     match kind {
         DeclarativeTextKind::Generic | DeclarativeTextKind::Paragraph => {}
         DeclarativeTextKind::Legend => {
@@ -1010,7 +1032,8 @@ fn merged_text_style(kind: &DeclarativeTextKind, mut style: DeclarativeTextStyle
             }
         }
         DeclarativeTextKind::Emphasis => {
-            style.font_style
+            style
+                .font_style
                 .get_or_insert(beuvy_runtime::text::TypographyFontStyle::Italic);
             if style.color.is_none() {
                 style.color = Some("#1d4ed8".to_string());
@@ -1028,7 +1051,7 @@ fn merged_text_style(kind: &DeclarativeTextKind, mut style: DeclarativeTextStyle
     style
 }
 
-fn merge_node_styles(
+pub(crate) fn merge_node_styles(
     mut base: DeclarativeNodeStyle,
     override_style: &DeclarativeNodeStyle,
 ) -> DeclarativeNodeStyle {
@@ -1143,7 +1166,10 @@ fn axis_rect(horizontal: f32, vertical: f32) -> DeclarativeUiRect {
     }
 }
 
-fn list_marker_text(node: &DeclarativeUiNode, context: &DeclarativeUiBuildContext) -> Option<String> {
+fn list_marker_text(
+    node: &DeclarativeUiNode,
+    context: &DeclarativeUiBuildContext,
+) -> Option<String> {
     let DeclarativeUiNode::Container {
         kind: DeclarativeContainerKind::ListItem,
         ..
@@ -1193,6 +1219,7 @@ mod tests {
     use crate::runtime::context::DeclarativeUiBuildContext;
     use crate::runtime::state::DeclarativeConditionalSubtree;
     use crate::{UiValue, parse_declarative_ui_asset};
+    #[allow(unused_imports)]
     use bevy::prelude::*;
 
     #[test]
@@ -1788,7 +1815,10 @@ mod tests {
             .iter(app.world())
             .filter(|semantic| semantic.kind == crate::DeclarativeContainerKind::TableRow)
             .count();
-        assert_eq!(row_count, 4, "props.items v-for should expand to 3 body rows + 1 footer row");
+        assert_eq!(
+            row_count, 4,
+            "props.items v-for should expand to 3 body rows + 1 footer row"
+        );
 
         // filter to body rows only via parent tbody? easier: total cells expectation
         let mut cell_query = app
@@ -1808,14 +1838,18 @@ mod tests {
         assert_eq!(cell_count, 8, "3 body rows + 1 footer row => 8 cells");
 
         // verify footer total text is "3" (props.items.length) via context string eval
-        let check_ctx = DeclarativeUiBuildContext::default().with_root(UiValue::object([
-            ("items", UiValue::list([
+        let check_ctx = DeclarativeUiBuildContext::default().with_root(UiValue::object([(
+            "items",
+            UiValue::list([
                 UiValue::object([("name", UiValue::from("a"))]),
                 UiValue::object([("name", UiValue::from("b"))]),
                 UiValue::object([("name", UiValue::from("c"))]),
-            ])),
-        ]));
-        assert_eq!(check_ctx.string("props.items.length"), Some("3".to_string()));
+            ]),
+        )]));
+        assert_eq!(
+            check_ctx.string("props.items.length"),
+            Some("3".to_string())
+        );
         // Also verify title resolves via props
         let title_ctx = DeclarativeUiBuildContext::default().with_root(UiValue::object([(
             "title",
@@ -1861,7 +1895,10 @@ mod tests {
             .query::<&beuvy_runtime::text::AddText>()
             .iter(app.world())
             .count();
-        assert!(text_count >= 1, "caption text should materialize, found {text_count}");
+        assert!(
+            text_count >= 1,
+            "caption text should materialize, found {text_count}"
+        );
     }
 
     #[test]
@@ -1885,7 +1922,9 @@ mod tests {
             &asset,
             DeclarativeUiBuildContext::default(),
         );
-        let mut query = app.world_mut().query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        let mut query = app
+            .world_mut()
+            .query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
         let mut spanned_found = false;
         let mut other_found = false;
         for (semantic, node) in query.iter(app.world()) {
@@ -1898,7 +1937,10 @@ mod tests {
                 }
             }
         }
-        assert!(spanned_found, "colspan=3 cell should have flex_grow 3 and grid_column span 3");
+        assert!(
+            spanned_found,
+            "colspan=3 cell should have flex_grow 3 and grid_column span 3"
+        );
         assert!(other_found, "regular cell should keep defaults");
     }
 
@@ -1927,10 +1969,17 @@ mod tests {
         // Should have at least 3 nodes (root div + 2 grid divs) maybe plus host? We'll check that some node has grid_template
         let has_grid_cols_3 = nodes.iter().any(|n| n.grid_template_columns.len() == 3);
         assert!(has_grid_cols_3, "grid-cols-3 should produce 3 tracks");
-        let has_arbitrary = nodes.iter().any(|n| n.grid_template_columns.len() == 3 && n.grid_template_rows.len() == 2);
-        assert!(has_arbitrary, "arbitrary grid-cols_[...] should materialize");
+        let has_arbitrary = nodes
+            .iter()
+            .any(|n| n.grid_template_columns.len() == 3 && n.grid_template_rows.len() == 2);
+        assert!(
+            has_arbitrary,
+            "arbitrary grid-cols_[...] should materialize"
+        );
         // check flow
-        let has_dense = nodes.iter().any(|n| n.grid_auto_flow == bevy::ui::GridAutoFlow::ColumnDense);
+        let has_dense = nodes
+            .iter()
+            .any(|n| n.grid_auto_flow == bevy::ui::GridAutoFlow::ColumnDense);
         assert!(has_dense, "grid-flow-col-dense should apply");
     }
 
@@ -1953,7 +2002,9 @@ mod tests {
             &asset,
             DeclarativeUiBuildContext::default(),
         );
-        let mut query = app.world_mut().query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        let mut query = app
+            .world_mut()
+            .query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
         // We need to check Node grid placements for children of grid; they are generic containers (div) not TableCell, so semantic Generic
         let mut found_start_span = false;
         let mut found_start = false;
@@ -1977,7 +2028,10 @@ mod tests {
                 found_start = true;
             }
         }
-        assert!(found_start_span, "col-start-1 col-span-2 should merge to start_span");
+        assert!(
+            found_start_span,
+            "col-start-1 col-span-2 should merge to start_span"
+        );
         assert!(found_start, "row-span-2 should apply");
     }
 
@@ -2032,7 +2086,9 @@ mod tests {
         );
         // Verify grid template applied for header row
         let mut nodes = app.world_mut().query::<&Node>();
-        let has_grid_header = nodes.iter(app.world()).any(|n| n.grid_template_columns.len() == 4);
+        let has_grid_header = nodes
+            .iter(app.world())
+            .any(|n| n.grid_template_columns.len() == 4);
         assert!(has_grid_header, "header grid should have 4 columns");
         // Verify colspan 3 cell has span
         let mut spanned_found = false;
@@ -2068,6 +2124,434 @@ mod tests {
                 found_override = true;
             }
         }
-        assert!(found_override, "class should override colspan defaults: flex-none and col-span-1");
+        assert!(
+            found_override,
+            "class should override colspan defaults: flex-none and col-span-1"
+        );
+    }
+
+    #[test]
+    fn root_defaults_to_vertical_scroll_via_shell() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <main><div>hello</div></main>
+            </template>
+            "#,
+        )
+        .expect("shell default root asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let node = app
+            .world()
+            .get::<Node>(host)
+            .expect("shell root should have Node");
+        assert_eq!(
+            node.overflow.y,
+            bevy::ui::OverflowAxis::Scroll,
+            "shell root without overflow-* should default to scroll_y"
+        );
+        assert_eq!(node.overflow.x, bevy::ui::OverflowAxis::Visible);
+        assert_eq!(node.min_width, Val::Px(0.0));
+        assert_eq!(node.min_height, Val::Px(0.0));
+        assert_eq!(node.scrollbar_width, crate::style::scrollbar_width());
+    }
+
+    #[test]
+    fn root_defaults_to_vertical_scroll_via_spawn() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <main><div>hello</div></main>
+            </template>
+            "#,
+        )
+        .expect("spawn default root asset should parse");
+        let mut app = App::new();
+        let asset_clone = asset.clone();
+        app.add_systems(Startup, move |mut commands: Commands| {
+            let parent = commands.spawn_empty().id();
+            commands.entity(parent).with_children(|parent| {
+                crate::runtime::spawn::spawn_declarative_ui_tree_collect_slots(
+                    parent,
+                    &asset_clone,
+                    DeclarativeUiBuildContext::default(),
+                );
+            });
+        });
+        app.update();
+        let mut query = app.world_mut().query::<(&DeclarativeNodeId, &Node)>();
+        let mut found = false;
+        for (id, node) in query.iter(app.world()) {
+            if id.0 == "0" {
+                found = true;
+                assert_eq!(
+                    node.overflow.y,
+                    bevy::ui::OverflowAxis::Scroll,
+                    "spawn root without overflow-* should default to scroll_y"
+                );
+                assert_eq!(node.overflow.x, bevy::ui::OverflowAxis::Visible);
+                assert_eq!(node.min_width, Val::Px(0.0));
+                assert_eq!(node.min_height, Val::Px(0.0));
+                assert_eq!(node.scrollbar_width, crate::style::scrollbar_width());
+            }
+        }
+        assert!(found, "spawn root with id 0 should exist");
+    }
+
+    #[test]
+    fn spawn_in_world_root_defaults_to_vertical_scroll() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <main><div>hello</div></main>
+            </template>
+            "#,
+        )
+        .expect("in_world root asset should parse");
+        let mut app = App::new();
+        let parent = app.world_mut().spawn_empty().id();
+        app.world_mut()
+            .entity_mut(parent)
+            .with_related_entities::<ChildOf>(|related| {
+                crate::runtime::spawn::spawn_declarative_ui_tree_collect_slots_in_world(
+                    related,
+                    &asset,
+                    DeclarativeUiBuildContext::default(),
+                );
+            });
+        // Find child with NodeId 0
+        let mut query = app.world_mut().query::<(&DeclarativeNodeId, &Node)>();
+        let mut found = false;
+        for (id, node) in query.iter(app.world()) {
+            if id.0 == "0" {
+                found = true;
+                assert_eq!(node.overflow.x, bevy::ui::OverflowAxis::Visible);
+                assert_eq!(node.overflow.y, bevy::ui::OverflowAxis::Scroll);
+                assert_eq!(node.min_width, Val::Px(0.0));
+                assert_eq!(node.min_height, Val::Px(0.0));
+            }
+        }
+        assert!(found, "in_world root should default to scroll");
+    }
+
+    #[test]
+    fn spawn_and_shell_root_scroll_consistent() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <main><section>content</section></main>
+            </template>
+            "#,
+        )
+        .expect("consistent root asset should parse");
+        // shell path
+        let mut app_shell = App::new();
+        let host = app_shell.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app_shell.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let shell_node = app_shell
+            .world()
+            .get::<Node>(host)
+            .expect("shell root node")
+            .clone();
+        // spawn path
+        let mut app_spawn = App::new();
+        let asset_clone = asset.clone();
+        app_spawn.add_systems(Startup, move |mut commands: Commands| {
+            let parent = commands.spawn_empty().id();
+            commands.entity(parent).with_children(|parent| {
+                crate::runtime::spawn::spawn_declarative_ui_tree_collect_slots(
+                    parent,
+                    &asset_clone,
+                    DeclarativeUiBuildContext::default(),
+                );
+            });
+        });
+        app_spawn.update();
+        let mut query = app_spawn.world_mut().query::<(&DeclarativeNodeId, &Node)>();
+        let mut spawn_node = None;
+        for (id, node) in query.iter(app_spawn.world()) {
+            if id.0 == "0" {
+                spawn_node = Some(node.clone());
+            }
+        }
+        let spawn_node = spawn_node.expect("spawn root node should exist");
+        assert_eq!(
+            shell_node.overflow.y, spawn_node.overflow.y,
+            "spawn and shell root overflow.y should match"
+        );
+        assert_eq!(shell_node.overflow.x, spawn_node.overflow.x);
+        assert_eq!(shell_node.min_width, spawn_node.min_width);
+        assert_eq!(shell_node.min_height, spawn_node.min_height);
+        assert_eq!(shell_node.scrollbar_width, spawn_node.scrollbar_width);
+        assert_eq!(
+            shell_node.overflow.y,
+            bevy::ui::OverflowAxis::Scroll,
+            "both should be Scroll for default"
+        );
+    }
+
+    #[test]
+    fn root_explicit_overflow_is_respected_via_shell() {
+        let cases = [
+            ("overflow-hidden", bevy::ui::OverflowAxis::Hidden),
+            ("overflow-visible", bevy::ui::OverflowAxis::Visible),
+            ("overflow-clip", bevy::ui::OverflowAxis::Clip),
+            ("overflow-scroll", bevy::ui::OverflowAxis::Scroll),
+        ];
+        for (class, expected) in cases {
+            let raw = format!(r#"<template><main class="{class}"><div>hi</div></main></template>"#);
+            let asset =
+                parse_declarative_ui_asset(&raw).expect("explicit overflow asset should parse");
+            let mut app = App::new();
+            let host = app.world_mut().spawn_empty().id();
+            materialize_declarative_ui_shell_on_entity_in_world(
+                &mut app.world_mut().entity_mut(host),
+                &asset,
+                DeclarativeUiBuildContext::default(),
+            );
+            let node = app.world().get::<Node>(host).expect("root node");
+            assert_eq!(
+                node.overflow.y, expected,
+                "shell root class {} should keep y {:?} got {:?}",
+                class, expected, node.overflow.y
+            );
+            assert_eq!(
+                node.overflow.x, expected,
+                "shell root class {} should keep x {:?} got {:?}",
+                class, expected, node.overflow.x
+            );
+            // For hidden/visible/clip, min/scrollbar handling: hidden/visible/clip roots are not scroll containers,
+            // so min_* should stay as styled (or default from style). For scroll case, it should keep scroll.
+            if expected == bevy::ui::OverflowAxis::Scroll {
+                assert_eq!(node.min_width, Val::Px(0.0));
+                assert_eq!(node.min_height, Val::Px(0.0));
+            }
+        }
+    }
+
+    #[test]
+    fn root_explicit_overflow_is_respected_via_spawn() {
+        let cases = [
+            ("overflow-hidden", bevy::ui::OverflowAxis::Hidden),
+            ("overflow-visible", bevy::ui::OverflowAxis::Visible),
+            ("overflow-clip", bevy::ui::OverflowAxis::Clip),
+            ("overflow-scroll", bevy::ui::OverflowAxis::Scroll),
+        ];
+        for (class, expected) in cases {
+            let raw = format!(r#"<template><main class="{class}"><div>hi</div></main></template>"#);
+            let asset =
+                parse_declarative_ui_asset(&raw).expect("explicit overflow asset should parse");
+            let mut app = App::new();
+            let asset_clone = asset.clone();
+            let class_owned = class.to_string();
+            app.add_systems(Startup, move |mut commands: Commands| {
+                let parent = commands.spawn_empty().id();
+                let asset_for_closure = asset_clone.clone();
+                commands.entity(parent).with_children(|parent| {
+                    crate::runtime::spawn::spawn_declarative_ui_tree_collect_slots(
+                        parent,
+                        &asset_for_closure,
+                        DeclarativeUiBuildContext::default(),
+                    );
+                });
+                let _ = class_owned.clone();
+            });
+            app.update();
+            let mut query = app.world_mut().query::<(&DeclarativeNodeId, &Node)>();
+            let mut found = false;
+            for (id, node) in query.iter(app.world()) {
+                if id.0 == "0" {
+                    found = true;
+                    assert_eq!(
+                        node.overflow.y, expected,
+                        "spawn root class {} y mismatch: expected {:?} got {:?}",
+                        class, expected, node.overflow.y
+                    );
+                    assert_eq!(
+                        node.overflow.x, expected,
+                        "spawn root class {} x mismatch: expected {:?} got {:?}",
+                        class, expected, node.overflow.x
+                    );
+                }
+            }
+            assert!(found, "spawn root for class {} should exist", class);
+        }
+    }
+
+    #[test]
+    fn non_root_table_and_sections_do_not_auto_scroll() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <main>
+                <table>
+                  <thead><tr><th>H1</th><th>H2</th></tr></thead>
+                  <tbody><tr><td>A</td><td>B</td></tr></tbody>
+                  <tfoot><tr><td>F</td></tr></tfoot>
+                </table>
+              </main>
+            </template>
+            "#,
+        )
+        .expect("table non-root asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        // root should be scroll
+        let root_node = app.world().get::<Node>(host).expect("root node");
+        assert_eq!(
+            root_node.overflow.y,
+            bevy::ui::OverflowAxis::Scroll,
+            "root main should default to scroll"
+        );
+        let mut query = app
+            .world_mut()
+            .query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        for (semantic, node) in query.iter(app.world()) {
+            match semantic.kind {
+                crate::DeclarativeContainerKind::Table
+                | crate::DeclarativeContainerKind::TableHead
+                | crate::DeclarativeContainerKind::TableBody
+                | crate::DeclarativeContainerKind::TableFoot
+                | crate::DeclarativeContainerKind::TableRow
+                | crate::DeclarativeContainerKind::TableCaption => {
+                    assert_ne!(
+                        node.overflow.y,
+                        bevy::ui::OverflowAxis::Scroll,
+                        "non-root section {:?} should not auto become scroll",
+                        semantic.kind
+                    );
+                }
+                crate::DeclarativeContainerKind::TableCell
+                | crate::DeclarativeContainerKind::TableHeaderCell => {
+                    // cells use flex defaults, not scroll
+                    assert_ne!(
+                        node.overflow.y,
+                        bevy::ui::OverflowAxis::Scroll,
+                        "cell should not auto scroll"
+                    );
+                }
+                _ => {}
+            }
+        }
+        // Also verify via spawn path that table sections are not scroll
+        let mut app2 = App::new();
+        let asset_clone = asset.clone();
+        app2.add_systems(Startup, move |mut commands: Commands| {
+            let parent = commands.spawn_empty().id();
+            commands.entity(parent).with_children(|parent| {
+                crate::runtime::spawn::spawn_declarative_ui_tree_collect_slots(
+                    parent,
+                    &asset_clone,
+                    DeclarativeUiBuildContext::default(),
+                );
+            });
+        });
+        app2.update();
+        let mut query2 = app2
+            .world_mut()
+            .query::<(&crate::runtime::state::DeclarativeContainerSemantic, &Node)>();
+        for (semantic, node) in query2.iter(app2.world()) {
+            if matches!(
+                semantic.kind,
+                crate::DeclarativeContainerKind::Table
+                    | crate::DeclarativeContainerKind::TableHead
+                    | crate::DeclarativeContainerKind::TableBody
+                    | crate::DeclarativeContainerKind::TableFoot
+            ) {
+                assert_ne!(
+                    node.overflow.y,
+                    bevy::ui::OverflowAxis::Scroll,
+                    "spawn table section {:?} should not auto scroll",
+                    semantic.kind
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn root_configures_scroll_container_defaults() {
+        // Verify the declarative root is configured for the existing scroll system.
+        let asset =
+            parse_declarative_ui_asset(r#"<template><main><div>hi</div></main></template>"#)
+                .expect("materialize asset should parse");
+        let mut app = App::new();
+        let host = app.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(host),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let node = app.world().get::<Node>(host).expect("root node");
+        assert_eq!(
+            node.overflow.y,
+            bevy::ui::OverflowAxis::Scroll,
+            "default root should be scroll_y before materialize"
+        );
+        assert_eq!(node.min_width, Val::Px(0.0));
+        assert_eq!(node.min_height, Val::Px(0.0));
+        assert_eq!(node.scrollbar_width, crate::style::scrollbar_width());
+        // Explicit hidden root must NOT be a scroll container
+        let hidden_asset = parse_declarative_ui_asset(
+            r#"<template><main class="overflow-hidden"><div>hi</div></main></template>"#,
+        )
+        .expect("hidden asset");
+        let mut app2 = App::new();
+        let host2 = app2.world_mut().spawn_empty().id();
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app2.world_mut().entity_mut(host2),
+            &hidden_asset,
+            DeclarativeUiBuildContext::default(),
+        );
+        let hidden_node = app2.world().get::<Node>(host2).expect("hidden root node");
+        assert_eq!(
+            hidden_node.overflow.y,
+            bevy::ui::OverflowAxis::Hidden,
+            "explicit overflow-hidden should keep Hidden"
+        );
+        assert_ne!(
+            hidden_node.overflow.y,
+            bevy::ui::OverflowAxis::Scroll,
+            "hidden root should not be scroll"
+        );
+        // Also verify via spawn path that default root would be scroll container
+        let mut app3 = App::new();
+        let asset_clone = asset.clone();
+        app3.add_systems(Startup, move |mut commands: Commands| {
+            let parent = commands.spawn_empty().id();
+            commands.entity(parent).with_children(|parent| {
+                crate::runtime::spawn::spawn_declarative_ui_tree_collect_slots(
+                    parent,
+                    &asset_clone,
+                    DeclarativeUiBuildContext::default(),
+                );
+            });
+        });
+        app3.update();
+        let mut query = app3
+            .world_mut()
+            .query::<(&DeclarativeNodeId, &Node)>();
+        let mut found_scroll = false;
+        for (id, node) in query.iter(app3.world()) {
+            if id.0 == "0" {
+                assert_eq!(node.overflow.y, bevy::ui::OverflowAxis::Scroll);
+                found_scroll = true;
+            }
+        }
+        assert!(found_scroll, "spawn root should be scroll container");
     }
 }

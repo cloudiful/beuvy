@@ -1,5 +1,5 @@
 <template>
-  <main class="flex flex-col gap-4 w-[640px] max-h-[580px] overflow-hidden p-4">
+  <main class="flex flex-col gap-4 w-[640px] h-[580px] p-4">
     <section class="flex flex-col gap-2">
       <h1>{{ props.title }}</h1>
       <p>{{ props.subtitle }}</p>
@@ -37,7 +37,7 @@
     </ul>
     <p v-else>Switch to inventory to see the Rust-provided list.</p>
 
-    <table class="flex flex-col gap-2 w-full max-w-[640px] overflow-hidden border rounded-panel p-2">
+    <table class="flex flex-col gap-2 w-full max-w-[640px] border rounded-panel p-2">
       <caption class="text-[12px] text-secondary">Inventory — {{ props.title }} — total {{ props.items.length }} items</caption>
       <thead class="flex flex-col">
         <tr class="grid grid-cols-[48px_1fr_84px_120px] gap-2 items-center">
