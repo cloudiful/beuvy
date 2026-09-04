@@ -20,7 +20,7 @@ fn main() {
         .insert_resource(DeclarativeUiRuntimeValues::default())
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
-                title: "beuvy declarative vue example".to_string(),
+                title: "beuvy 声明式中文示例".to_string(),
                 resolution: (1280, 860).into(),
                 ..default()
             }),
@@ -37,24 +37,24 @@ fn main() {
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn(Camera2d);
     commands.insert_resource(FontResource::from_handle(
-        asset_server.load("fonts/SarasaFixedSC-Regular.ttf"),
+        asset_server.load("fonts/NotoSansCJKsc-Regular.otf"),
     ));
 
     let asset = parse_declarative_ui_asset(PAGE_SOURCE).expect("page should parse");
     let root_context = DeclarativeUiBuildContext::default().with_root(UiValue::object([
-        ("title", UiValue::from("Beuvy declarative example")),
-        ("subtitle", UiValue::from("Vue-style template, Rust props, and action dispatch")),
+        ("title", UiValue::from("Beuvy 声明式示例")),
+        ("subtitle", UiValue::from("Vue 风格模板、Rust 属性与动作分发")),
         ("items", UiValue::list([
             UiValue::object([
-                ("name", UiValue::from("Engine")),
+                ("name", UiValue::from("引擎")),
                 ("count", UiValue::from(3_i32)),
             ]),
             UiValue::object([
-                ("name", UiValue::from("Shield")),
+                ("name", UiValue::from("护盾")),
                 ("count", UiValue::from(8_i32)),
             ]),
             UiValue::object([
-                ("name", UiValue::from("Fuel")),
+                ("name", UiValue::from("燃料")),
                 ("count", UiValue::from(42_i32)),
             ]),
         ])),
@@ -93,7 +93,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 
 fn seed_runtime_values(mut values: ResMut<DeclarativeUiRuntimeValues>) {
     values.set("ui.search", "");
-    values.set("ui.status", "idle");
+    values.set("ui.status", "就绪");
 }
 
 fn handle_actions(
@@ -107,5 +107,31 @@ fn handle_actions(
         if let Some(status) = action.params.get("status") {
             values.set("ui.status", status.clone());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn declarative_vue_zh_page_parses() {
+        set_action_resolver(|name| match name {
+            "setStatus" => Some(DeclarativeActionSpec {
+                action_id: "demo.set_status",
+                param_names: vec!["status"],
+            }),
+            _ => None,
+        });
+        let asset =
+            parse_declarative_ui_asset(PAGE_SOURCE).expect("chinese declarative page should parse");
+        assert!(
+            asset
+                .root_state
+                .iter()
+                .any(|state| state.name == "localTab"),
+            "page should keep localTab state"
+        );
+        assert!(PAGE_SOURCE.contains("运行状态"));
     }
 }

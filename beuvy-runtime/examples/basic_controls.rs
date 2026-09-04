@@ -29,7 +29,7 @@ fn main() {
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn(Camera2d);
     commands.insert_resource(FontResource::from_handle(
-        asset_server.load("fonts/SarasaFixedSC-Regular.ttf"),
+        asset_server.load("fonts/NotoSansCJKsc-Regular.otf"),
     ));
 
     commands
