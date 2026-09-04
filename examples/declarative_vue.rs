@@ -1,9 +1,9 @@
-use bevy::prelude::*;
 use beuvy::{
     DeclarativeActionMessage, DeclarativeActionSpec, DeclarativeUiBuildContext,
     DeclarativeUiPlugin, DeclarativeUiRuntimeValues, FontResource, UiKitPlugin, UiValue,
     parse_declarative_ui_asset, set_action_resolver, spawn_declarative_ui_tree_collect_slots,
 };
+use bevy::prelude::*;
 
 const PAGE_SOURCE: &str = include_str!("declarative_vue_page.vue");
 
@@ -20,7 +20,7 @@ fn main() {
         .insert_resource(DeclarativeUiRuntimeValues::default())
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
-                title: "beuvy 声明式中文示例".to_string(),
+                title: "beuvy declarative example".to_string(),
                 resolution: (1280, 860).into(),
                 ..default()
             }),
@@ -42,22 +42,28 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 
     let asset = parse_declarative_ui_asset(PAGE_SOURCE).expect("page should parse");
     let root_context = DeclarativeUiBuildContext::default().with_root(UiValue::object([
-        ("title", UiValue::from("Beuvy 声明式示例")),
-        ("subtitle", UiValue::from("Vue 风格模板、Rust 属性与动作分发")),
-        ("items", UiValue::list([
-            UiValue::object([
-                ("name", UiValue::from("引擎")),
-                ("count", UiValue::from(3_i32)),
+        ("title", UiValue::from("Beuvy Declarative Example")),
+        (
+            "subtitle",
+            UiValue::from("Vue-style templates, Rust props and action dispatch"),
+        ),
+        (
+            "items",
+            UiValue::list([
+                UiValue::object([
+                    ("name", UiValue::from("Engine")),
+                    ("count", UiValue::from(3_i32)),
+                ]),
+                UiValue::object([
+                    ("name", UiValue::from("Shield")),
+                    ("count", UiValue::from(8_i32)),
+                ]),
+                UiValue::object([
+                    ("name", UiValue::from("Fuel")),
+                    ("count", UiValue::from(42_i32)),
+                ]),
             ]),
-            UiValue::object([
-                ("name", UiValue::from("护盾")),
-                ("count", UiValue::from(8_i32)),
-            ]),
-            UiValue::object([
-                ("name", UiValue::from("燃料")),
-                ("count", UiValue::from(42_i32)),
-            ]),
-        ])),
+        ),
     ]));
 
     commands
@@ -93,7 +99,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 
 fn seed_runtime_values(mut values: ResMut<DeclarativeUiRuntimeValues>) {
     values.set("ui.search", "");
-    values.set("ui.status", "就绪");
+    values.set("ui.status", "Ready");
 }
 
 fn handle_actions(
@@ -115,7 +121,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn declarative_vue_zh_page_parses() {
+    fn declarative_vue_bilingual_page_parses() {
         set_action_resolver(|name| match name {
             "setStatus" => Some(DeclarativeActionSpec {
                 action_id: "demo.set_status",
@@ -123,8 +129,8 @@ mod tests {
             }),
             _ => None,
         });
-        let asset =
-            parse_declarative_ui_asset(PAGE_SOURCE).expect("chinese declarative page should parse");
+        let asset = parse_declarative_ui_asset(PAGE_SOURCE)
+            .expect("bilingual declarative page should parse");
         assert!(
             asset
                 .root_state
@@ -132,6 +138,81 @@ mod tests {
                 .any(|state| state.name == "localTab"),
             "page should keep localTab state"
         );
-        assert!(PAGE_SOURCE.contains("运行状态"));
+        let language = asset
+            .root_state
+            .iter()
+            .find(|state| state.name == "language")
+            .expect("page should declare language state");
+        assert!(
+            matches!(
+                &language.value,
+                beuvy::DeclarativeLiteral::String(value) if value == "en"
+            ),
+            "language should default to en"
+        );
+        assert!(
+            PAGE_SOURCE.contains("let language = \"en\""),
+            "page source should keep language initial value"
+        );
+        assert!(
+            PAGE_SOURCE.contains("<header"),
+            "page should contain header"
+        );
+        assert!(
+            PAGE_SOURCE.contains("<footer"),
+            "page should contain footer"
+        );
+        assert!(
+            PAGE_SOURCE.contains("language = 'zh'"),
+            "page should switch to chinese"
+        );
+        assert!(
+            PAGE_SOURCE.contains("language = 'en'"),
+            "page should switch back to english"
+        );
+        assert!(
+            PAGE_SOURCE.contains("language === 'en'"),
+            "page should toggle english branch"
+        );
+        assert!(
+            PAGE_SOURCE.contains("language === 'zh'"),
+            "page should toggle chinese branch"
+        );
+        assert!(
+            PAGE_SOURCE.contains("</header>"),
+            "page should close header"
+        );
+        assert!(
+            PAGE_SOURCE.contains("</footer>"),
+            "page should close footer"
+        );
+        assert!(
+            PAGE_SOURCE.contains("h-[580px]"),
+            "page should keep scroll viewport"
+        );
+        assert!(
+            PAGE_SOURCE.contains("v-model"),
+            "page should keep search binding"
+        );
+        assert!(
+            PAGE_SOURCE.contains("setStatus"),
+            "page should keep status action"
+        );
+        assert!(
+            PAGE_SOURCE.contains("colspan"),
+            "page should keep table colspan"
+        );
+        assert!(
+            PAGE_SOURCE.contains("caption"),
+            "page should keep table caption"
+        );
+        assert!(
+            PAGE_SOURCE.contains("运行状态"),
+            "page should keep chinese status copy"
+        );
+        assert!(
+            PAGE_SOURCE.contains("Status:"),
+            "page should contain english status copy"
+        );
     }
 }
