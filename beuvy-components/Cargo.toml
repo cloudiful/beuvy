@@ -3,7 +3,7 @@ name = "beuvy-components"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "High-level composite components domain foundation for Beuvy: strict date/time value types."
+description = "High-level composite components for Beuvy: date/time values plus runtime-backed picker foundation."
 license.workspace = true
 readme = "README.md"
 repository.workspace = true
@@ -12,3 +12,7 @@ documentation = "https://docs.rs/beuvy-components"
 keywords = ["bevy", "ui", "gamedev", "components", "datetime"]
 categories = ["game-development", "gui"]
 exclude = ["assets/**", "target/**"]
+
+[dependencies]
+bevy = { workspace = true }
+beuvy-runtime = { workspace = true }
