@@ -204,13 +204,16 @@ fn check_cells_inside_panel(
     };
     for cell in cells {
         let Some(bounds) = cell.logical else { continue };
+        if bounds.width == 0.0 && bounds.height == 0.0 {
+            continue;
+        }
         if !geometry::bounds_valid(&bounds) {
             return Err(format!(
                 "scenario '{scenario}': cell {} has invalid bounds",
                 cell.cell
             ));
         }
-        if !geometry::rect_inside(&bounds, &panel_bounds) {
+        if !geometry::rect_inside_scroll(&bounds, &panel_bounds) {
             return Err(format!(
                 "scenario '{scenario}': cell {} escapes date_panel",
                 cell.cell

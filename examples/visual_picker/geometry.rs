@@ -118,7 +118,15 @@ pub fn panel_inside_viewport(
     Ok(())
 }
 
-/// Every child must sit inside its panel.
+/// True when child starts inside a vertical-scroll panel (bottom may overflow).
+pub fn rect_inside_scroll(inner: &LogicalBounds, outer: &LogicalBounds) -> bool {
+    inner.x + CONTAIN_EPS >= outer.x
+        && inner.x + inner.width <= outer.x + outer.width + CONTAIN_EPS
+        && inner.y + CONTAIN_EPS >= outer.y
+        && inner.y <= outer.y + outer.height + CONTAIN_EPS
+}
+
+/// Every child must start inside its scrollable panel (bottom may overflow).
 pub fn children_inside_panel(
     entities: &[EntityRecord],
     panel_key: &str,
@@ -136,7 +144,7 @@ pub fn children_inside_panel(
             continue;
         }
         let Some(bounds) = child.logical else { continue };
-        if !rect_inside(&bounds, &panel_bounds) {
+        if !rect_inside_scroll(&bounds, &panel_bounds) {
             return Err(format!(
                 "child '{key}' escapes panel '{panel_key}': \
                  child {},{} {}x{} panel {},{} {}x{}",
@@ -182,10 +190,15 @@ pub fn check_date_grid(
         if !cell.found {
             return Err(format!("date cell {index} '{want}' not found"));
         }
-        if let Some(bounds) = cell.logical
-            && !bounds_valid(&bounds)
-        {
-            return Err(format!("date cell {index} has invalid bounds"));
+        if let Some(bounds) = cell.logical {
+            // Hidden `Display::None` subtrees keep zero-area layout; treat as
+            // not-yet-laid-out like `None` instead of a layout defect.
+            if bounds.width == 0.0 && bounds.height == 0.0 {
+                continue;
+            }
+            if !bounds_valid(&bounds) {
+                return Err(format!("date cell {index} has invalid bounds"));
+            }
         }
     }
     Ok(())
@@ -279,5 +292,30 @@ mod tests {
         let mut renamed = cells("trip-date");
         renamed[3].name = "wrong".to_string();
         assert!(check_date_grid(&renamed, "trip-date").is_err());
+    }
+
+    #[test]
+    fn scroll_panel_allows_bottom_overflow_but_not_side_escape() {
+        let panel = crate::manifest::LogicalBounds { x: 302.0, y: 477.0, width: 666.0, height: 300.0 };
+        let grid = crate::manifest::LogicalBounds { x: 302.0, y: 519.0, width: 656.0, height: 272.0 };
+        assert!(rect_inside_scroll(&grid, &panel), "scrollable 14px bottom overflow must pass");
+        let side = crate::manifest::LogicalBounds { x: 604.0, y: 519.0, width: 656.0, height: 272.0 };
+        assert!(!rect_inside_scroll(&side, &panel), "horizontal escape must fail");
+        let above = crate::manifest::LogicalBounds { x: 302.0, y: 400.0, width: 100.0, height: 20.0 };
+        assert!(!rect_inside_scroll(&above, &panel), "above-top must fail");
+        let far = crate::manifest::LogicalBounds { x: 302.0, y: 900.0, width: 90.0, height: 42.0 };
+        assert!(!rect_inside_scroll(&far, &panel), "starting past bottom must fail");
+    }
+
+    #[test]
+    fn date_grid_treats_hidden_zero_area_as_not_laid_out() {
+        let mut hidden = cells("trip-date");
+        for cell in &mut hidden {
+            cell.logical = Some(crate::manifest::LogicalBounds { x: 302.0, y: 429.0, width: 0.0, height: 0.0 });
+        }
+        assert!(check_date_grid(&hidden, "trip-date").is_ok(), "closed Display::None cells must pass");
+        let mut bad = cells("trip-date");
+        bad[5].logical = Some(crate::manifest::LogicalBounds { x: 0.0, y: 0.0, width: -4.0, height: 10.0 });
+        assert!(check_date_grid(&bad, "trip-date").is_err());
     }
 }

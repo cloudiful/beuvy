@@ -197,9 +197,23 @@ pub fn sync_popup_panel_placement(
         };
         let clamped_left = left.clamp(0.0, (clip_rect.width() - panel_width).max(0.0));
         let clamped_top = top.clamp(0.0, (clip_rect.height() - panel_height).max(0.0));
-        set_if_diff(&mut panel_node.left, Px(clamped_left));
+        // Absolute offsets are parent-relative, while trigger/clip math is
+        // global; convert so nested pickers do not double-apply the offset.
+        let parent_rect = parents
+            .get(entity)
+            .ok()
+            .and_then(|child| ancestors.get(child.parent()).ok())
+            .map(|(_, computed, transform)| node_global_rect(computed, transform));
+        let (left_parent, top_parent) = match parent_rect {
+            Some(parent) => (
+                clip_rect.min.x + clamped_left - parent.min.x,
+                clip_rect.min.y + clamped_top - parent.min.y,
+            ),
+            None => (clamped_left, clamped_top),
+        };
+        set_if_diff(&mut panel_node.left, Px(left_parent));
         set_if_diff(&mut panel_node.right, Auto);
-        set_if_diff(&mut panel_node.top, Px(clamped_top));
+        set_if_diff(&mut panel_node.top, Px(top_parent));
         set_if_diff(&mut panel_node.bottom, Auto);
         set_if_diff(&mut panel_node.min_width, Px(trigger_width));
         set_if_diff(&mut panel_node.margin.top, Px(0.0));
@@ -332,6 +346,22 @@ mod tests {
         let before = app.world().get::<Node>(panel).expect("panel node").clone();
         app.update();
         assert_eq!(&before, app.world().get::<Node>(panel).expect("panel node"));
+    }
+    #[test]
+    fn popup_nested_parent_uses_parent_relative_offsets() {
+        let mut app = App::new();
+        app.add_systems(Update, sync_popup_panel_placement);
+        let outer = app.world_mut().spawn((Node { overflow: Overflow::scroll_y(), ..default() }, computed_node(400.0, 400.0), UiGlobalTransform::from_translation(Vec2::new(200.0, 200.0)))).id();
+        let mid = app.world_mut().spawn((Node::default(), computed_node(200.0, 42.0), UiGlobalTransform::from_translation(Vec2::new(150.0, 121.0)))).id();
+        let anchor = app.world_mut().spawn((computed_node(160.0, 32.0), UiGlobalTransform::from_translation(Vec2::new(130.0, 116.0)))).id();
+        let panel = app.world_mut().spawn((PopupPanel::new(anchor), Node { display: Display::Flex, ..default() }, computed_node(160.0, 120.0))).id();
+        app.world_mut().entity_mut(outer).add_child(mid);
+        app.world_mut().entity_mut(mid).add_children(&[anchor, panel]);
+        app.update();
+        let node = app.world().get::<Node>(panel).expect("panel");
+        // Trigger at (50,100), clip at (0,0): clip-relative (50,138) must map to parent-relative (0,38).
+        assert_eq!(node.left, Px(0.0));
+        assert_eq!(node.top, Px(38.0));
     }
     #[test]
     fn popup_custom_max_height_caps_placement() {
