@@ -157,43 +157,6 @@ pub fn enforce_budget(dir: &Path, max_bytes: u64) -> io::Result<()> {
     Ok(())
 }
 
-/// Minimal run result written for both pass and fail.
-pub struct VisualManifest {
-    pub scenario: String,
-    pub viewport_width: u32,
-    pub viewport_height: u32,
-    pub image_width: u32,
-    pub image_height: u32,
-    pub screenshot_file: String,
-    pub status: String,
-    pub message: String,
-}
-
-impl VisualManifest {
-    /// Render as a small JSON object without extra dependencies.
-    pub fn to_json(&self) -> String {
-        format!(
-            "{{\n  \"scenario\": \"{}\",\n  \"viewport\": {{\"width\": {}, \"height\": {}}},\n  \"image\": {{\"width\": {}, \"height\": {}}},\n  \"screenshot\": \"{}\",\n  \"status\": \"{}\",\n  \"message\": \"{}\"\n}}\n",
-            escape_json(&self.scenario),
-            self.viewport_width,
-            self.viewport_height,
-            self.image_width,
-            self.image_height,
-            escape_json(&self.screenshot_file),
-            escape_json(&self.status),
-            escape_json(&self.message),
-        )
-    }
-}
-
-/// Write `manifest.json` and return its path.
-pub fn write_manifest(dir: &Path, manifest: &VisualManifest) -> io::Result<PathBuf> {
-    validate_artifact_dir(dir)?;
-    let path = manifest_path(dir);
-    fs::write(&path, manifest.to_json())?;
-    Ok(path)
-}
-
 /// One-line summary with obvious paths for logs.
 pub fn describe_paths(dir: &Path, screenshot: &Path, manifest: &Path) -> String {
     format!(
@@ -220,15 +183,6 @@ fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
-fn escape_json(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace('"', "\\\"")
-        .replace('\n', "\\n")
-        .replace('\r', "\\r")
-        .replace('\t', "\\t")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,29 +203,6 @@ mod tests {
         fs::write(dir.join("probe.txt"), "x").expect("probe write");
         cleanup_on_success(&dir).expect("cleanup should succeed");
         assert!(!dir.exists());
-    }
-
-    #[test]
-    fn manifest_round_trips_through_json() {
-        let manifest = VisualManifest {
-            scenario: "initial".to_string(),
-            viewport_width: 1280,
-            viewport_height: 860,
-            image_width: 1280,
-            image_height: 860,
-            screenshot_file: "initial.png".to_string(),
-            status: "pass".to_string(),
-            message: "ok".to_string(),
-        };
-        let json = manifest.to_json();
-        for needle in [
-            "\"scenario\": \"initial\"",
-            "\"width\": 1280",
-            "\"screenshot\": \"initial.png\"",
-            "\"status\": \"pass\"",
-        ] {
-            assert!(json.contains(needle), "json should contain {needle}");
-        }
     }
 
     #[test]
