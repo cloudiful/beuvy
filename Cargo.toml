@@ -62,5 +62,10 @@ serde = { workspace = true, optional = true }
 name = "declarative_vue"
 required-features = ["declarative"]
 
+[[example]]
+name = "visual_picker"
+path = "examples/visual_picker/main.rs"
+required-features = ["declarative"]
+
 [patch.crates-io]
 parley = { git = "https://github.com/linebender/parley", rev = "b95564a00352f22563a09297c27b4036a9441707" }
