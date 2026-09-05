@@ -75,6 +75,11 @@ Run the included example:
 cargo run --example declarative_vue
 ```
 
+Date/time pickers live in `beuvy-components`; declarative `input type="date"` /
+`type="time"` syntax is documented in
+[`beuvy-components/README.md`](./beuvy-components/README.md) and shown in that
+example.
+
 ## License
 
 Licensed under the Apache License, Version 2.0.

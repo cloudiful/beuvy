@@ -42,6 +42,12 @@
           <p v-if="ui.search === ''">Type a keyword to filter the list.</p>
           <p v-else>Search: {{ ui.search }}</p>
 
+          <p>Trip schedule</p>
+          <input type="date" name="trip-date" v-model="ui.trip_date" min="2024-01-01" max="2024-12-31" />
+          <input type="time" name="trip-time" v-model="ui.trip_time" min="08:00" max="18:00" step="900" />
+          <input type="date" name="return-date" value="2024-06-01" min="2024-01-01" max="2024-12-31" disabled />
+          <p>Selected: {{ ui.trip_date }} {{ ui.trip_time }}</p>
+
           <ul v-if="localTab === 'inventory'" class="flex flex-col gap-2">
             <li v-for="item in props.items">
               {{ item.name }}: {{ item.count }}
@@ -110,6 +116,12 @@
 
           <p v-if="ui.search === ''">输入关键词筛选列表。</p>
           <p v-else>搜索：{{ ui.search }}</p>
+
+          <p>行程安排</p>
+          <input type="date" name="trip-date" v-model="ui.trip_date" min="2024-01-01" max="2024-12-31" />
+          <input type="time" name="trip-time" v-model="ui.trip_time" min="08:00" max="18:00" step="900" />
+          <input type="date" name="return-date" value="2024-06-01" min="2024-01-01" max="2024-12-31" disabled />
+          <p>已选：{{ ui.trip_date }} {{ ui.trip_time }}</p>
 
           <ul v-if="localTab === 'inventory'" class="flex flex-col gap-2">
             <li v-for="item in props.items">

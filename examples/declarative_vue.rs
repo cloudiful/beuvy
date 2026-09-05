@@ -1,7 +1,8 @@
 use beuvy::{
     DeclarativeActionMessage, DeclarativeActionSpec, DeclarativeUiBuildContext,
-    DeclarativeUiPlugin, DeclarativeUiRuntimeValues, FontResource, UiKitPlugin, UiValue,
-    parse_declarative_ui_asset, set_action_resolver, spawn_declarative_ui_tree_collect_slots,
+    DeclarativeUiPlugin, DeclarativeUiRuntimeValues, FontResource, PickerPlugin, UiKitPlugin,
+    UiValue, parse_declarative_ui_asset, set_action_resolver,
+    spawn_declarative_ui_tree_collect_slots,
 };
 use bevy::prelude::*;
 
@@ -27,6 +28,7 @@ fn main() {
             ..default()
         }))
         .add_plugins(UiKitPlugin)
+        .add_plugins(PickerPlugin)
         .add_plugins(DeclarativeUiPlugin::default())
         .add_systems(Startup, setup)
         .add_systems(Startup, seed_runtime_values)
@@ -83,6 +85,8 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 fn seed_runtime_values(mut values: ResMut<DeclarativeUiRuntimeValues>) {
     values.set("ui.search", "");
     values.set("ui.status", "Ready");
+    values.set("ui.trip_date", "2024-05-06");
+    values.set("ui.trip_time", "09:30");
 }
 
 fn handle_actions(
@@ -192,6 +196,62 @@ mod tests {
         assert!(
             PAGE_SOURCE.contains("colspan"),
             "page should keep table colspan"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"type="date""#),
+            "page should demonstrate date picker syntax"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"type="time""#),
+            "page should demonstrate time picker syntax"
+        );
+        assert!(
+            !PAGE_SOURCE.contains("datetime-local"),
+            "page must not use unsupported datetime-local"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"name="trip-date""#),
+            "date picker should carry a form name"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"name="trip-time""#),
+            "time picker should carry a form name"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"v-model="ui.trip_date""#),
+            "date picker should bind trip date"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"v-model="ui.trip_time""#),
+            "time picker should bind trip time"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"min="2024-01-01""#),
+            "date picker should declare min bound"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"max="2024-12-31""#),
+            "date picker should declare max bound"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"min="08:00""#),
+            "time picker should declare min bound"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"max="18:00""#),
+            "time picker should declare max bound"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"step="900""#),
+            "time picker should declare step"
+        );
+        assert!(
+            PAGE_SOURCE.contains(r#"value="2024-06-01""#),
+            "page should demonstrate static picker value"
+        );
+        assert!(
+            PAGE_SOURCE.contains("disabled"),
+            "page should demonstrate disabled picker"
         );
         for tag in ["<header", "<footer"] {
             let start = PAGE_SOURCE.find(tag).expect("shell tag should exist");

@@ -51,6 +51,36 @@ Value changes are typed messages: `DatePickerValueChangedMessage` carries a
 include the picker root entity and form name. Date trigger labels re-sync
 from state on every change, including direct host mutation.
 
+## Declarative usage
+
+```html
+<input type="date" name="trip-date" v-model="ui.trip_date" min="2024-01-01" max="2024-12-31" />
+<input type="time" name="trip-time" v-model="ui.trip_time" min="08:00" max="18:00" step="900" />
+```
+
+Supported attributes: `name`, `value` / `:value` / `v-model` (`v-model`
+wins, static `value` applies only without a binding), `min` / `max` ISO
+bounds, `step` (time only, positive seconds, default `60`), `class` /
+`:class`, `disabled` / `:disabled`, `v-if` / `v-show`, `ref`. `checked`
+and mustache `value="{{ ... }}"` are rejected; use `:value` or `v-model`.
+Values stay typed: `DateValue` (`YYYY-MM-DD`) and `TimeValue`
+(`HH:MM` / `HH:MM:SS` / `HH:MM:SS.mmm`, 24-hour). Invalid initials fall
+back to `range.min()` else `2000-01-01` / `00:00`, then clamp; valid
+out-of-range initials clamp; later bound updates with invalid ISO are
+ignored. `v-model` writes typed ISO strings back to the runtime store.
+
+Facade access is feature-gated: with `beuvy` `declarative` (or `vue` /
+`dsl`) use `use beuvy::{PickerPlugin, AddDatePicker, AddTimePicker, ...}`;
+without it depend on `beuvy-components` directly. Register
+`UiKitPlugin` before `PickerPlugin` (or the single
+`DatePickerPlugin` / `TimePickerPlugin`), then `DeclarativeUiPlugin`.
+
+Forms submit picker ISO strings under `name`; reset currently leaves
+date/time values unchanged (no initial snapshot yet).
+
+`input type="datetime-local"` is explicitly unsupported and fails parsing;
+use `type="date"` or `type="time"`.
+
 ## Plugin order and ownership contract
 
 - Add `UiKitPlugin` before `PickerPlugin` (or `DatePickerPlugin` /
