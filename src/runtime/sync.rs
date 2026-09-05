@@ -61,8 +61,9 @@ pub(crate) use text::{
 };
 pub(crate) use media::{sync_declarative_image_bindings, sync_declarative_link_bindings};
 pub(crate) use value::{
-    sync_declarative_field_values, write_input_values_to_runtime_store,
-    write_select_values_to_runtime_store,
+    sync_declarative_field_values, sync_declarative_picker_disabled,
+    write_date_picker_values_to_runtime_store, write_input_values_to_runtime_store,
+    write_select_values_to_runtime_store, write_time_picker_values_to_runtime_store,
 };
 pub(crate) use visibility::sync_declarative_visibility;
 

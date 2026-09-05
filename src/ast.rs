@@ -163,6 +163,43 @@ pub enum DeclarativeUiNode {
         show_expr: Option<DeclarativeConditionExpr>,
         label_typography_override: DeclarativeTypographyStyle,
     },
+    DatePicker {
+        node_id: String,
+        name: String,
+        class: String,
+        class_bindings: Vec<DeclarativeClassBinding>,
+        conditional: DeclarativeConditional,
+        value: String,
+        value_binding: Option<String>,
+        model_binding: Option<String>,
+        ref_binding: Option<DeclarativeRefSource>,
+        event_bindings: Vec<DeclarativeEventBinding>,
+        style_binding: Option<DeclarativeNodeStyleBinding>,
+        min: Option<String>,
+        max: Option<String>,
+        disabled: bool,
+        disabled_expr: Option<DeclarativeConditionExpr>,
+        show_expr: Option<DeclarativeConditionExpr>,
+    },
+    TimePicker {
+        node_id: String,
+        name: String,
+        class: String,
+        class_bindings: Vec<DeclarativeClassBinding>,
+        conditional: DeclarativeConditional,
+        value: String,
+        value_binding: Option<String>,
+        model_binding: Option<String>,
+        ref_binding: Option<DeclarativeRefSource>,
+        event_bindings: Vec<DeclarativeEventBinding>,
+        style_binding: Option<DeclarativeNodeStyleBinding>,
+        min: Option<String>,
+        max: Option<String>,
+        step: Option<f32>,
+        disabled: bool,
+        disabled_expr: Option<DeclarativeConditionExpr>,
+        show_expr: Option<DeclarativeConditionExpr>,
+    },
     Template {
         node_id: String,
         for_each: DeclarativeForEach,
@@ -761,6 +798,8 @@ impl DeclarativeUiNode {
             | Self::Button { node_id, .. }
             | Self::Input { node_id, .. }
             | Self::Select { node_id, .. }
+            | Self::DatePicker { node_id, .. }
+            | Self::TimePicker { node_id, .. }
             | Self::Template { node_id, .. } => node_id,
         }
     }
@@ -776,6 +815,8 @@ impl DeclarativeUiNode {
             | Self::Button { node_id, .. }
             | Self::Input { node_id, .. }
             | Self::Select { node_id, .. }
+            | Self::DatePicker { node_id, .. }
+            | Self::TimePicker { node_id, .. }
             | Self::Template { node_id, .. } => *node_id = value,
         }
     }

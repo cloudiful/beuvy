@@ -18,7 +18,9 @@ use super::sync::{
     sync_declarative_link_bindings, sync_declarative_node_style_bindings,
     sync_declarative_ref_rects, sync_declarative_select_bindings,
     sync_declarative_text_bindings, sync_declarative_visibility,
+    sync_declarative_picker_disabled, write_date_picker_values_to_runtime_store,
     write_input_values_to_runtime_store, write_select_values_to_runtime_store,
+    write_time_picker_values_to_runtime_store,
 };
 use super::semantic::{
     handle_form_button_clicks, handle_form_input_submits, handle_label_clicks,
@@ -98,7 +100,11 @@ impl Plugin for DeclarativeUiPlugin {
                 (
                     write_input_values_to_runtime_store,
                     write_select_values_to_runtime_store.after(write_input_values_to_runtime_store),
-                    infer_wrapped_label_targets.after(write_select_values_to_runtime_store),
+                    write_date_picker_values_to_runtime_store
+                        .after(write_select_values_to_runtime_store),
+                    write_time_picker_values_to_runtime_store
+                        .after(write_date_picker_values_to_runtime_store),
+                    infer_wrapped_label_targets.after(write_time_picker_values_to_runtime_store),
                     handle_declarative_label_click.after(infer_wrapped_label_targets),
                     apply_declarative_local_state_assignments
                         .after(handle_declarative_label_click),
@@ -138,7 +144,9 @@ impl Plugin for DeclarativeUiPlugin {
                     sync_declarative_disabled_inputs.after(sync_declarative_disabled),
                     sync_declarative_disabled_selects
                         .after(sync_declarative_disabled_inputs),
-                    sync_declarative_field_values.after(sync_declarative_disabled_selects),
+                    sync_declarative_picker_disabled
+                        .after(sync_declarative_disabled_selects),
+                    sync_declarative_field_values.after(sync_declarative_picker_disabled),
                     sync_declarative_image_bindings.after(sync_declarative_field_values),
                     sync_declarative_link_bindings.after(sync_declarative_image_bindings),
                     sync_declarative_class_bindings.after(sync_declarative_link_bindings),

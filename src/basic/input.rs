@@ -18,6 +18,19 @@ pub(crate) fn parse_declarative_input_node(
     reject_legacy_attrs(node, &["visible"])?;
     reject_legacy_bind_attrs(node)?;
     reject_style_attrs_except(node, &["size", "style"])?;
+    match attr(node, "type").unwrap_or("text") {
+        "date" => return parse_declarative_date_picker_node(node, state_specs),
+        "time" => return parse_declarative_time_picker_node(node, state_specs),
+        "datetime-local" => {
+            return Err(attr_error(
+                node,
+                "type",
+                "datetime-local",
+                "input type \"datetime-local\" is not supported in this phase; use type=\"date\" or type=\"time\"",
+            ));
+        }
+        _ => {}
+    }
     let input_type = parse_input_type(node)?;
     let (checked, checked_binding) = parse_checked_attr(node, state_specs)?;
     let value_attr = node.attribute("value").unwrap_or_default();
@@ -115,6 +128,17 @@ pub(crate) fn parse_declarative_textarea_node(
     node: XmlNode<'_, '_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
+    if matches!(
+        attr(node, "type").unwrap_or("text"),
+        "date" | "time" | "datetime-local"
+    ) {
+        return Err(attr_error(
+            node,
+            "type",
+            attr(node, "type").unwrap_or_default(),
+            "<textarea> does not support date/time types",
+        ));
+    }
     let parsed = parse_declarative_input_node(node, state_specs)?;
     let DeclarativeUiNode::Input {
         node_id,
@@ -142,7 +166,12 @@ pub(crate) fn parse_declarative_textarea_node(
         ..
     } = parsed
     else {
-        unreachable!();
+        return Err(attr_error(
+            node,
+            "type",
+            attr(node, "type").unwrap_or_default(),
+            "<textarea> does not support date/time types",
+        ));
     };
 
     Ok(DeclarativeUiNode::Input {
@@ -188,9 +217,235 @@ fn parse_input_type(node: XmlNode<'_, '_>) -> Result<InputType, DeclarativeUiAss
             node,
             "type",
             raw,
-            "expected text, textarea, number, range, checkbox, radio, or password",
+            "expected text, textarea, number, range, checkbox, radio, password, date, or time (datetime-local is not supported in this phase)",
         )),
     }
+}
+
+fn parse_declarative_date_picker_node(
+    node: XmlNode<'_, '_>,
+    state_specs: &BTreeMap<String, DeclarativeStateSpec>,
+) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
+    let common = parse_picker_common(node, state_specs, PickerKind::Date)?;
+    let min = parse_iso_bound_attr(node, "min")?;
+    let max = parse_iso_bound_attr(node, "max")?;
+    validate_date_bounds(node, min.as_deref(), max.as_deref())?;
+    // `step` on date means days and has no picker mapping yet; ignore leniently
+    // like other meaningless input attrs (e.g. `size` on checkbox).
+    let (disabled, disabled_expr) = parse_bool_or_condition_attr(node, "disabled", state_specs)?;
+    let show_expr = parse_show_attr(node, state_specs)?;
+    Ok(DeclarativeUiNode::DatePicker {
+        node_id: String::new(),
+        name: common.name,
+        class: common.class,
+        class_bindings: common.class_bindings,
+        conditional: common.conditional,
+        value: common.value,
+        value_binding: common.value_binding,
+        model_binding: common.model_binding,
+        ref_binding: common.ref_binding,
+        event_bindings: common.event_bindings,
+        style_binding: common.style_binding,
+        min,
+        max,
+        disabled,
+        disabled_expr,
+        show_expr,
+    })
+}
+
+fn parse_declarative_time_picker_node(
+    node: XmlNode<'_, '_>,
+    state_specs: &BTreeMap<String, DeclarativeStateSpec>,
+) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
+    let common = parse_picker_common(node, state_specs, PickerKind::Time)?;
+    let min = parse_iso_bound_attr(node, "min")?;
+    let max = parse_iso_bound_attr(node, "max")?;
+    validate_time_bounds(node, min.as_deref(), max.as_deref())?;
+    let step = parse_time_step_attr(node)?;
+    let (disabled, disabled_expr) = parse_bool_or_condition_attr(node, "disabled", state_specs)?;
+    let show_expr = parse_show_attr(node, state_specs)?;
+    Ok(DeclarativeUiNode::TimePicker {
+        node_id: String::new(),
+        name: common.name,
+        class: common.class,
+        class_bindings: common.class_bindings,
+        conditional: common.conditional,
+        value: common.value,
+        value_binding: common.value_binding,
+        model_binding: common.model_binding,
+        ref_binding: common.ref_binding,
+        event_bindings: common.event_bindings,
+        style_binding: common.style_binding,
+        min,
+        max,
+        step,
+        disabled,
+        disabled_expr,
+        show_expr,
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PickerKind {
+    Date,
+    Time,
+}
+
+struct PickerCommon {
+    name: String,
+    class: String,
+    class_bindings: Vec<crate::ast::DeclarativeClassBinding>,
+    conditional: crate::ast::DeclarativeConditional,
+    value: String,
+    value_binding: Option<String>,
+    model_binding: Option<String>,
+    ref_binding: Option<crate::ast::DeclarativeRefSource>,
+    event_bindings: Vec<crate::ast::DeclarativeEventBinding>,
+    style_binding: Option<crate::ast::DeclarativeNodeStyleBinding>,
+}
+
+fn parse_picker_common(
+    node: XmlNode<'_, '_>,
+    state_specs: &BTreeMap<String, DeclarativeStateSpec>,
+    kind: PickerKind,
+) -> Result<PickerCommon, DeclarativeUiAssetLoadError> {
+    if node.attribute("checked").is_some() || bound_attr(node, "checked").is_some() {
+        return Err(attr_error(
+            node,
+            "checked",
+            attr(node, "checked").unwrap_or_default(),
+            match kind {
+                PickerKind::Date => "checked is not supported on date pickers",
+                PickerKind::Time => "checked is not supported on time pickers",
+            },
+        ));
+    }
+    let value_attr = node.attribute("value").unwrap_or_default();
+    let value_binding = bound_attr(node, "value")
+        .map(|expr| parse_binding_path_expr(node, ":value", expr))
+        .transpose()?;
+    let model_binding = model_attr(node)
+        .map(|expr| parse_binding_path_expr(node, "v-model", expr))
+        .transpose()?;
+    let value = if value_binding.is_some() || model_binding.is_some() {
+        String::new()
+    } else if let Some(expr) = parse_mustache_expr(value_attr) {
+        return Err(attr_error(
+            node,
+            "value",
+            expr,
+            "use :value or v-model for bound values",
+        ));
+    } else {
+        value_attr.to_string()
+    };
+    Ok(PickerCommon {
+        name: attr(node, "name").unwrap_or_default().to_string(),
+        class: attr(node, "class").unwrap_or_default().to_string(),
+        class_bindings: parse_class_bindings(node, state_specs)?,
+        conditional: parse_conditional(node, state_specs)?,
+        value,
+        value_binding,
+        model_binding,
+        ref_binding: parse_ref_binding(node)?,
+        event_bindings: parse_event_bindings(node)?,
+        style_binding: parse_node_style_binding(node)?,
+    })
+}
+
+fn parse_iso_bound_attr(
+    node: XmlNode<'_, '_>,
+    name: &str,
+) -> Result<Option<String>, DeclarativeUiAssetLoadError> {
+    let raw = attr(node, name).unwrap_or_default();
+    if raw.trim().is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(raw.trim().to_string()))
+}
+
+fn validate_date_bounds(
+    node: XmlNode<'_, '_>,
+    min: Option<&str>,
+    max: Option<&str>,
+) -> Result<(), DeclarativeUiAssetLoadError> {
+    let min_value = min
+        .map(|raw| {
+            beuvy_components::DateValue::from_iso(raw)
+                .map_err(|error| attr_error(node, "min", raw, &error.to_string()))
+        })
+        .transpose()?;
+    let max_value = max
+        .map(|raw| {
+            beuvy_components::DateValue::from_iso(raw)
+                .map_err(|error| attr_error(node, "max", raw, &error.to_string()))
+        })
+        .transpose()?;
+    if let (Some(min_value), Some(max_value)) = (min_value, max_value)
+        && min_value > max_value
+    {
+        return Err(attr_error(
+            node,
+            "max",
+            max.unwrap_or_default(),
+            "max must not be earlier than min",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_time_bounds(
+    node: XmlNode<'_, '_>,
+    min: Option<&str>,
+    max: Option<&str>,
+) -> Result<(), DeclarativeUiAssetLoadError> {
+    let min_value = min
+        .map(|raw| {
+            beuvy_components::TimeValue::from_iso(raw)
+                .map_err(|error| attr_error(node, "min", raw, &error.to_string()))
+        })
+        .transpose()?;
+    let max_value = max
+        .map(|raw| {
+            beuvy_components::TimeValue::from_iso(raw)
+                .map_err(|error| attr_error(node, "max", raw, &error.to_string()))
+        })
+        .transpose()?;
+    if let (Some(min_value), Some(max_value)) = (min_value, max_value)
+        && min_value > max_value
+    {
+        return Err(attr_error(
+            node,
+            "max",
+            max.unwrap_or_default(),
+            "max must not be earlier than min",
+        ));
+    }
+    Ok(())
+}
+
+fn parse_time_step_attr(
+    node: XmlNode<'_, '_>,
+) -> Result<Option<f32>, DeclarativeUiAssetLoadError> {
+    let Some(raw) = attr(node, "step") else {
+        return Ok(None);
+    };
+    if raw.trim().is_empty() {
+        return Ok(None);
+    }
+    let value: f32 = raw
+        .parse()
+        .map_err(|_| attr_error(node, "step", raw, "expected number"))?;
+    if !value.is_finite() || value <= 0.0 {
+        return Err(attr_error(
+            node,
+            "step",
+            raw,
+            "expected positive number of seconds",
+        ));
+    }
+    Ok(Some(value))
 }
 
 fn parse_checked_attr(
@@ -510,5 +765,166 @@ mod tests {
         let message = error.to_string();
         assert!(message.contains("checked"));
         assert!(message.contains("v-model"));
+    }
+
+    #[test]
+    fn date_input_parses_static_value_and_bounds() {
+        let asset = parse_declarative_ui_asset(
+            r#"<template><input type="date" name="dob" value="2024-01-15" min="2024-01-01" max="2024-12-31" /></template>"#,
+        )
+        .expect("date input should parse");
+        let DeclarativeUiNode::DatePicker {
+            name,
+            value,
+            min,
+            max,
+            ..
+        } = asset.root
+        else {
+            panic!("expected date picker node");
+        };
+        assert_eq!(name, "dob");
+        assert_eq!(value, "2024-01-15");
+        assert_eq!(min.as_deref(), Some("2024-01-01"));
+        assert_eq!(max.as_deref(), Some("2024-12-31"));
+    }
+
+    #[test]
+    fn date_input_parses_value_binding_and_v_model() {
+        let asset = parse_declarative_ui_asset(
+            r#"<template><input type="date" :value="form.dob" v-model="draft.dob" /></template>"#,
+        )
+        .expect("date bindings should parse");
+        let DeclarativeUiNode::DatePicker {
+            value_binding,
+            model_binding,
+            value,
+            ..
+        } = asset.root
+        else {
+            panic!("expected date picker node");
+        };
+        assert_eq!(value_binding.as_deref(), Some("form.dob"));
+        assert_eq!(model_binding.as_deref(), Some("draft.dob"));
+        assert!(value.is_empty());
+    }
+
+    #[test]
+    fn time_input_parses_static_value_bounds_and_step() {
+        let asset = parse_declarative_ui_asset(
+            r#"<template><input type="time" name="alarm" value="09:30" min="08:00" max="10:00" step="60" /></template>"#,
+        )
+        .expect("time input should parse");
+        let DeclarativeUiNode::TimePicker {
+            name,
+            value,
+            min,
+            max,
+            step,
+            ..
+        } = asset.root
+        else {
+            panic!("expected time picker node");
+        };
+        assert_eq!(name, "alarm");
+        assert_eq!(value, "09:30");
+        assert_eq!(min.as_deref(), Some("08:00"));
+        assert_eq!(max.as_deref(), Some("10:00"));
+        assert_eq!(step, Some(60.0));
+    }
+
+    #[test]
+    fn datetime_local_is_rejected() {
+        let error = parse_declarative_ui_asset(
+            r#"<template><input type="datetime-local" name="meeting" /></template>"#,
+        )
+        .expect_err("datetime-local should be rejected in this phase");
+        let message = error.to_string();
+        assert!(message.contains("datetime-local"));
+        assert!(message.contains("date") && message.contains("time"));
+    }
+
+    #[test]
+    fn date_input_rejects_invalid_min() {
+        let error = parse_declarative_ui_asset(
+            r#"<template><input type="date" min="not-a-date" /></template>"#,
+        )
+        .expect_err("invalid date min should fail");
+        assert!(error.to_string().contains("min"));
+    }
+
+    #[test]
+    fn date_input_rejects_inverted_bounds() {
+        let error = parse_declarative_ui_asset(
+            r#"<template><input type="date" min="2024-12-31" max="2024-01-01" /></template>"#,
+        )
+        .expect_err("inverted date bounds should fail");
+        assert!(error.to_string().contains("max"));
+    }
+
+    #[test]
+    fn time_input_rejects_non_positive_step() {
+        let error = parse_declarative_ui_asset(
+            r#"<template><input type="time" step="0" /></template>"#,
+        )
+        .expect_err("zero step should fail");
+        assert!(error.to_string().contains("step"));
+    }
+
+    #[test]
+    fn picker_rejects_checked() {
+        let error = parse_declarative_ui_asset(
+            r#"<template><input type="date" checked /></template>"#,
+        )
+        .expect_err("checked on date should fail");
+        assert!(error.to_string().contains("checked"));
+
+        let error = parse_declarative_ui_asset(
+            r#"<template><input type="time" :checked="form.enabled" /></template>"#,
+        )
+        .expect_err("checked binding on time should fail");
+        assert!(error.to_string().contains("checked"));
+    }
+
+    #[test]
+    fn picker_rejects_mustache_value() {
+        let error = parse_declarative_ui_asset(
+            r#"<template><input type="date" value="{{ form.dob }}" /></template>"#,
+        )
+        .expect_err("mustache value should fail");
+        assert!(error.to_string().contains(":value"));
+    }
+
+    #[test]
+    fn picker_parses_static_and_expression_disabled() {
+        let asset = parse_declarative_ui_asset(
+            r#"<template><input type="date" name="dob" disabled /></template>"#,
+        )
+        .expect("static disabled should parse");
+        let DeclarativeUiNode::DatePicker {
+            disabled,
+            disabled_expr,
+            ..
+        } = asset.root
+        else {
+            panic!("expected date picker node");
+        };
+        assert!(disabled);
+        assert!(disabled_expr.is_none());
+
+        let asset = parse_declarative_ui_asset(
+            r#"<template><input type="time" name="alarm" :disabled="form.locked" /></template>"#,
+        )
+        .expect("disabled expression should parse");
+        let DeclarativeUiNode::TimePicker {
+            disabled,
+            disabled_expr,
+            ..
+        } = asset.root
+        else {
+            panic!("expected time picker node");
+        };
+        assert!(!disabled);
+        assert!(disabled_expr.is_some());
     }
 }

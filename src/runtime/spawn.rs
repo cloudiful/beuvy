@@ -1,10 +1,11 @@
 use super::bindings::{
-    apply_common_bindings_to_entity, conditional_chain_matches,
+    apply_common_bindings_to_entity, condition_expr_matches, conditional_chain_matches,
     resolve_declarative_button_event_bindings,
 };
 use super::context::DeclarativeUiBuildContext;
 use super::controls::{
-    build_declarative_button, build_declarative_input, build_declarative_select,
+    build_declarative_button, build_declarative_date_picker, build_declarative_input,
+    build_declarative_select, build_declarative_time_picker,
 };
 use super::state::{
     DeclarativeClassBindings, DeclarativeConditionalChainState, DeclarativeConditionalSubtree,
@@ -19,6 +20,7 @@ use super::text::{build_add_text, content_has_dynamic_bindings};
 use crate::ast::*;
 use crate::style::text_primary_color;
 use crate::value::UiValue;
+use beuvy_runtime::button::DisabledButton;
 use beuvy_runtime::{AddImage, AddLink};
 use bevy::ecs::relationship::RelatedSpawner;
 use bevy::prelude::*;
@@ -650,10 +652,90 @@ fn build_spawned_node(
             );
             insert_class_bindings(entity, class, class_bindings);
         }
+        DeclarativeUiNode::DatePicker {
+            show_expr,
+            disabled_expr,
+            disabled,
+            value_binding,
+            model_binding,
+            ref_binding,
+            event_bindings,
+            class,
+            class_bindings,
+            style_binding,
+            ..
+        } => {
+            entity.insert_component(build_declarative_date_picker(node, context));
+            entity.insert_component(DeclarativeExplicitDisabled(*disabled));
+            if picker_initial_disabled(*disabled, disabled_expr.as_ref(), context) {
+                entity.insert_component(DisabledButton);
+            }
+            apply_common_bindings_to_entity(
+                entity,
+                show_expr.as_ref(),
+                disabled_expr.as_ref(),
+                value_binding.as_deref(),
+                model_binding.as_deref(),
+                None,
+                ref_binding.as_ref(),
+                style_binding.as_ref(),
+                event_bindings,
+                context,
+            );
+            insert_class_bindings(entity, class, class_bindings);
+        }
+        DeclarativeUiNode::TimePicker {
+            show_expr,
+            disabled_expr,
+            disabled,
+            value_binding,
+            model_binding,
+            ref_binding,
+            event_bindings,
+            class,
+            class_bindings,
+            style_binding,
+            ..
+        } => {
+            entity.insert_component(build_declarative_time_picker(node, context));
+            entity.insert_component(DeclarativeExplicitDisabled(*disabled));
+            if picker_initial_disabled(*disabled, disabled_expr.as_ref(), context) {
+                entity.insert_component(DisabledButton);
+            }
+            apply_common_bindings_to_entity(
+                entity,
+                show_expr.as_ref(),
+                disabled_expr.as_ref(),
+                value_binding.as_deref(),
+                model_binding.as_deref(),
+                None,
+                ref_binding.as_ref(),
+                style_binding.as_ref(),
+                event_bindings,
+                context,
+            );
+            insert_class_bindings(entity, class, class_bindings);
+        }
         DeclarativeUiNode::Template { .. } => {
             panic!("template nodes are expanded by the parent declarative builder")
         }
     }
+}
+
+fn picker_initial_disabled(
+    disabled: bool,
+    disabled_expr: Option<&DeclarativeConditionExpr>,
+    context: &DeclarativeUiBuildContext,
+) -> bool {
+    // Bake the build-time disabled state onto the picker root (mirrors how
+    // `build_declarative_button` resolves `disabled` into `AddButton`): the
+    // picker trigger does not exist yet, so the runtime sync propagates this
+    // marker to the trigger afterwards and keeps both reconciled.
+    disabled
+        || disabled_expr
+            .as_ref()
+            .map(|expr| condition_expr_matches(expr, context))
+            .unwrap_or(false)
 }
 
 pub fn rematerialize_declarative_container_children_in_world(
@@ -864,7 +946,9 @@ fn node_matches_condition(node: &DeclarativeUiNode, context: &DeclarativeUiBuild
         | DeclarativeUiNode::Hr { conditional, .. }
         | DeclarativeUiNode::Button { conditional, .. }
         | DeclarativeUiNode::Input { conditional, .. }
-        | DeclarativeUiNode::Select { conditional, .. } => {
+        | DeclarativeUiNode::Select { conditional, .. }
+        | DeclarativeUiNode::DatePicker { conditional, .. }
+        | DeclarativeUiNode::TimePicker { conditional, .. } => {
             super::bindings::conditional_matches(conditional, context)
         }
         DeclarativeUiNode::Template { .. } => true,
@@ -884,7 +968,9 @@ fn child_matches_conditional_chain(
         | DeclarativeUiNode::Hr { conditional, .. }
         | DeclarativeUiNode::Button { conditional, .. }
         | DeclarativeUiNode::Input { conditional, .. }
-        | DeclarativeUiNode::Select { conditional, .. } => {
+        | DeclarativeUiNode::Select { conditional, .. }
+        | DeclarativeUiNode::DatePicker { conditional, .. }
+        | DeclarativeUiNode::TimePicker { conditional, .. } => {
             conditional_chain_matches(conditional, context, previous_branch_matched)
         }
         DeclarativeUiNode::Template { .. } => {
@@ -903,7 +989,9 @@ pub(crate) fn node_conditional(node: &DeclarativeUiNode) -> Option<&DeclarativeC
         | DeclarativeUiNode::Hr { conditional, .. }
         | DeclarativeUiNode::Button { conditional, .. }
         | DeclarativeUiNode::Input { conditional, .. }
-        | DeclarativeUiNode::Select { conditional, .. } => Some(conditional),
+        | DeclarativeUiNode::Select { conditional, .. }
+        | DeclarativeUiNode::DatePicker { conditional, .. }
+        | DeclarativeUiNode::TimePicker { conditional, .. } => Some(conditional),
         DeclarativeUiNode::Template { .. } => None,
     }
 }
@@ -2553,5 +2641,111 @@ mod tests {
             }
         }
         assert!(found_scroll, "spawn root should be scroll container");
+    }
+
+    #[test]
+    fn date_and_time_inputs_spawn_picker_builders_with_bindings() {
+        use crate::runtime::state::{
+            DeclarativeModelBinding, DeclarativeValueBinding,
+        };
+
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div>
+                <input type="date" name="dob" value="2024-01-15" />
+                <input type="time" name="alarm" v-model="form.alarm" />
+              </div>
+            </template>
+            "#,
+        )
+        .expect("pickers should parse");
+        let mut app = App::new();
+        let parent = app.world_mut().spawn_empty().id();
+
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(parent),
+            &asset,
+            DeclarativeUiBuildContext::default().with_root(UiValue::object([(
+                "form",
+                UiValue::object([("alarm", UiValue::from("09:30"))]),
+            )])),
+        );
+
+        let mut date_query = app
+            .world_mut()
+            .query::<(Entity, &beuvy_components::AddDatePicker)>();
+        let date_builders: Vec<(Entity, String, String)> = date_query
+            .iter(app.world())
+            .map(|(entity, builder)| (entity, builder.name.clone(), builder.value.clone()))
+            .collect();
+        assert_eq!(date_builders.len(), 1);
+        assert_eq!(date_builders[0].1, "dob");
+        assert_eq!(date_builders[0].2, "2024-01-15");
+
+        let mut time_query = app
+            .world_mut()
+            .query::<(Entity, &beuvy_components::AddTimePicker)>();
+        let time_builders: Vec<(Entity, String, String)> = time_query
+            .iter(app.world())
+            .map(|(entity, builder)| (entity, builder.name.clone(), builder.value.clone()))
+            .collect();
+        assert_eq!(time_builders.len(), 1);
+        assert_eq!(time_builders[0].1, "alarm");
+        assert_eq!(time_builders[0].2, "09:30");
+
+        // v-model entities carry both value and model bindings for dirty sync.
+        let time_entity = time_builders[0].0;
+        assert!(
+            app.world()
+                .get::<DeclarativeValueBinding>(time_entity)
+                .is_some_and(|binding| binding.0 == "form.alarm")
+        );
+        assert!(
+            app.world()
+                .get::<DeclarativeModelBinding>(time_entity)
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn disabled_picker_spawns_with_disabled_marker() {
+        let asset = parse_declarative_ui_asset(
+            r#"
+            <template>
+              <div>
+                <input type="date" name="dob" disabled />
+                <input type="time" name="alarm" />
+              </div>
+            </template>
+            "#,
+        )
+        .expect("pickers should parse");
+        let mut app = App::new();
+        let parent = app.world_mut().spawn_empty().id();
+
+        materialize_declarative_ui_shell_on_entity_in_world(
+            &mut app.world_mut().entity_mut(parent),
+            &asset,
+            DeclarativeUiBuildContext::default(),
+        );
+
+        let mut date_query = app
+            .world_mut()
+            .query::<(Entity, Has<DisabledButton>, &beuvy_components::AddDatePicker)>();
+        let date_markers: Vec<(String, bool)> = date_query
+            .iter(app.world())
+            .map(|(_, disabled, builder)| (builder.name.clone(), disabled))
+            .collect();
+        assert_eq!(date_markers, vec![("dob".to_string(), true)]);
+
+        let mut time_query = app
+            .world_mut()
+            .query::<(Entity, Has<DisabledButton>, &beuvy_components::AddTimePicker)>();
+        let time_markers: Vec<(String, bool)> = time_query
+            .iter(app.world())
+            .map(|(_, disabled, builder)| (builder.name.clone(), disabled))
+            .collect();
+        assert_eq!(time_markers, vec![("alarm".to_string(), false)]);
     }
 }

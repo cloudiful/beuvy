@@ -117,7 +117,9 @@ pub(super) fn node_conditional(node: &DeclarativeUiNode) -> Option<&DeclarativeC
         | DeclarativeUiNode::Hr { conditional, .. }
         | DeclarativeUiNode::Button { conditional, .. }
         | DeclarativeUiNode::Input { conditional, .. }
-        | DeclarativeUiNode::Select { conditional, .. } => Some(conditional),
+        | DeclarativeUiNode::Select { conditional, .. }
+        | DeclarativeUiNode::DatePicker { conditional, .. }
+        | DeclarativeUiNode::TimePicker { conditional, .. } => Some(conditional),
         DeclarativeUiNode::Template { .. } => None,
     }
 }

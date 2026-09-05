@@ -97,3 +97,10 @@ pub use runtime::{
 pub use style::{BeuvyStyleSource, replace_style_source};
 #[cfg(feature = "declarative")]
 pub use value::UiValue;
+#[cfg(feature = "declarative")]
+pub use beuvy_components::{
+    AddDatePicker, AddTimePicker, DatePicker, DatePickerValueChangedMessage, DateRange, DateValue,
+    PickerPlugin, TimePicker, TimePickerValueChangedMessage, TimeRange, TimeStep, TimeValue,
+};
+#[cfg(feature = "declarative")]
+pub use beuvy_components::{DatePickerPlugin, TimePickerPlugin};
