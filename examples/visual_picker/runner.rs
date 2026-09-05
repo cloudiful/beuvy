@@ -10,9 +10,11 @@ use crate::capture;
 use crate::driver;
 use crate::manifest;
 use crate::picker_records;
+use crate::scenarios;
 use beuvy_components::picker::{DatePickerDayButton, DatePickerGrid};
 use beuvy_components::{DatePicker, TimePicker};
 use beuvy_runtime::button::Button;
+use beuvy_runtime::button::DisabledButton;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
 use bevy::ui::UiScale;
@@ -182,6 +184,8 @@ pub(crate) fn on_visual_screenshot(
     roots: Query<(Entity, &ComputedNode, &UiGlobalTransform), (With<Node>, Without<ChildOf>)>,
     windows: Query<&Window, With<PrimaryWindow>>,
     ui_scale: Option<Res<UiScale>>,
+    disabled: Query<Has<DisabledButton>>,
+    scrolls: Query<&ScrollPosition>,
 ) {
     if frames.done {
         return;
@@ -226,6 +230,22 @@ pub(crate) fn on_visual_screenshot(
         &layouts,
         &roots,
     );
+    let state = scenario_snapshot(&date_pickers, &time_pickers, &disabled, &scrolls);
+    // Screenshot-only unit worlds carry no picker tree; native runs always
+    // do because the driver gates capture on readiness.
+    let has_tree = entities.iter().any(|e| e.found && (e.key == "date_root" || e.key == "time_root"));
+    let scenario_err = if !has_tree {
+        None
+    } else {
+        scenarios::verify_run(&config.scenario, &entities, &date_cells, viewport.0, viewport.1, viewport.2, viewport.3, &state).err()
+    };
+    let (status, reason) = if status == "fail" {
+        (status, reason)
+    } else if let Some(err) = scenario_err {
+        ("fail", format!("scenario check: {err}"))
+    } else {
+        (status, reason)
+    };
     let rich = manifest::RichManifest {
         scenario: config.scenario.clone(),
         viewport_logical: viewport.0,
@@ -271,10 +291,29 @@ pub fn file_name(path: &Path) -> String {
         .to_string()
 }
 
+fn scenario_snapshot(
+    date_pickers: &Query<(Entity, &DatePicker)>,
+    time_pickers: &Query<(Entity, &TimePicker)>,
+    disabled: &Query<Has<DisabledButton>>,
+    scrolls: &Query<&ScrollPosition>,
+) -> scenarios::ScenarioState {
+    let date = date_pickers.iter().find(|(_, p)| p.name == driver::DATE_PICKER_NAME).map(|(_, p)| p.clone());
+    let time = time_pickers.iter().find(|(_, p)| p.name == driver::TIME_PICKER_NAME).map(|(_, p)| p.clone());
+    let dis = date_pickers.iter().find(|(_, p)| p.name == driver::DISABLED_PICKER_NAME).map(|(_, p)| p.clone());
+    scenarios::ScenarioState {
+        date_open: date.as_ref().is_some_and(|p| p.open),
+        time_open: time.as_ref().is_some_and(|p| p.open),
+        disabled_open: dis.as_ref().is_some_and(|p| p.open),
+        disabled_trigger: dis.as_ref().is_some_and(|p| disabled.get(p.trigger).unwrap_or(false)),
+        date_changed: date.as_ref().is_some_and(|p| p.value.to_iso() != "2024-05-06"),
+        time_changed: time.as_ref().is_some_and(|p| p.value.to_iso() != "09:30"),
+        scrolled: scrolls.iter().any(|pos| pos.0.y.abs() > 0.5),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::render::view::screenshot::Screenshot;
 
     fn unique_dir(tag: &str) -> PathBuf {
         let id = std::process::id();

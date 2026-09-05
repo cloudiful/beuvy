@@ -6,9 +6,11 @@ mod support;
 
 mod capture;
 mod driver;
+mod geometry;
 mod manifest;
 mod picker_records;
 mod runner;
+mod scenarios;
 #[cfg(test)]
 mod runner_tests;
 

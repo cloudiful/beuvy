@@ -2,7 +2,7 @@
 
 use crate::{capture, driver, manifest, runner};
 use bevy::prelude::*;
-use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+use bevy::render::view::screenshot::ScreenshotCaptured;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -156,10 +156,13 @@ impl Cursor<'_> {
                 b'\\' => {
                     let esc = self.peek().ok_or("bad escape".to_string())?;
                     self.pos += 1;
+                    // Keep in lockstep with manifest::escape_json.
                     match esc {
-                        b'"' => out.push('"'),
+                        b'"' | b'/' => out.push(esc as char),
                         b'\\' => out.push('\\'),
-                        b'n' => out.push('\n'),
+                        b'n' | b'r' | b't' => out.push(match esc { b'n' => '\n', b'r' => '\r', _ => '\t' }),
+                        b'b' => out.push('\u{8}'),
+                        b'f' => out.push('\u{c}'),
                         _ => return Err("bad escape".to_string()),
                     }
                 }
@@ -305,7 +308,7 @@ fn observer_write_paths_cover_pass_and_fail() {
 fn manifest_shape_parses_with_escapes_and_top_level_cells() {
     let config = test_config("shape", "date-open", 2);
     let dir = config.artifact_dir.clone();
-    let tricky = "quote \" back\\slash\nnewline".to_string();
+    let tricky = "quote \" back\\slash\nnewline\rCR\tTAB\u{8}BS\u{c}FF".to_string();
     let rich = manifest::RichManifest {
         scenario: driver::Scenario::DateOpen.as_str().to_string(),
         viewport_logical: [1280, 860],
@@ -381,10 +384,7 @@ fn manifest_shape_parses_with_escapes_and_top_level_cells() {
         cells[0].get("name").and_then(|v| v.as_str()),
         Some("trip-date_day_0")
     );
-    assert_eq!(
-        root.get("message").and_then(|v| v.as_str()),
-        Some(tricky.as_str())
-    );
+    assert_eq!(root.get("message").and_then(|v| v.as_str()), Some(tricky.as_str()));
     for bad in [
         "{]",
         "{\"a\":1,}",
