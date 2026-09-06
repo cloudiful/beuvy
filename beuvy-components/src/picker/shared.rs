@@ -9,6 +9,7 @@ use beuvy_runtime::scroll_container_node;
 use beuvy_runtime::text::AddText;
 use beuvy_runtime::utility::{UtilityRect, UtilityStylePatch, UtilityVal};
 use bevy::prelude::*;
+use bevy::ui::BoxShadow;
 use core::ops::{Deref, DerefMut};
 
 use crate::{DateRange, DateValue, TimeRange, TimeValue};
@@ -162,11 +163,46 @@ pub fn picker_panel_background() -> BackgroundColor {
     )
 }
 
+/// Theme popup border shared by date and time popups.
+///
+/// Reads `panel.popup.border` so the light stylesheet stays the single source
+/// of truth; no dark color is hardcoded here. Always re-applied by
+/// [`picker_panel_node`] so `panel_class` layout patching cannot clear it.
+#[must_use]
+pub fn picker_panel_border() -> BorderColor {
+    BorderColor::all(
+        beuvy_runtime::runtime_style_sheet()
+            .config()
+            .panel
+            .popup
+            .border
+            .to_bevy(),
+    )
+}
+
+/// Theme panel radius shared by date and time popups.
+///
+/// Reuses the existing [`beuvy_runtime::style::panel_radius`] convention so the
+/// calendar/stepper matches other elevated surfaces.
+#[must_use]
+pub fn picker_panel_radius() -> BorderRadius {
+    beuvy_runtime::style::panel_radius()
+}
+
+/// Theme popup shadow shared by date and time popups.
+///
+/// Reuses the existing [`beuvy_runtime::style::prompt_shadow`] convention
+/// (`panel.popup` shadow) so elevation stays theme-driven.
+#[must_use]
+pub fn picker_panel_shadow() -> BoxShadow {
+    beuvy_runtime::style::prompt_shadow()
+}
+
 /// Shared picker panel bundle: hidden absolute scrollable [`Node`] plus opaque
-/// [`BackgroundColor`].
+/// theme surface ([`BackgroundColor`], [`BorderColor`], [`BoxShadow`]).
 ///
 /// Derefs to [`Node`] so existing width/gap/padding patching (`flex_direction`,
-/// `align_items`, …) keeps working; spawning the bundle inserts both
+/// `align_items`, …) keeps working; spawning the bundle inserts all surface
 /// components, so date and time popups stay opaque without touching their
 /// builders.
 #[derive(Bundle, Clone, Debug)]
@@ -175,6 +211,10 @@ pub struct PickerPanelBundle {
     pub node: Node,
     /// Opaque theme popup background; always re-applied last.
     pub background: BackgroundColor,
+    /// Theme popup border color; always re-applied last.
+    pub border_color: BorderColor,
+    /// Theme popup shadow; always re-applied last.
+    pub shadow: BoxShadow,
 }
 
 impl Deref for PickerPanelBundle {
@@ -191,22 +231,28 @@ impl DerefMut for PickerPanelBundle {
     }
 }
 
-/// Hidden absolute panel bundle with scroll + stable max height + opaque background.
+/// Hidden absolute panel bundle with scroll + stable max height + theme surface.
 ///
 /// `panel_class` uses the same public parse + safe subset as the root, then
 /// re-asserts popup invariants (`display: None`, absolute, vertical scroll,
-/// bounded `max_height`) so classes add observable width/gap/padding without
-/// breaking open/close or placement ownership. Background is always the opaque
-/// [`picker_panel_background`] so classes cannot make the panel transparent.
+/// bounded `max_height`, theme border width/radius) so classes add observable
+/// width/gap/padding without breaking open/close or placement ownership.
+/// Background/border/shadow are always the theme [`picker_panel_background`] /
+/// [`picker_panel_border`] / [`picker_panel_shadow`] so classes cannot make
+/// the panel transparent or clear its elevated surface.
 pub fn picker_panel_node(panel_class: Option<&str>, max_height: f32) -> PickerPanelBundle {
     let base = Node {
         display: Display::None,
         position_type: PositionType::Absolute,
         flex_direction: FlexDirection::Column,
         max_height: Val::Px(max_height),
+        border: beuvy_runtime::style::regular_border(),
+        border_radius: picker_panel_radius(),
         ..default()
     };
     let mut node = scroll_container_node(base);
+    node.border = beuvy_runtime::style::regular_border();
+    node.border_radius = picker_panel_radius();
     if let Some(patch) = parse_panel_patch(panel_class, "picker panel") {
         apply_layout_subset(&mut node, &patch);
     }
@@ -215,9 +261,13 @@ pub fn picker_panel_node(panel_class: Option<&str>, max_height: f32) -> PickerPa
     node.flex_direction = FlexDirection::Column;
     node.max_height = Val::Px(max_height);
     node.overflow = Overflow::scroll_y();
+    node.border = beuvy_runtime::style::regular_border();
+    node.border_radius = picker_panel_radius();
     PickerPanelBundle {
         node,
         background: picker_panel_background(),
+        border_color: picker_panel_border(),
+        shadow: picker_panel_shadow(),
     }
 }
 
@@ -303,6 +353,45 @@ mod tests {
             panel.background.0.to_srgba().alpha > 0.9,
             "picker panel must stay visibly opaque"
         );
+        assert_eq!(
+            panel.node.border,
+            beuvy_runtime::style::regular_border(),
+            "picker panel keeps the theme border width"
+        );
+        assert_eq!(
+            panel.node.border_radius,
+            picker_panel_radius(),
+            "picker panel keeps the theme panel radius"
+        );
+        assert_eq!(panel.border_color, picker_panel_border());
+        assert_eq!(panel.shadow, picker_panel_shadow());
+    }
+
+    #[test]
+    fn panel_background_is_exactly_opaque_white_in_default_light_theme() {
+        let background = picker_panel_background();
+        assert_eq!(
+            background.0,
+            Color::srgba_u8(255, 255, 255, 255),
+            "built-in light popup must be exactly opaque white"
+        );
+        assert_eq!(
+            background.0.to_srgba().alpha,
+            1.0,
+            "built-in light popup alpha must be 1.0"
+        );
+        let config_background = beuvy_runtime::runtime_style_sheet()
+            .config()
+            .panel
+            .popup
+            .background
+            .to_bevy();
+        assert_eq!(
+            config_background,
+            Color::srgba_u8(255, 255, 255, 255),
+            "light stylesheet must override popup background to opaque white"
+        );
+        assert_eq!(background.0, config_background);
     }
 
     #[test]
@@ -337,6 +426,23 @@ mod tests {
             "panel_class must not clear the opaque background"
         );
         assert_eq!(panel.background.0, picker_panel_background().0);
+        assert_eq!(
+            panel.background.0,
+            Color::srgba_u8(255, 255, 255, 255),
+            "panel_class must keep the exactly opaque white surface"
+        );
+        assert_eq!(panel.border_color, picker_panel_border());
+        assert_eq!(
+            panel.node.border,
+            beuvy_runtime::style::regular_border(),
+            "panel_class must keep the theme border width"
+        );
+        assert_eq!(
+            panel.node.border_radius,
+            picker_panel_radius(),
+            "panel_class must keep the theme panel radius"
+        );
+        assert_eq!(panel.shadow, picker_panel_shadow());
     }
 
     #[test]
@@ -354,5 +460,12 @@ mod tests {
             .expect("nested panel bundle keeps background");
         assert_ne!(background.0, Color::NONE);
         assert!(background.0.to_srgba().alpha > 0.9);
+        let border_color = world
+            .get::<BorderColor>(entity)
+            .expect("nested panel bundle keeps border color");
+        assert_eq!(*border_color, picker_panel_border());
+        world
+            .get::<BoxShadow>(entity)
+            .expect("nested panel bundle keeps shadow");
     }
 }
