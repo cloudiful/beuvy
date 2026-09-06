@@ -27,7 +27,8 @@ LOG="$BUNDLE_ROOT/launch.log"
 APP_ARGS=()
 
 usage() {
-    echo "usage: run_macos.sh [--log PATH] --args [--scenario NAME] [--artifact-dir target/visual-smoke/<name>] [--settle-frames N]"
+    echo "usage: run_macos.sh [--log PATH] [--scenario NAME] [--artifact-dir target/visual-smoke/<name>] [--settle-frames N]"
+    echo "       use --args before runner arguments when an explicit separator is preferred"
 }
 
 while [ $# -gt 0 ]; do
@@ -52,9 +53,9 @@ while [ $# -gt 0 ]; do
             exit 0
             ;;
         *)
-            echo "run_macos.sh: unknown argument: $1" >&2
-            usage >&2
-            exit 1
+            # Runner options are forwarded directly for the common invocation.
+            APP_ARGS+=("$1")
+            shift
             ;;
     esac
 done
