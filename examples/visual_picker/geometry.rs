@@ -74,14 +74,6 @@ pub fn require_bounds(entities: &[EntityRecord], keys: &[&str]) -> Result<(), St
     Ok(())
 }
 
-/// True when `inner` sits inside `outer` within tolerance.
-pub fn rect_inside(inner: &LogicalBounds, outer: &LogicalBounds) -> bool {
-    inner.x + CONTAIN_EPS >= outer.x
-        && inner.y + CONTAIN_EPS >= outer.y
-        && inner.x + inner.width <= outer.x + outer.width + CONTAIN_EPS
-        && inner.y + inner.height <= outer.y + outer.height + CONTAIN_EPS
-}
-
 /// True when bounds sit inside the logical viewport origin.
 pub fn inside_viewport(bounds: &LogicalBounds, viewport: [u32; 2]) -> bool {
     bounds.x + CONTAIN_EPS >= 0.0

@@ -12,7 +12,6 @@ use beuvy::{
     spawn_declarative_ui_tree_collect_slots,
 };
 use bevy::prelude::*;
-use bevy::window::WindowLevel;
 
 /// Fixed native viewport shared by the demo and visual runs.
 pub const VIEWPORT_WIDTH: u32 = 1280;
@@ -82,23 +81,14 @@ pub fn demo_window_plugin(title: &str) -> WindowPlugin {
 
 /// Creation-time window for the visual smoke runner.
 ///
-/// Requests a visible surface that prefers to stay out of the way
-/// (`focused: false` plus `AlwaysOnBottom`) so the native `Screenshot` API
-/// keeps rendering. This is only a hint, not a guarantee: on macOS a raw
-/// executable launch still activates, steals focus, and captures blank
-/// frames, which is why `main` refuses raw macOS launches. macOS runs must
-/// go through the bundled `LSUIElement` app (`run_macos.sh` + `open -g`);
-/// Windows honors the hint, while X11/Wayland/iOS/Android treat it as
-/// best-effort or ignore it. `visible` stays `true` on purpose:
-/// `visible: false` would hide the surface instead of just avoiding
-/// activation and risks blank screenshot output.
+/// A normal visible foreground window with the shared fixed viewport, so
+/// the native `Screenshot` API captures a real presented frame. The runner
+/// intentionally takes focus like any foreground app; no-focus behavior is
+/// not attempted.
 pub fn visual_window(title: &str) -> Window {
     Window {
         title: title.to_string(),
         resolution: (VIEWPORT_WIDTH, VIEWPORT_HEIGHT).into(),
-        focused: false,
-        window_level: WindowLevel::AlwaysOnBottom,
-        visible: true,
         ..default()
     }
 }
@@ -111,16 +101,12 @@ pub fn visual_window_plugin(title: &str) -> WindowPlugin {
     }
 }
 
-/// Bounded one-line report of what the visual window policy can promise.
+/// Bounded one-line report of the visual window policy.
 ///
-/// `focused: false` cannot unfocus after creation and is not a macOS
-/// guarantee: raw executable launches still activate, so macOS requires
-/// the bundled `LSUIElement` app via `run_macos.sh` + `open -g` (raw
-/// launches are refused). Supported on Windows; `WindowLevel` is
-/// unsupported on Wayland/iOS/Android/Web, where the hint is best-effort.
-/// Callers must not claim universal non-activation.
+/// The runner uses a normal visible foreground window with the shared
+/// viewport for `Screenshot` captures.
 pub fn describe_visual_window_policy() -> &'static str {
-    "visual window: creation-time focused=false + AlwaysOnBottom, visible=true for Screenshot; not a macOS guarantee (raw launches refused, macOS requires bundled LSUIElement via run_macos.sh + open -g); supported on Windows, best-effort on X11/Wayland (winit with_active/level unsupported there)"
+    "visual window: normal visible foreground window, same viewport as demo, for Screenshot captures"
 }
 
 /// Add the shared plugin stack in the required order.
@@ -132,11 +118,10 @@ pub fn add_demo_plugins<'a>(app: &'a mut App, title: &str) -> &'a mut App {
         .add_plugins(DeclarativeUiPlugin::default())
 }
 
-/// Add the shared plugin stack with the non-activating visual window.
+/// Add the shared plugin stack with the foreground visual window.
 ///
-/// Separate from [`add_demo_plugins`] so the ordinary demo keeps its
-/// default visible/focused behavior; the visual runner has no flag that
-/// could accidentally fall back to the normal window.
+/// Separate from [`add_demo_plugins`] so the visual runner keeps its own
+/// entry point; both use the same normal foreground window behavior.
 pub fn add_visual_plugins<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     app.insert_resource(DeclarativeUiRuntimeValues::default())
         .add_plugins(DefaultPlugins.set(visual_window_plugin(title)))
@@ -159,10 +144,10 @@ pub fn configure_demo_app<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     app
 }
 
-/// Configure an app like the demo but with the non-activating visual window.
+/// Configure an app like the demo but with the foreground visual window.
 ///
 /// Same viewport, plugin order, and systems as [`configure_demo_app`];
-/// only the primary-window creation policy differs.
+/// only the entry point differs.
 pub fn configure_visual_app<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     add_visual_plugins(app, title);
     add_demo_systems(app);

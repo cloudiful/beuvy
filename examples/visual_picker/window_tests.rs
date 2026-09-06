@@ -1,24 +1,24 @@
 //! Headless coverage for the visual-runner window policy.
 //!
-//! Pure construction checks: the visual runner requests a visible surface
-//! that prefers to stay out of the way (`focused: false`,
-//! `AlwaysOnBottom`, `visible: true`), the ordinary demo keeps its default
-//! focused behavior, the policy report discloses platform limits (no
-//! universal macOS guarantee; macOS needs the bundled `LSUIElement` app via
-//! `open -g` and refuses raw launches), and the bundled-launch detector
-//! used by that refusal is covered. No native window starts here.
+//! Pure construction checks: the visual runner uses a normal visible
+//! foreground window (same viewport as the demo) for the native
+//! `Screenshot` API, and the ordinary demo keeps its default focused
+//! behavior. No native window starts here.
 
 use crate::support;
 use bevy::window::WindowLevel;
 
 #[test]
-fn visual_window_requests_nonactivating_visible_surface() {
+fn visual_window_is_normal_foreground_surface() {
     let window = support::visual_window("beuvy visual smoke");
     assert_eq!(window.title, "beuvy visual smoke");
-    assert!(!window.focused, "visual runner must not request focus");
     assert!(
-        matches!(window.window_level, WindowLevel::AlwaysOnBottom),
-        "visual runner stays below the current desktop window"
+        window.focused,
+        "visual runner runs as a normal foreground window"
+    );
+    assert!(
+        matches!(window.window_level, WindowLevel::Normal),
+        "visual runner stays at the normal window level"
     );
     assert!(
         window.visible,
@@ -32,8 +32,8 @@ fn visual_window_requests_nonactivating_visible_surface() {
 fn visual_window_plugin_carries_policy() {
     let plugin = support::visual_window_plugin("beuvy visual smoke");
     let window = plugin.primary_window.expect("visual run needs a window");
-    assert!(!window.focused);
-    assert!(matches!(window.window_level, WindowLevel::AlwaysOnBottom));
+    assert!(window.focused);
+    assert!(matches!(window.window_level, WindowLevel::Normal));
     assert!(window.visible);
 }
 
@@ -47,46 +47,29 @@ fn demo_window_keeps_ordinary_focused_behavior() {
 }
 
 #[test]
-fn visual_policy_report_states_platform_limits() {
+fn visual_policy_report_describes_foreground() {
     let report = support::describe_visual_window_policy();
-    assert!(report.contains("focused=false"));
-    assert!(report.contains("AlwaysOnBottom"));
-    assert!(report.contains("visible=true"));
+    assert!(report.contains("foreground"));
+    assert!(report.contains("visible"));
     assert!(report.contains("Screenshot"));
     assert!(
-        report.contains("X11") && report.contains("Wayland"),
-        "must disclose where non-activation cannot be honored"
+        !report.contains("AlwaysOnBottom"),
+        "must not promise the removed bottom-level hint"
     );
     assert!(
-        report.contains("LSUIElement") && report.contains("open -g"),
-        "must document the bundled macOS launcher requirement"
+        !report.contains("LSUIElement"),
+        "must not require the removed macOS bundle launcher"
     );
     assert!(
-        report.contains("refused"),
-        "must disclose that raw macOS launches are refused"
+        !report.contains("open -g"),
+        "must not require the removed background launch"
     );
     assert!(
-        !report.contains("honored on macOS"),
-        "must not claim a universal macOS non-activation guarantee"
+        !report.contains("refused"),
+        "must not refuse direct foreground launches"
     );
-}
-
-#[test]
-fn bundled_launch_detector_accepts_only_app_bundle_paths() {
-    use std::path::Path;
-    assert!(crate::is_bundled_app_launch(Path::new(
-        "/repo/target/visual-smoke/_bundle/BeuvyVisualPicker.app/Contents/MacOS/visual_picker"
-    )));
-    for raw in [
-        "/repo/target/debug/examples/visual_picker",
-        "/repo/target/debug/deps/visual_picker-abc123",
-        "/repo/BeuvyVisualPicker.app/Contents/visual_picker",
-        "/repo/BeuvyVisualPicker.app/visual_picker",
-        "",
-    ] {
-        assert!(
-            !crate::is_bundled_app_launch(Path::new(raw)),
-            "raw path must not count as bundled: '{raw}'"
-        );
-    }
+    assert!(
+        !report.contains("focused=false"),
+        "must not claim a no-focus window"
+    );
 }

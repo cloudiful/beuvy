@@ -147,13 +147,11 @@ pub struct DatePickerWeekdayRow {
     /// Owning root.
     pub picker: Entity,
 }
-/// Weekday label marker; `weekday` is 0..7 Monday-first index.
+/// Weekday label marker (Monday-first order comes from row order plus [`WEEKDAY_LABELS`]).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct DatePickerWeekdayLabel {
     /// Owning root.
     pub picker: Entity,
-    /// Weekday index.
-    pub weekday: u8,
 }
 
 /// Maps a Monday-first cell index to a typed date, if inside the month.

@@ -168,14 +168,10 @@ pub fn add_date_picker(
                 let weekdays = root.world_scope(|world| {
                     WEEKDAY_LABELS
                         .iter()
-                        .enumerate()
-                        .map(|(index, label)| {
+                        .map(|label| {
                             world
                                 .spawn((
-                                    DatePickerWeekdayLabel {
-                                        picker,
-                                        weekday: index as u8,
-                                    },
+                                    DatePickerWeekdayLabel { picker },
                                     Pickable::IGNORE,
                                     Node {
                                         justify_content: JustifyContent::Center,
@@ -322,7 +318,6 @@ mod month_header_tests {
                 .get::<DatePickerWeekdayLabel>(*kid)
                 .expect("weekday label");
             assert_eq!(marker.picker, root);
-            assert_eq!(marker.weekday, index as u8);
             assert_eq!(
                 app.world().get::<AddText>(*kid).expect("label text").text,
                 WEEKDAY_LABELS[index]
