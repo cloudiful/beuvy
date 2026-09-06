@@ -8,6 +8,7 @@
 //! `button-root` palette when month navigation makes them visible again.
 
 use super::date_picker::{DatePicker, DatePickerDayButton, date_for_cell};
+use super::shared::sync_day_cell_node_layout;
 use beuvy_runtime::interaction_style::UiStateVisualStyles;
 use beuvy_runtime::style::{resolve_classes_with_fallback, root_visual_styles_from_patch};
 use beuvy_runtime::utility::{UtilityVal, UtilityVisualStylePatch};
@@ -68,6 +69,7 @@ pub fn sync_empty_day_cell_styles(
     pickers: Query<(Entity, &DatePicker)>,
     days: Query<(Entity, &DatePickerDayButton)>,
     styles: Query<&UiStateVisualStyles>,
+    mut day_nodes: Query<&mut Node>,
 ) {
     for (root, picker) in &pickers {
         for (entity, marker) in &days {
@@ -78,6 +80,9 @@ pub fn sync_empty_day_cell_styles(
             let Ok(mut ec) = commands.get_entity(entity) else {
                 continue;
             };
+            if let Ok(mut node) = day_nodes.get_mut(entity) {
+                sync_day_cell_node_layout(&mut node, empty);
+            }
             if empty {
                 let already_transparent = styles.get(entity).is_ok_and(|current| {
                     current.base.background_color.as_deref() == Some(EMPTY_CELL_TRANSPARENT)

@@ -4,7 +4,7 @@ use super::date_picker::{
     DatePicker, DatePickerDayButton, DatePickerMonthLabel, DatePickerNavButton, DatePickerPanel,
     DatePickerTrigger, DatePickerValueChangedMessage, date_for_cell,
 };
-use super::shared::{month_title, set_panel_open, write_button_label};
+use super::shared::{month_title, set_panel_open, sync_day_cell_node_layout, write_button_label};
 use super::time_picker::TimePicker;
 use beuvy_runtime::button::{
     ActiveButton, ButtonClickMessage, ButtonLabel, DisabledButton, sync_button_active_state,
@@ -272,6 +272,9 @@ pub fn sync_date_picker_state(
                     ),
                 };
             write_button_label(&labels, &mut adds, &mut texts, entity, &label);
+            if let Ok(mut day_node) = nodes.get_mut(entity) {
+                sync_day_cell_node_layout(&mut day_node, empty);
+            }
             if empty {
                 // Out-of-month slot: keep the 42-cell grid position but render
                 // nothing and accept no interaction. Transparent styles ensure

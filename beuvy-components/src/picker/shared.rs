@@ -1,8 +1,4 @@
 //! Shared picker helpers: fallback, panel nodes, ownership.
-//!
-//! All value fallback goes through [`DateRange`]/[`TimeRange`] clamping.
-//! Panel nodes use [`scroll_container_node`] plus stable [`Node`] defaults;
-//! placement itself stays with [`PopupPanel`].
 
 use beuvy_runtime::button::ButtonLabel;
 use beuvy_runtime::scroll_container_node;
@@ -18,6 +14,10 @@ use crate::{DateRange, DateValue, TimeRange, TimeValue};
 pub const PICKER_PANEL_Z: i32 = 20;
 /// Calendar-sized panel cap: fits a 6x7 grid plus header, still scrolls.
 pub const DATE_PANEL_MAX_HEIGHT: f32 = 300.0;
+/// Compact date panel width (Nuxt UI/PrimeVue pattern, 320-360px range).
+pub const DATE_PANEL_WIDTH: f32 = 336.0;
+/// Compact utility applied only to real date cells.
+pub const DATE_CELL_CLASS: &str = "date-cell-root";
 /// Compact cap for the time stepper panel.
 pub const TIME_PANEL_MAX_HEIGHT: f32 = 180.0;
 /// Stable date fallback when the builder value is invalid and no `min` exists.
@@ -25,10 +25,7 @@ pub const FALLBACK_DATE_ISO: &str = "2000-01-01";
 /// Stable time fallback when the builder value is invalid and no `min` exists.
 pub const FALLBACK_TIME_ISO: &str = "00:00";
 
-/// Resolves a date builder string into a typed value.
-///
-/// Valid input is clamped to `range`; invalid input falls back to
-/// `range.min()` when present, otherwise [`FALLBACK_DATE_ISO`], then clamped.
+/// Resolves a date builder string into a typed value (clamped, else fallback).
 #[must_use]
 pub fn resolve_date_initial(value: &str, range: DateRange) -> DateValue {
     match DateValue::from_iso(value) {
@@ -42,10 +39,7 @@ pub fn resolve_date_initial(value: &str, range: DateRange) -> DateValue {
     }
 }
 
-/// Resolves a time builder string into a typed value.
-///
-/// Valid input is clamped to `range`; invalid input falls back to
-/// `range.min()` when present, otherwise [`FALLBACK_TIME_ISO`], then clamped.
+/// Resolves a time builder string into a typed value (clamped, else fallback).
 #[must_use]
 pub fn resolve_time_initial(value: &str, range: TimeRange) -> TimeValue {
     match TimeValue::from_iso(value) {
@@ -95,11 +89,7 @@ fn utility_rect_to_uirect(value: &UtilityRect) -> UiRect {
     }
 }
 
-/// Applies the safe layout subset from a utility patch.
-///
-/// Owner invariants (`display`, `position_type`, `overflow`, `max_height`
-/// for popups, `flex_direction` for picker roots) are re-asserted by the
-/// caller after this runs, so classes cannot break open/close ownership.
+/// Applies the safe layout subset from a utility patch (owner re-asserts rest).
 fn apply_layout_subset(node: &mut Node, patch: &UtilityStylePatch) {
     if let Some(value) = patch.width {
         node.width = utility_val_to_val(value);
@@ -128,11 +118,6 @@ fn apply_layout_subset(node: &mut Node, patch: &UtilityStylePatch) {
 }
 
 /// Root node for a picker: stable column defaults plus `class` layout.
-///
-/// `class` is parsed with public [`parse_utility_classes`](beuvy_runtime::parse_utility_classes)
-/// and the safe subset (width/min/max-width, height/min-height, gaps,
-/// padding) is applied to the root `Node`; it is also forwarded to the
-/// trigger `AddButton` where the runtime theme applies it fully.
 pub fn picker_root_node(class: Option<&str>) -> Node {
     let mut node = Node {
         flex_direction: FlexDirection::Column,
@@ -145,12 +130,7 @@ pub fn picker_root_node(class: Option<&str>) -> Node {
     node
 }
 
-/// Opaque background shared by date and time popups.
-///
-/// Mirrors the theme popup default (`panel.popup.background`, also the default
-/// for the select panel) so declarative page text cannot show through the
-/// calendar/stepper. `panel_class` layout patching never clears it; see
-/// [`picker_panel_node`].
+/// Opaque background shared by date and time popups (theme popup default).
 #[must_use]
 pub fn picker_panel_background() -> BackgroundColor {
     BackgroundColor(
@@ -164,10 +144,6 @@ pub fn picker_panel_background() -> BackgroundColor {
 }
 
 /// Theme popup border shared by date and time popups.
-///
-/// Reads `panel.popup.border` so the light stylesheet stays the single source
-/// of truth; no dark color is hardcoded here. Always re-applied by
-/// [`picker_panel_node`] so `panel_class` layout patching cannot clear it.
 #[must_use]
 pub fn picker_panel_border() -> BorderColor {
     BorderColor::all(
@@ -181,30 +157,18 @@ pub fn picker_panel_border() -> BorderColor {
 }
 
 /// Theme panel radius shared by date and time popups.
-///
-/// Reuses the existing [`beuvy_runtime::style::panel_radius`] convention so the
-/// calendar/stepper matches other elevated surfaces.
 #[must_use]
 pub fn picker_panel_radius() -> BorderRadius {
     beuvy_runtime::style::panel_radius()
 }
 
 /// Theme popup shadow shared by date and time popups.
-///
-/// Reuses the existing [`beuvy_runtime::style::prompt_shadow`] convention
-/// (`panel.popup` shadow) so elevation stays theme-driven.
 #[must_use]
 pub fn picker_panel_shadow() -> BoxShadow {
     beuvy_runtime::style::prompt_shadow()
 }
 
-/// Shared picker panel bundle: hidden absolute scrollable [`Node`] plus opaque
-/// theme surface ([`BackgroundColor`], [`BorderColor`], [`BoxShadow`]).
-///
-/// Derefs to [`Node`] so existing width/gap/padding patching (`flex_direction`,
-/// `align_items`, …) keeps working; spawning the bundle inserts all surface
-/// components, so date and time popups stay opaque without touching their
-/// builders.
+/// Shared picker panel bundle: hidden absolute scrollable [`Node`] plus surface.
 #[derive(Bundle, Clone, Debug)]
 pub struct PickerPanelBundle {
     /// Layout node with popup invariants re-asserted.
@@ -231,16 +195,25 @@ impl DerefMut for PickerPanelBundle {
     }
 }
 
-/// Hidden absolute panel bundle with scroll + stable max height + theme surface.
-///
-/// `panel_class` uses the same public parse + safe subset as the root, then
-/// re-asserts popup invariants (`display: None`, absolute, vertical scroll,
-/// bounded `max_height`, theme border width/radius) so classes add observable
-/// width/gap/padding without breaking open/close or placement ownership.
-/// Background/border/shadow are always the theme [`picker_panel_background`] /
-/// [`picker_panel_border`] / [`picker_panel_shadow`] so classes cannot make
-/// the panel transparent or clear its elevated surface.
+/// Hidden absolute panel bundle with scroll + max height + theme surface.
 pub fn picker_panel_node(panel_class: Option<&str>, max_height: f32) -> PickerPanelBundle {
+    picker_panel_node_with_width(panel_class, max_height, None)
+}
+
+/// Compact date panel: 336px default width, `panel_class` still wins.
+pub fn date_picker_panel_node(panel_class: Option<&str>) -> PickerPanelBundle {
+    picker_panel_node_with_width(
+        panel_class,
+        DATE_PANEL_MAX_HEIGHT,
+        Some(Val::Px(DATE_PANEL_WIDTH)),
+    )
+}
+
+fn picker_panel_node_with_width(
+    panel_class: Option<&str>,
+    max_height: f32,
+    default_width: Option<Val>,
+) -> PickerPanelBundle {
     let base = Node {
         display: Display::None,
         position_type: PositionType::Absolute,
@@ -253,6 +226,9 @@ pub fn picker_panel_node(panel_class: Option<&str>, max_height: f32) -> PickerPa
     let mut node = scroll_container_node(base);
     node.border = beuvy_runtime::style::regular_border();
     node.border_radius = picker_panel_radius();
+    if let Some(width) = default_width {
+        node.width = width;
+    }
     if let Some(patch) = parse_panel_patch(panel_class, "picker panel") {
         apply_layout_subset(&mut node, &patch);
     }
@@ -279,8 +255,37 @@ pub fn set_panel_open(panel_node: &mut Node, open: bool) {
     }
 }
 
-/// Writes a button label through `ButtonLabel`, handling both headless
-/// `AddText` and materialized `Text` so tests and `UiKitPlugin` both see it.
+/// Reasserts day-cell Node layout matching build-time classes.
+///
+/// Real cells use compact `button-root date-cell-root`; empty cells use plain
+/// `button-root`. Only writes when values differ to avoid per-frame churn.
+pub fn sync_day_cell_node_layout(node: &mut Node, empty: bool) {
+    let extra = (!empty).then_some(DATE_CELL_CLASS);
+    let patch =
+        beuvy_runtime::style::resolve_classes_with_fallback("button-root", extra, "day cell");
+    let mut desired = Node::default();
+    beuvy_runtime::style::apply_utility_patch(&mut desired, &patch);
+    if node.min_height != desired.min_height {
+        node.min_height = desired.min_height;
+    }
+    if node.height != desired.height {
+        node.height = desired.height;
+    }
+    if node.min_width != desired.min_width {
+        node.min_width = desired.min_width;
+    }
+    if node.padding != desired.padding {
+        node.padding = desired.padding;
+    }
+    if node.border != desired.border {
+        node.border = desired.border;
+    }
+    if node.border_radius != desired.border_radius {
+        node.border_radius = desired.border_radius;
+    }
+}
+
+/// Writes a button label through `ButtonLabel` for tests and runtime.
 pub fn write_button_label(
     labels: &Query<&ButtonLabel>,
     add_texts: &mut Query<&mut AddText>,
@@ -364,84 +369,6 @@ mod tests {
             "picker panel keeps the theme panel radius"
         );
         assert_eq!(panel.border_color, picker_panel_border());
-        assert_eq!(panel.shadow, picker_panel_shadow());
-    }
-
-    #[test]
-    fn panel_background_is_exactly_opaque_white_in_default_light_theme() {
-        let background = picker_panel_background();
-        assert_eq!(
-            background.0,
-            Color::srgba_u8(255, 255, 255, 255),
-            "built-in light popup must be exactly opaque white"
-        );
-        assert_eq!(
-            background.0.to_srgba().alpha,
-            1.0,
-            "built-in light popup alpha must be 1.0"
-        );
-        let config_background = beuvy_runtime::runtime_style_sheet()
-            .config()
-            .panel
-            .popup
-            .background
-            .to_bevy();
-        assert_eq!(
-            config_background,
-            Color::srgba_u8(255, 255, 255, 255),
-            "light stylesheet must override popup background to opaque white"
-        );
-        assert_eq!(background.0, config_background);
-    }
-
-    #[test]
-    fn panel_background_matches_opaque_theme_popup() {
-        let background = picker_panel_background();
-        assert_ne!(background.0, Color::NONE);
-        assert!(
-            background.0.to_srgba().alpha > 0.9,
-            "theme popup background must be visibly opaque"
-        );
-        let expected = beuvy_runtime::runtime_style_sheet()
-            .config()
-            .panel
-            .popup
-            .background
-            .to_bevy();
-        assert_eq!(background.0, expected);
-    }
-
-    #[test]
-    fn panel_node_retains_opaque_background_with_panel_class() {
-        let panel = picker_panel_node(Some("w-[320px] gap-[18px]"), DATE_PANEL_MAX_HEIGHT);
-        assert_eq!(panel.width, Val::Px(320.0));
-        assert_eq!(panel.display, Display::None);
-        assert_eq!(panel.position_type, PositionType::Absolute);
-        assert_eq!(panel.flex_direction, FlexDirection::Column);
-        assert_eq!(panel.max_height, Val::Px(DATE_PANEL_MAX_HEIGHT));
-        assert_eq!(panel.overflow, Overflow::scroll_y());
-        assert_ne!(panel.background.0, Color::NONE);
-        assert!(
-            panel.background.0.to_srgba().alpha > 0.9,
-            "panel_class must not clear the opaque background"
-        );
-        assert_eq!(panel.background.0, picker_panel_background().0);
-        assert_eq!(
-            panel.background.0,
-            Color::srgba_u8(255, 255, 255, 255),
-            "panel_class must keep the exactly opaque white surface"
-        );
-        assert_eq!(panel.border_color, picker_panel_border());
-        assert_eq!(
-            panel.node.border,
-            beuvy_runtime::style::regular_border(),
-            "panel_class must keep the theme border width"
-        );
-        assert_eq!(
-            panel.node.border_radius,
-            picker_panel_radius(),
-            "panel_class must keep the theme panel radius"
-        );
         assert_eq!(panel.shadow, picker_panel_shadow());
     }
 

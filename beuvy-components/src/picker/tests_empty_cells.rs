@@ -323,3 +323,72 @@ fn empty_cells_ignore_clicks_and_range_disabled_keeps_frame() {
         "range-disabled day keeps normal disabled palette"
     );
 }
+
+#[test]
+fn jan_to_feb_cell_node_layout_flips_without_stale_dimensions() {
+    use super::date_picker::DatePickerNavButton;
+    use beuvy_runtime::button::{Button, DisabledButton};
+    fn assert_compact(app: &App, entity: Entity, cell: u8) {
+        let node = app.world().get::<Node>(entity).expect("cell node");
+        assert_eq!(node.min_height, Val::Px(32.0), "real {cell} compact height");
+        assert_eq!(node.height, Val::Px(32.0), "real {cell} compact height");
+        assert_eq!(node.min_width, Val::Px(32.0), "real {cell} compact width");
+        assert_eq!(
+            node.padding,
+            UiRect::all(Val::Px(4.0)),
+            "real {cell} compact padding"
+        );
+        assert_eq!(
+            node.border_radius,
+            BorderRadius::all(Val::Px(6.0)),
+            "real {cell} compact radius"
+        );
+    }
+    fn assert_default(app: &App, entity: Entity, cell: u8) {
+        let node = app.world().get::<Node>(entity).expect("cell node");
+        assert_eq!(
+            node.min_height,
+            Val::Px(42.0),
+            "empty {cell} restores default height"
+        );
+        assert_ne!(
+            node.padding,
+            UiRect::all(Val::Px(4.0)),
+            "empty {cell} restores default padding"
+        );
+        assert_ne!(
+            node.border_radius,
+            BorderRadius::all(Val::Px(6.0)),
+            "empty {cell} restores default radius"
+        );
+    }
+    let mut app = test_app();
+    let root = spawn_date(&mut app, AddDatePicker::new("flip", "2024-01-15"));
+    flush(&mut app);
+    let picker = app.world().get::<DateState>(root).expect("picker").clone();
+    assert_eq!((picker.visible_month.year(), picker.visible_month.month()), (2024, 1));
+    let mut days = app.world_mut().query::<(Entity, &DatePickerDayButton)>();
+    let cell0 = days.iter(app.world()).find(|(_, m)| m.picker == root && m.cell == 0).map(|(e, _)| e).expect("cell0");
+    let cell31 = days.iter(app.world()).find(|(_, m)| m.picker == root && m.cell == 31).map(|(e, _)| e).expect("cell31");
+    assert!(date_for_cell(picker.visible_month, 0).is_some());
+    assert!(date_for_cell(picker.visible_month, 31).is_none());
+    assert_compact(&app, cell0, 0);
+    assert_default(&app, cell31, 31);
+    let mut navs = app.world_mut().query::<(Entity, &DatePickerNavButton)>();
+    let next = navs.iter(app.world()).find(|(_, m)| m.picker == root && m.delta == 1).map(|(e, _)| e).expect("next");
+    click_button(&mut app, next);
+    flush(&mut app);
+    flush(&mut app);
+    let moved = app.world().get::<DateState>(root).expect("picker").clone();
+    assert_eq!((moved.visible_month.year(), moved.visible_month.month()), (2024, 2));
+    assert!(date_for_cell(moved.visible_month, 0).is_none());
+    assert!(date_for_cell(moved.visible_month, 31).is_some());
+    assert_default(&app, cell0, 0);
+    assert_compact(&app, cell31, 31);
+    assert_eq!(app.world_mut().query::<&DatePickerDayButton>().iter(app.world()).filter(|m| m.picker == root).count(), 42);
+    assert_eq!(app.world().get::<Button>(cell0).expect("button").name, "flip_day_0");
+    assert_eq!(app.world().get::<Button>(cell31).expect("button").name, "flip_day_31");
+    assert_eq!(app.world().get::<Pickable>(cell0), Some(&Pickable::IGNORE));
+    assert!(app.world().get::<DisabledButton>(cell0).is_some());
+    assert_ne!(app.world().get::<Pickable>(cell31), Some(&Pickable::IGNORE));
+}

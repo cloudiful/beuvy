@@ -309,3 +309,62 @@ fn open_close_ownership_escape_and_scroll_preserved() {
         Some(picker.trigger)
     );
 }
+
+#[test]
+fn date_cells_use_compact_root_and_none_stays_transparent() {
+    use super::date_picker::date_for_cell;
+    use super::shared::DATE_CELL_CLASS;
+    use beuvy_runtime::button::{Button, DisabledButton};
+    let patch = beuvy_runtime::parse_utility_classes("button-root date-cell-root")
+        .expect("date-cell-root resolves");
+    assert_eq!(
+        patch.min_height,
+        Some(beuvy_runtime::utility::UtilityVal::Px(32.0))
+    );
+    assert_eq!(
+        patch.height,
+        Some(beuvy_runtime::utility::UtilityVal::Px(32.0))
+    );
+    assert_eq!(
+        patch.border_radius,
+        Some(beuvy_runtime::utility::UtilityVal::Px(6.0))
+    );
+    let mut app = test_app();
+    let root = spawn_date(&mut app, AddDatePicker::new("compact", "2024-01-15"));
+    flush(&mut app);
+    let picker = app.world().get::<DatePicker>(root).expect("picker").clone();
+    let mut days = app.world_mut().query::<(Entity, &DatePickerDayButton)>();
+    let real = days
+        .iter(app.world())
+        .find(|(_, m)| m.picker == root && date_for_cell(picker.visible_month, m.cell).is_some())
+        .map(|(e, _)| e)
+        .expect("real");
+    let node = app.world().get::<Node>(real).expect("cell node");
+    assert_eq!(node.min_height, Val::Px(32.0));
+    assert!((node.height == Val::Px(32.0)) || (node.min_height == Val::Px(32.0)));
+    assert_eq!(
+        app.world().get::<Button>(real).expect("button").name,
+        format!(
+            "compact_day_{}",
+            app.world()
+                .get::<DatePickerDayButton>(real)
+                .expect("marker")
+                .cell
+        )
+    );
+    let empty = days
+        .iter(app.world())
+        .find(|(_, m)| m.picker == root && date_for_cell(picker.visible_month, m.cell).is_none())
+        .map(|(e, _)| e)
+        .expect("empty");
+    assert!(app.world().get::<DisabledButton>(empty).is_some());
+    assert_eq!(
+        app.world().get::<bevy::picking::Pickable>(empty),
+        Some(&bevy::picking::Pickable::IGNORE)
+    );
+    assert_eq!(
+        app.world().get::<BackgroundColor>(empty).expect("bg").0,
+        Color::NONE
+    );
+    assert_eq!(DATE_CELL_CLASS, "date-cell-root");
+}

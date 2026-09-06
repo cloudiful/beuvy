@@ -227,3 +227,158 @@ fn panel_class_applies_observable_layout_without_breaking_invariants() {
         Val::Px(320.0)
     );
 }
+
+#[test]
+fn panel_background_is_exactly_opaque_white_in_default_light_theme() {
+    use super::shared::picker_panel_background;
+    let background = picker_panel_background();
+    assert_eq!(background.0, Color::srgba_u8(255, 255, 255, 255));
+    assert_eq!(background.0.to_srgba().alpha, 1.0);
+    let config_background = beuvy_runtime::runtime_style_sheet()
+        .config()
+        .panel
+        .popup
+        .background
+        .to_bevy();
+    assert_eq!(config_background, Color::srgba_u8(255, 255, 255, 255));
+    assert_eq!(background.0, config_background);
+}
+
+#[test]
+fn panel_background_matches_opaque_theme_popup() {
+    use super::shared::picker_panel_background;
+    let background = picker_panel_background();
+    assert_ne!(background.0, Color::NONE);
+    assert!(background.0.to_srgba().alpha > 0.9);
+    let expected = beuvy_runtime::runtime_style_sheet()
+        .config()
+        .panel
+        .popup
+        .background
+        .to_bevy();
+    assert_eq!(background.0, expected);
+}
+
+#[test]
+fn panel_node_retains_opaque_background_with_panel_class() {
+    use super::shared::{
+        DATE_PANEL_MAX_HEIGHT, picker_panel_background, picker_panel_border, picker_panel_node,
+        picker_panel_radius, picker_panel_shadow,
+    };
+    let panel = picker_panel_node(Some("w-[320px] gap-[18px]"), DATE_PANEL_MAX_HEIGHT);
+    assert_eq!(panel.width, Val::Px(320.0));
+    assert_eq!(panel.display, Display::None);
+    assert_eq!(panel.position_type, PositionType::Absolute);
+    assert_eq!(panel.max_height, Val::Px(DATE_PANEL_MAX_HEIGHT));
+    assert_eq!(panel.overflow, Overflow::scroll_y());
+    assert!(panel.background.0.to_srgba().alpha > 0.9);
+    assert_eq!(panel.background.0, picker_panel_background().0);
+    assert_eq!(panel.background.0, Color::srgba_u8(255, 255, 255, 255));
+    assert_eq!(panel.border_color, picker_panel_border());
+    assert_eq!(panel.node.border, beuvy_runtime::style::regular_border());
+    assert_eq!(panel.node.border_radius, picker_panel_radius());
+    assert_eq!(panel.shadow, picker_panel_shadow());
+}
+
+#[test]
+fn date_panel_defaults_to_compact_width_without_anchor_match() {
+    use super::shared::{DATE_PANEL_MAX_HEIGHT, DATE_PANEL_WIDTH, date_picker_panel_node};
+    use beuvy_runtime::popup::{PopupPanel, sync_popup_panel_placement};
+    let panel = date_picker_panel_node(None);
+    assert_eq!(panel.width, Val::Px(DATE_PANEL_WIDTH));
+    assert!((DATE_PANEL_WIDTH >= 320.0) && (DATE_PANEL_WIDTH <= 360.0));
+    assert_eq!(panel.max_height, Val::Px(DATE_PANEL_MAX_HEIGHT));
+    assert_eq!(panel.display, Display::None);
+    let mut app = test_app();
+    let root = spawn_date(&mut app, AddDatePicker::new("compact", "2024-01-15"));
+    let picker = app.world().get::<DateState>(root).expect("picker").clone();
+    let node = app.world().get::<Node>(picker.panel).expect("panel");
+    assert_eq!(node.width, Val::Px(DATE_PANEL_WIDTH));
+    let popup = app.world().get::<PopupPanel>(picker.panel).expect("popup");
+    assert!(!popup.match_anchor_width());
+    // Wide 666px anchor must not force min-width when opt-out is set.
+    let mut wide = App::new();
+    wide.add_systems(Update, sync_popup_panel_placement);
+    let anchor = wide
+        .world_mut()
+        .spawn((
+            ComputedNode {
+                size: Vec2::new(666.0, 32.0),
+                inverse_scale_factor: 1.0,
+                ..default()
+            },
+            UiGlobalTransform::default(),
+        ))
+        .id();
+    let compact_panel = wide
+        .world_mut()
+        .spawn((
+            PopupPanel::new(anchor).with_match_anchor_width(false),
+            Node {
+                display: Display::Flex,
+                ..default()
+            },
+            ComputedNode {
+                size: Vec2::new(336.0, 200.0),
+                inverse_scale_factor: 1.0,
+                ..default()
+            },
+        ))
+        .id();
+    wide.update();
+    assert_eq!(wide.world().get::<Node>(compact_panel).expect("node").min_width, Val::Auto);
+}
+
+#[test]
+fn date_panel_class_width_overrides_compact_default() {
+    use super::shared::{DATE_PANEL_WIDTH, date_picker_panel_node};
+    assert_eq!(date_picker_panel_node(Some("w-[400px]")).width, Val::Px(400.0));
+    let mut app = test_app();
+    let root = spawn_date(&mut app, AddDatePicker::new("wide", "2024-01-15").with_panel_class("w-[400px]"));
+    let picker = app.world().get::<DateState>(root).expect("picker").clone();
+    assert_eq!(app.world().get::<Node>(picker.panel).expect("panel").width, Val::Px(400.0));
+    let plain = spawn_date(&mut app, AddDatePicker::new("plain", "2024-01-15"));
+    let plain_panel = app.world().get::<DateState>(plain).expect("picker").panel;
+    assert_eq!(app.world().get::<Node>(plain_panel).expect("panel").width, Val::Px(DATE_PANEL_WIDTH));
+}
+
+#[test]
+fn select_and_time_panels_keep_anchor_width_match() {
+    use beuvy_runtime::popup::{PopupPanel, sync_popup_panel_placement};
+    assert!(PopupPanel::new(Entity::PLACEHOLDER).match_anchor_width());
+    let mut app = test_app();
+    let time_root = app.world_mut().spawn(AddTimePicker::new("t", "09:00")).id();
+    flush(&mut app);
+    let time_picker = app.world().get::<TimeState>(time_root).expect("picker").clone();
+    assert!(app.world().get::<PopupPanel>(time_picker.panel).expect("popup").match_anchor_width());
+    let mut wide = App::new();
+    wide.add_systems(Update, sync_popup_panel_placement);
+    let anchor = wide
+        .world_mut()
+        .spawn((
+            ComputedNode {
+                size: Vec2::new(666.0, 32.0),
+                inverse_scale_factor: 1.0,
+                ..default()
+            },
+            UiGlobalTransform::default(),
+        ))
+        .id();
+    let panel = wide
+        .world_mut()
+        .spawn((
+            PopupPanel::new(anchor),
+            Node {
+                display: Display::Flex,
+                ..default()
+            },
+            ComputedNode {
+                size: Vec2::new(160.0, 120.0),
+                inverse_scale_factor: 1.0,
+                ..default()
+            },
+        ))
+        .id();
+    wide.update();
+    assert_eq!(wide.world().get::<Node>(panel).expect("node").min_width, Val::Px(666.0));
+}

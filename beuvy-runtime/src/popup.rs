@@ -1,10 +1,8 @@
 //! Low-level popup placement contract.
 //!
 //! [`PopupPanel`] binds a panel to an anchor; [`sync_popup_panel_placement`]
-//! only positions visible [`Node`]s inside the nearest clipping ancestor or
-//! window (flip, clamp, anchor width, max height, vertical scroll). Open
-//! state, `Node.display`, outside-click, focus, and keyboard stay with the
-//! owner; `ScrollPosition` is never reset.
+//! positions visible [`Node`]s (flip, clamp, anchor width, max height,
+//! scroll). Open state, display, focus, and keyboard stay with the owner.
 
 use bevy::prelude::*;
 use bevy::ui::Val::{Auto, Px};
@@ -19,14 +17,14 @@ pub const DEFAULT_POPUP_MAX_HEIGHT: f32 = 360.0;
 
 /// Floating panel bound to an anchor entity.
 ///
-/// Fields stay private so negative/reversed/non-finite bounds are sanitized
-/// instead of panicking. Use builders/accessors for future components.
+/// Fields stay private so invalid bounds are sanitized. Use builders/accessors.
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct PopupPanel {
     anchor: Entity,
     gap: f32,
     min_height: f32,
     max_height: f32,
+    match_anchor_width: bool,
 }
 
 fn sanitize_gap(value: f32) -> f32 {
@@ -67,6 +65,7 @@ impl PopupPanel {
             gap: DEFAULT_POPUP_GAP,
             min_height: DEFAULT_POPUP_MIN_HEIGHT,
             max_height: DEFAULT_POPUP_MAX_HEIGHT,
+            match_anchor_width: true,
         }
     }
 
@@ -137,6 +136,17 @@ impl PopupPanel {
     /// Builder variant of [`PopupPanel::set_max_height`].
     pub fn with_max_height(mut self, max_height: f32) -> Self {
         self.set_max_height(max_height);
+        self
+    }
+
+    /// Whether placement forces `min-width` to the anchor width.
+    pub fn match_anchor_width(&self) -> bool {
+        self.match_anchor_width
+    }
+
+    /// Builder to opt out of anchor-width matching (date picker compact).
+    pub fn with_match_anchor_width(mut self, value: bool) -> Self {
+        self.match_anchor_width = value;
         self
     }
 }
@@ -215,7 +225,9 @@ pub fn sync_popup_panel_placement(
         set_if_diff(&mut panel_node.right, Auto);
         set_if_diff(&mut panel_node.top, Px(top_parent));
         set_if_diff(&mut panel_node.bottom, Auto);
-        set_if_diff(&mut panel_node.min_width, Px(trigger_width));
+        if popup.match_anchor_width {
+            set_if_diff(&mut panel_node.min_width, Px(trigger_width));
+        }
         set_if_diff(&mut panel_node.margin.top, Px(0.0));
         set_if_diff(&mut panel_node.margin.bottom, Px(0.0));
         set_if_diff(&mut panel_node.max_height, Px(max_height));

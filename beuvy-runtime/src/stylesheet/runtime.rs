@@ -15,6 +15,8 @@ const DEFAULT_UI_STYLESHEET: &str = concat!(
     "\n",
     include_str!("../styles/form_item.css"),
     "\n",
+    include_str!("../styles/picker.css"),
+    "\n",
 );
 static RUNTIME_STYLE_SOURCE: OnceLock<RwLock<Arc<RuntimeStyleSource>>> = OnceLock::new();
 static RUNTIME_STYLE_SNAPSHOT: OnceLock<RwLock<Option<RuntimeStyleSheetSnapshot>>> =

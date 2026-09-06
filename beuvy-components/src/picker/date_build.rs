@@ -4,7 +4,8 @@ use super::date_picker::{
     DatePickerNavButton, DatePickerPanel, DatePickerTrigger,
 };
 use super::shared::{
-    DATE_PANEL_MAX_HEIGHT, PICKER_PANEL_Z, month_title, picker_panel_node, picker_root_node,
+    DATE_CELL_CLASS, DATE_PANEL_MAX_HEIGHT, PICKER_PANEL_Z, date_picker_panel_node, month_title,
+    picker_root_node,
 };
 use crate::{CalendarMonth, DateValue};
 use beuvy_runtime::AddText;
@@ -26,7 +27,7 @@ pub fn add_date_picker(
         let value = builder.resolved_value();
         let visible = CalendarMonth::new(value.year(), value.month()).expect("valid month");
         let root_node = picker_root_node(builder.class.as_deref());
-        let panel_node = picker_panel_node(builder.panel_class.as_deref(), DATE_PANEL_MAX_HEIGHT);
+        let panel_node = date_picker_panel_node(builder.panel_class.as_deref());
         commands
             .entity(entity)
             .queue_silenced(move |mut root: EntityWorldMut| {
@@ -48,7 +49,9 @@ pub fn add_date_picker(
                     world
                         .spawn((
                             DatePickerPanel { picker },
-                            PopupPanel::new(trigger).with_max_height(DATE_PANEL_MAX_HEIGHT),
+                            PopupPanel::new(trigger)
+                                .with_max_height(DATE_PANEL_MAX_HEIGHT)
+                                .with_match_anchor_width(false),
                             panel_node.clone(),
                             ScrollPosition::default(),
                             beuvy_runtime::MouseWheelScroll,
@@ -165,6 +168,7 @@ pub fn add_date_picker(
                                         name: format!("{}_day_{cell}", builder.name),
                                         text,
                                         disabled,
+                                        class: Some(DATE_CELL_CLASS.to_string()),
                                         ..default()
                                     },
                                 ))
