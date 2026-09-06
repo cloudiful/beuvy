@@ -14,6 +14,8 @@ mod scenarios;
 #[cfg(test)]
 mod runner_tests;
 #[cfg(test)]
+mod runner_tick_tests;
+#[cfg(test)]
 mod window_tests;
 
 use bevy::prelude::*;

@@ -3,8 +3,8 @@
 //! Owns [`VisualConfig`]/[`VisualFrames`], the bounded capture tick, and the
 //! native screenshot observer. Manifest bounds come from
 //! [`crate::picker_records`]; artifacts use [`crate::capture`]; driving uses
-//! [`crate::driver`]. Native windowing stays in `main`; headless tests here
-//! exercise the real driver/message path without claiming native execution.
+//! [`crate::driver`]. Native windowing stays in `main`; headless tick tests
+//! live in [`crate::runner_tick_tests`] without claiming native execution.
 
 use crate::capture;
 use crate::driver;
@@ -16,7 +16,7 @@ use beuvy_components::{DatePicker, TimePicker};
 use beuvy_runtime::button::Button;
 use beuvy_runtime::button::DisabledButton;
 use bevy::prelude::*;
-use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
+use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy::ui::UiScale;
 use bevy::window::PrimaryWindow;
 use std::path::{Path, PathBuf};
@@ -150,9 +150,12 @@ pub fn tick_visual_capture(
             frames.count,
             config.screenshot_path.display()
         );
+        // Single synchronous writer: `on_visual_screenshot` persists the
+        // image inline before the success cleanup removes the directory.
+        // Do not re-add `save_to_disk` here; its second write races the
+        // cleanup and fails with `No such file or directory` after PASS.
         commands
             .spawn(Screenshot::primary_window())
-            .observe(save_to_disk(config.screenshot_path.clone()))
             .observe(on_visual_screenshot);
         return;
     }
@@ -308,92 +311,5 @@ fn scenario_snapshot(
         date_changed: date.as_ref().is_some_and(|p| p.value.to_iso() != "2024-05-06"),
         time_changed: time.as_ref().is_some_and(|p| p.value.to_iso() != "09:30"),
         scrolled: scrolls.iter().any(|pos| pos.0.y.abs() > 0.5),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn unique_dir(tag: &str) -> PathBuf {
-        let id = std::process::id();
-        PathBuf::from(capture::ARTIFACT_ROOT).join(format!("test-{tag}-{id}"))
-    }
-
-    fn test_config(tag: &str, settle: u64) -> VisualConfig {
-        let dir = unique_dir(tag);
-        capture::prepare_current_dir(&dir).expect("prepare");
-        VisualConfig {
-            screenshot_path: capture::screenshot_path(&dir, "initial"),
-            manifest_path: capture::manifest_path(&dir),
-            scenario: "initial".to_string(),
-            artifact_dir: dir,
-            settle_frames: settle,
-        }
-    }
-
-    #[test]
-    fn tick_driver_error_fails_fast_with_exit() {
-        let config = test_config("tick-error", 2);
-        let dir = config.artifact_dir.clone();
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins);
-        app.insert_resource(config.clone());
-        app.insert_resource(VisualFrames::default());
-        app.insert_resource({
-            let mut driver = driver::SemanticDriver::new(driver::Scenario::Initial);
-            driver.error = Some("boom missing".to_string());
-            driver
-        });
-        app.add_systems(Update, tick_visual_capture);
-        app.update();
-        assert!(app.world().resource::<VisualFrames>().done);
-        let text = std::fs::read_to_string(&config.manifest_path).expect("manifest");
-        assert!(text.contains("boom missing"));
-        let exits = app.world().resource::<Messages<AppExit>>();
-        assert!(exits.iter_current_update_messages().any(|e| e.is_error()));
-        assert!(dir.exists(), "fail preserves");
-        capture::cleanup_on_success(&dir).expect("cleanup");
-    }
-
-    #[test]
-    fn tick_requests_screenshot_then_times_out_bounded() {
-        let config = test_config("tick-timeout", 2);
-        let dir = config.artifact_dir.clone();
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins);
-        app.insert_resource(config.clone());
-        app.insert_resource(VisualFrames::default());
-        app.insert_resource({
-            let mut driver = driver::SemanticDriver::new(driver::Scenario::Initial);
-            driver.ready = true;
-            driver.driven = true;
-            driver
-        });
-        app.add_systems(Update, tick_visual_capture);
-        for _ in 0..80 {
-            app.update();
-            if app.world().resource::<VisualFrames>().requested {
-                break;
-            }
-        }
-        assert!(app.world().resource::<VisualFrames>().requested);
-        let count = app
-            .world_mut()
-            .query::<&Screenshot>()
-            .iter(app.world())
-            .count();
-        assert_eq!(count, 1);
-        let grace = CAPTURE_GRACE_FRAMES as usize + 5;
-        for _ in 0..grace {
-            app.update();
-        }
-        assert!(app.world().resource::<VisualFrames>().done);
-        let text = std::fs::read_to_string(&config.manifest_path).expect("manifest");
-        assert!(text.contains("timed out waiting for screenshot"));
-        let exits = app.world().resource::<Messages<AppExit>>();
-        assert!(exits.iter_current_update_messages().any(|e| e.is_error()));
-        assert!(dir.exists());
-        capture::cleanup_on_success(&dir).expect("cleanup");
     }
 }
