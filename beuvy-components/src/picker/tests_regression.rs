@@ -1,5 +1,7 @@
 //! Regression tests for review #2923: layout, labels, bounds, exclusivity.
-use super::date_picker::{DatePickerGrid, DatePickerHeader, DatePickerMonthLabel, date_for_cell};
+use super::date_picker::{
+    DatePickerGrid, DatePickerHeader, DatePickerMonthLabel, DatePickerWeekdayRow, date_for_cell,
+};
 use super::tests::{click_button, flush, spawn_date, test_app};
 use super::time_picker::TimePickerValueLabel;
 use super::{AddDatePicker, AddTimePicker, DatePickerPlugin, PickerPlugin, TimePickerPlugin};
@@ -24,13 +26,26 @@ fn date_popup_has_header_row_and_seven_column_grid() {
     assert!(app.world().get::<DatePickerHeader>(header).is_some());
     assert!(app.world().get::<DatePickerGrid>(grid).is_some());
     let header_node = app.world().get::<Node>(header).expect("header node");
-    assert_eq!(header_node.flex_direction, FlexDirection::Row);
+    assert_eq!(header_node.flex_direction, FlexDirection::Column);
     let header_children = app
         .world()
         .get::<Children>(header)
         .expect("header kids")
         .to_vec();
-    assert_eq!(header_children.len(), 3, "prev/title/next in header row");
+    assert_eq!(header_children.len(), 2, "nav row + weekday row in header");
+    let nav_row = header_children[0];
+    let weekday_row = header_children[1];
+    assert!(
+        app.world()
+            .get::<DatePickerWeekdayRow>(weekday_row)
+            .is_some()
+    );
+    let nav_children = app
+        .world()
+        .get::<Children>(nav_row)
+        .expect("nav kids")
+        .to_vec();
+    assert_eq!(nav_children.len(), 3, "prev/title/next in nav row");
     let grid_node = app.world().get::<Node>(grid).expect("grid node");
     assert_eq!(grid_node.display, Display::Grid);
     assert_eq!(grid_node.grid_template_columns.len(), 1);
@@ -58,7 +73,7 @@ fn panel_labels_use_add_text_and_ignore_picking() {
         .find(|(_, marker)| marker.picker == date_root)
         .expect("month title");
     let title_add = app.world().get::<AddText>(title_entity).expect("AddText");
-    assert_eq!(title_add.text, "2024-01");
+    assert_eq!(title_add.text, "January 2024");
     assert!(app.world().get::<Pickable>(title_entity).is_some());
     assert_eq!(
         app.world().get::<Pickable>(title_entity),

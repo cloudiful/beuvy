@@ -127,6 +127,8 @@ pub struct DatePickerMonthLabel {
     /// Owning root.
     pub picker: Entity,
 }
+/// Monday-first weekday header labels (`Mon`..`Sun`).
+pub const WEEKDAY_LABELS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 /// Header row marker (prev/title/next container).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct DatePickerHeader {
@@ -138,6 +140,20 @@ pub struct DatePickerHeader {
 pub struct DatePickerGrid {
     /// Owning root.
     pub picker: Entity,
+}
+/// Weekday header row marker (Monday-first `Mon`..`Sun`, non-pickable).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct DatePickerWeekdayRow {
+    /// Owning root.
+    pub picker: Entity,
+}
+/// Weekday label marker; `weekday` is 0..7 Monday-first index.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct DatePickerWeekdayLabel {
+    /// Owning root.
+    pub picker: Entity,
+    /// Weekday index.
+    pub weekday: u8,
 }
 
 /// Maps a Monday-first cell index to a typed date, if inside the month.

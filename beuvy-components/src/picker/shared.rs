@@ -304,10 +304,12 @@ pub fn write_button_label(
     }
 }
 
-/// Formats a month title as `YYYY-MM`.
+/// Formats a month title as `May 2024`.
 #[must_use]
 pub fn month_title(year: u16, month: u8) -> String {
-    format!("{year:04}-{month:02}")
+    #[rustfmt::skip]
+    const NAMES: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    format!("{} {year}", NAMES[(month.clamp(1, 12) - 1) as usize])
 }
 
 #[cfg(test)]
