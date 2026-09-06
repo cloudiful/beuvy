@@ -12,6 +12,7 @@ use beuvy::{
     spawn_declarative_ui_tree_collect_slots,
 };
 use bevy::prelude::*;
+use bevy::window::WindowLevel;
 
 /// Fixed native viewport shared by the demo and visual runs.
 pub const VIEWPORT_WIDTH: u32 = 1280;
@@ -79,10 +80,59 @@ pub fn demo_window_plugin(title: &str) -> WindowPlugin {
     }
 }
 
+/// Creation-time window for the visual smoke runner.
+///
+/// Requests a visible but non-activating surface so the native
+/// `Screenshot` API keeps rendering while the runner avoids stealing the
+/// current desktop focus on platforms that honor the hint (notably macOS
+/// via winit `with_active(false)` plus `AlwaysOnBottom`). `visible` stays
+/// `true` on purpose: `visible: false` would hide the surface instead of
+/// just avoiding activation and risks blank screenshot output.
+pub fn visual_window(title: &str) -> Window {
+    Window {
+        title: title.to_string(),
+        resolution: (VIEWPORT_WIDTH, VIEWPORT_HEIGHT).into(),
+        focused: false,
+        window_level: WindowLevel::AlwaysOnBottom,
+        visible: true,
+        ..default()
+    }
+}
+
+/// Window plugin for the visual smoke runner (safe by default).
+pub fn visual_window_plugin(title: &str) -> WindowPlugin {
+    WindowPlugin {
+        primary_window: Some(visual_window(title)),
+        ..default()
+    }
+}
+
+/// Bounded one-line report of what the visual window policy can promise.
+///
+/// `focused: false` cannot unfocus after creation and is not honored on
+/// X11/Wayland/iOS/Android; `WindowLevel` is unsupported on
+/// Wayland/iOS/Android/Web. Callers must not claim universal non-activation.
+pub fn describe_visual_window_policy() -> &'static str {
+    "visual window: creation-time focused=false + AlwaysOnBottom, visible=true for Screenshot; honored on macOS/Windows, best-effort on X11/Wayland (winit with_active/level unsupported there)"
+}
+
 /// Add the shared plugin stack in the required order.
 pub fn add_demo_plugins<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     app.insert_resource(DeclarativeUiRuntimeValues::default())
         .add_plugins(DefaultPlugins.set(demo_window_plugin(title)))
+        .add_plugins(UiKitPlugin)
+        .add_plugins(PickerPlugin)
+        .add_plugins(DeclarativeUiPlugin::default())
+}
+
+/// Add the shared plugin stack with the non-activating visual window.
+///
+/// Separate from [`add_demo_plugins`] so the ordinary demo keeps its
+/// default visible/focused behavior; the visual runner has no flag that
+/// could accidentally fall back to the normal window.
+pub fn add_visual_plugins<'a>(app: &'a mut App, title: &str) -> &'a mut App {
+    app.insert_resource(DeclarativeUiRuntimeValues::default())
+        .add_plugins(DefaultPlugins.set(visual_window_plugin(title)))
         .add_plugins(UiKitPlugin)
         .add_plugins(PickerPlugin)
         .add_plugins(DeclarativeUiPlugin::default())
@@ -98,6 +148,16 @@ pub fn add_demo_systems(app: &mut App) -> &mut App {
 /// Configure an app exactly like the interactive demo.
 pub fn configure_demo_app<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     add_demo_plugins(app, title);
+    add_demo_systems(app);
+    app
+}
+
+/// Configure an app like the demo but with the non-activating visual window.
+///
+/// Same viewport, plugin order, and systems as [`configure_demo_app`];
+/// only the primary-window creation policy differs.
+pub fn configure_visual_app<'a>(app: &'a mut App, title: &str) -> &'a mut App {
+    add_visual_plugins(app, title);
     add_demo_systems(app);
     app
 }

@@ -13,6 +13,8 @@ mod runner;
 mod scenarios;
 #[cfg(test)]
 mod runner_tests;
+#[cfg(test)]
+mod window_tests;
 
 use bevy::prelude::*;
 
@@ -47,9 +49,13 @@ fn run() -> Result<(), String> {
         support::VIEWPORT_HEIGHT,
         driver::scenario_help()
     );
+    eprintln!(
+        "visual-smoke window policy: {}",
+        support::describe_visual_window_policy()
+    );
     support::install_demo_action_resolver();
     let mut app = App::new();
-    support::configure_demo_app(&mut app, VISUAL_WINDOW_TITLE);
+    support::configure_visual_app(&mut app, VISUAL_WINDOW_TITLE);
     app.insert_resource(config.clone())
         .insert_resource(runner::VisualFrames::default())
         .insert_resource(driver::SemanticDriver::new(scenario))
