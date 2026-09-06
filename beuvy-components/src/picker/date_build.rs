@@ -136,25 +136,40 @@ pub fn add_date_picker(
                     world.entity_mut(header).add_children(&[prev, title, next]);
                     world.entity_mut(panel).add_children(&[header, grid]);
                     for cell in 0..42u8 {
-                        let (text, disabled) = match visible.cells()[usize::from(cell)] {
-                            None => (String::new(), true),
+                        let (text, disabled, is_empty) = match visible.cells()[usize::from(cell)] {
+                            None => (String::new(), true, true),
                             Some(day) => match DateValue::new(visible.year(), visible.month(), day)
                             {
-                                Ok(date) => (day.to_string(), !builder.range.contains(date)),
-                                Err(_) => (String::new(), true),
+                                Ok(date) => (day.to_string(), !builder.range.contains(date), false),
+                                Err(_) => (String::new(), true, true),
                             },
                         };
-                        let day = world
-                            .spawn((
-                                DatePickerDayButton { picker, cell },
-                                AddButton {
-                                    name: format!("{}_day_{cell}", builder.name),
-                                    text,
-                                    disabled,
-                                    ..default()
-                                },
-                            ))
-                            .id();
+                        let day = if is_empty {
+                            world
+                                .spawn((
+                                    DatePickerDayButton { picker, cell },
+                                    Pickable::IGNORE,
+                                    AddButton {
+                                        name: format!("{}_day_{cell}", builder.name),
+                                        text,
+                                        disabled,
+                                        ..default()
+                                    },
+                                ))
+                                .id()
+                        } else {
+                            world
+                                .spawn((
+                                    DatePickerDayButton { picker, cell },
+                                    AddButton {
+                                        name: format!("{}_day_{cell}", builder.name),
+                                        text,
+                                        disabled,
+                                        ..default()
+                                    },
+                                ))
+                                .id()
+                        };
                         world.entity_mut(grid).add_child(day);
                     }
                 });

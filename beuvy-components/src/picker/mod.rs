@@ -8,6 +8,7 @@
 //! or theme tokens owned by `beuvy-runtime`.
 
 mod date_build;
+mod date_empty_cells;
 mod date_picker;
 mod date_systems;
 mod shared;
@@ -19,6 +20,8 @@ mod time_systems;
 mod tests;
 #[cfg(test)]
 mod tests_date;
+#[cfg(test)]
+mod tests_empty_cells;
 #[cfg(test)]
 mod tests_regression;
 #[cfg(test)]
@@ -76,7 +79,8 @@ impl Plugin for DatePickerPlugin {
                     date_systems::close_date_pickers_on_escape,
                     date_systems::sync_date_picker_state.after(ButtonSet::Build),
                 ),
-            );
+            )
+            .add_systems(PostUpdate, date_empty_cells::sync_empty_day_cell_styles);
     }
 }
 
@@ -130,7 +134,8 @@ impl Plugin for PickerPlugin {
                         date_systems::close_date_pickers_on_escape,
                         date_systems::sync_date_picker_state.after(ButtonSet::Build),
                     ),
-                );
+                )
+                .add_systems(PostUpdate, date_empty_cells::sync_empty_day_cell_styles);
         }
         if !app.is_plugin_added::<TimePickerPlugin>() {
             app.register_required_components::<AddTimePicker, UiBuildPending>()
