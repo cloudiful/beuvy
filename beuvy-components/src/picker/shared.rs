@@ -9,6 +9,7 @@ use beuvy_runtime::scroll_container_node;
 use beuvy_runtime::text::AddText;
 use beuvy_runtime::utility::{UtilityRect, UtilityStylePatch, UtilityVal};
 use bevy::prelude::*;
+use core::ops::{Deref, DerefMut};
 
 use crate::{DateRange, DateValue, TimeRange, TimeValue};
 
@@ -143,13 +144,61 @@ pub fn picker_root_node(class: Option<&str>) -> Node {
     node
 }
 
-/// Hidden absolute panel node with scroll + stable max height.
+/// Opaque background shared by date and time popups.
+///
+/// Mirrors the theme popup default (`panel.popup.background`, also the default
+/// for the select panel) so declarative page text cannot show through the
+/// calendar/stepper. `panel_class` layout patching never clears it; see
+/// [`picker_panel_node`].
+#[must_use]
+pub fn picker_panel_background() -> BackgroundColor {
+    BackgroundColor(
+        beuvy_runtime::runtime_style_sheet()
+            .config()
+            .panel
+            .popup
+            .background
+            .to_bevy(),
+    )
+}
+
+/// Shared picker panel bundle: hidden absolute scrollable [`Node`] plus opaque
+/// [`BackgroundColor`].
+///
+/// Derefs to [`Node`] so existing width/gap/padding patching (`flex_direction`,
+/// `align_items`, …) keeps working; spawning the bundle inserts both
+/// components, so date and time popups stay opaque without touching their
+/// builders.
+#[derive(Bundle, Clone, Debug)]
+pub struct PickerPanelBundle {
+    /// Layout node with popup invariants re-asserted.
+    pub node: Node,
+    /// Opaque theme popup background; always re-applied last.
+    pub background: BackgroundColor,
+}
+
+impl Deref for PickerPanelBundle {
+    type Target = Node;
+
+    fn deref(&self) -> &Self::Target {
+        &self.node
+    }
+}
+
+impl DerefMut for PickerPanelBundle {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.node
+    }
+}
+
+/// Hidden absolute panel bundle with scroll + stable max height + opaque background.
 ///
 /// `panel_class` uses the same public parse + safe subset as the root, then
 /// re-asserts popup invariants (`display: None`, absolute, vertical scroll,
 /// bounded `max_height`) so classes add observable width/gap/padding without
-/// breaking open/close or placement ownership.
-pub fn picker_panel_node(panel_class: Option<&str>, max_height: f32) -> Node {
+/// breaking open/close or placement ownership. Background is always the opaque
+/// [`picker_panel_background`] so classes cannot make the panel transparent.
+pub fn picker_panel_node(panel_class: Option<&str>, max_height: f32) -> PickerPanelBundle {
     let base = Node {
         display: Display::None,
         position_type: PositionType::Absolute,
@@ -166,7 +215,10 @@ pub fn picker_panel_node(panel_class: Option<&str>, max_height: f32) -> Node {
     node.flex_direction = FlexDirection::Column;
     node.max_height = Val::Px(max_height);
     node.overflow = Overflow::scroll_y();
-    node
+    PickerPanelBundle {
+        node,
+        background: picker_panel_background(),
+    }
 }
 
 /// Sets panel display; the only writer for picker open state.
@@ -240,10 +292,67 @@ mod tests {
 
     #[test]
     fn panel_node_stays_hidden_absolute_scrollable() {
-        let node = picker_panel_node(None, DATE_PANEL_MAX_HEIGHT);
-        assert_eq!(node.display, Display::None);
-        assert_eq!(node.position_type, PositionType::Absolute);
-        assert_eq!(node.max_height, Val::Px(DATE_PANEL_MAX_HEIGHT));
-        assert_eq!(node.overflow, Overflow::scroll_y());
+        let panel = picker_panel_node(None, DATE_PANEL_MAX_HEIGHT);
+        assert_eq!(panel.display, Display::None);
+        assert_eq!(panel.position_type, PositionType::Absolute);
+        assert_eq!(panel.flex_direction, FlexDirection::Column);
+        assert_eq!(panel.max_height, Val::Px(DATE_PANEL_MAX_HEIGHT));
+        assert_eq!(panel.overflow, Overflow::scroll_y());
+        assert_ne!(panel.background.0, Color::NONE);
+        assert!(
+            panel.background.0.to_srgba().alpha > 0.9,
+            "picker panel must stay visibly opaque"
+        );
+    }
+
+    #[test]
+    fn panel_background_matches_opaque_theme_popup() {
+        let background = picker_panel_background();
+        assert_ne!(background.0, Color::NONE);
+        assert!(
+            background.0.to_srgba().alpha > 0.9,
+            "theme popup background must be visibly opaque"
+        );
+        let expected = beuvy_runtime::runtime_style_sheet()
+            .config()
+            .panel
+            .popup
+            .background
+            .to_bevy();
+        assert_eq!(background.0, expected);
+    }
+
+    #[test]
+    fn panel_node_retains_opaque_background_with_panel_class() {
+        let panel = picker_panel_node(Some("w-[320px] gap-[18px]"), DATE_PANEL_MAX_HEIGHT);
+        assert_eq!(panel.width, Val::Px(320.0));
+        assert_eq!(panel.display, Display::None);
+        assert_eq!(panel.position_type, PositionType::Absolute);
+        assert_eq!(panel.flex_direction, FlexDirection::Column);
+        assert_eq!(panel.max_height, Val::Px(DATE_PANEL_MAX_HEIGHT));
+        assert_eq!(panel.overflow, Overflow::scroll_y());
+        assert_ne!(panel.background.0, Color::NONE);
+        assert!(
+            panel.background.0.to_srgba().alpha > 0.9,
+            "panel_class must not clear the opaque background"
+        );
+        assert_eq!(panel.background.0, picker_panel_background().0);
+    }
+
+    #[test]
+    fn panel_bundle_supports_time_mutation_and_nested_spawn() {
+        let mut panel = picker_panel_node(None, TIME_PANEL_MAX_HEIGHT);
+        panel.flex_direction = FlexDirection::Row;
+        panel.align_items = AlignItems::Center;
+        assert_eq!(panel.flex_direction, FlexDirection::Row);
+        assert_ne!(panel.background.0, Color::NONE);
+        let mut world = World::new();
+        let entity = world.spawn((panel.clone(), Visibility::Visible)).id();
+        assert!(world.get::<Node>(entity).is_some());
+        let background = world
+            .get::<BackgroundColor>(entity)
+            .expect("nested panel bundle keeps background");
+        assert_ne!(background.0, Color::NONE);
+        assert!(background.0.to_srgba().alpha > 0.9);
     }
 }
