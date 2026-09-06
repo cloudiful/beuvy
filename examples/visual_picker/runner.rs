@@ -16,6 +16,7 @@ use beuvy_components::{DatePicker, TimePicker};
 use beuvy_runtime::button::Button;
 use beuvy_runtime::button::DisabledButton;
 use bevy::prelude::*;
+use bevy::render::render_resource::TextureFormat;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy::ui::UiScale;
 use bevy::window::PrimaryWindow;
@@ -215,6 +216,11 @@ pub(crate) fn on_visual_screenshot(
         )
     } else if file_bytes == 0 {
         ("fail", "screenshot file is missing or empty".to_string())
+    } else if screenshot_image_blank(image) {
+        (
+            "fail",
+            "screenshot pixels are blank (all zero or fully transparent); no presented frame captured".to_string(),
+        )
     } else if let Some(budget) = budget {
         ("fail", budget)
     } else {
@@ -287,6 +293,50 @@ pub(crate) fn on_visual_screenshot(
     }
 }
 
+/// Rejects blank captures before they can report PASS.
+///
+/// A fully occluded or never-presented window yields an all-zero (or fully
+/// transparent) pixel buffer; without this guard the run writes a black PNG
+/// yet reports PASS because dimensions and file size look healthy. Only
+/// all-zero and fully-transparent buffers fail here: the legitimate light
+/// UI (bright surface, dark text) always carries nonzero opaque pixels.
+pub fn screenshot_image_blank(image: &Image) -> bool {
+    let Some(data) = image.data.as_ref() else {
+        return false;
+    };
+    if data.is_empty() {
+        return false;
+    }
+    if data.iter().all(|byte| *byte == 0) {
+        return true;
+    }
+    alpha_channel_blank(image.texture_descriptor.format, data)
+}
+
+/// True when every alpha byte is zero for 8-bit RGBA/BGRA captures.
+///
+/// Nonzero RGB with zero alpha still presents as blank, so it fails the
+/// same way as an all-zero buffer. Unknown formats return false rather
+/// than guessing a pixel layout.
+fn alpha_channel_blank(format: TextureFormat, data: &[u8]) -> bool {
+    if !matches!(
+        format,
+        TextureFormat::Rgba8Unorm
+            | TextureFormat::Rgba8UnormSrgb
+            | TextureFormat::Rgba8Snorm
+            | TextureFormat::Rgba8Uint
+            | TextureFormat::Rgba8Sint
+            | TextureFormat::Bgra8Unorm
+            | TextureFormat::Bgra8UnormSrgb
+    ) {
+        return false;
+    }
+    if data.len() % 4 != 0 {
+        return false;
+    }
+    data.chunks_exact(4).all(|pixel| pixel[3] == 0)
+}
+
 pub fn file_name(path: &Path) -> String {
     path.file_name()
         .and_then(|name| name.to_str())
@@ -307,8 +357,12 @@ fn scenario_snapshot(
         date_open: date.as_ref().is_some_and(|p| p.open),
         time_open: time.as_ref().is_some_and(|p| p.open),
         disabled_open: dis.as_ref().is_some_and(|p| p.open),
-        disabled_trigger: dis.as_ref().is_some_and(|p| disabled.get(p.trigger).unwrap_or(false)),
-        date_changed: date.as_ref().is_some_and(|p| p.value.to_iso() != "2024-05-06"),
+        disabled_trigger: dis
+            .as_ref()
+            .is_some_and(|p| disabled.get(p.trigger).unwrap_or(false)),
+        date_changed: date
+            .as_ref()
+            .is_some_and(|p| p.value.to_iso() != "2024-05-06"),
         time_changed: time.as_ref().is_some_and(|p| p.value.to_iso() != "09:30"),
         scrolled: scrolls.iter().any(|pos| pos.0.y.abs() > 0.5),
     }

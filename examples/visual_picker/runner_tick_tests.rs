@@ -5,7 +5,9 @@
 
 use crate::runner::{CAPTURE_GRACE_FRAMES, VisualFrames, tick_visual_capture};
 use crate::{capture, driver, runner};
+use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use std::path::PathBuf;
 
@@ -108,5 +110,62 @@ fn tick_requests_screenshot_then_times_out_bounded() {
     let exits = app.world().resource::<Messages<AppExit>>();
     assert!(exits.iter_current_update_messages().any(|e| e.is_error()));
     assert!(dir.exists());
+    capture::cleanup_on_success(&dir).expect("cleanup");
+}
+
+fn sized_image(pixels: Vec<u8>, format: TextureFormat) -> Image {
+    Image::new(
+        Extent3d {
+            width: 8,
+            height: 4,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        pixels,
+        format,
+        RenderAssetUsages::default(),
+    )
+}
+
+#[test]
+fn blank_guard_rejects_zero_and_transparent_buffers_only() {
+    // Explicitly zero-filled nonempty capture: must fail, never PASS.
+    let zeros = sized_image(vec![0u8; 8 * 4 * 4], TextureFormat::Rgba8UnormSrgb);
+    assert!(runner::screenshot_image_blank(&zeros));
+    // Fully transparent with nonzero RGB still presents as blank.
+    let ghost = sized_image(
+        [200u8, 180, 160, 0].repeat(8 * 4),
+        TextureFormat::Rgba8UnormSrgb,
+    );
+    assert!(runner::screenshot_image_blank(&ghost));
+    // Legitimate light UI (bright surface, dark text) must pass.
+    let mut ui = vec![242u8; 8 * 4 * 4];
+    ui[0] = 20;
+    ui[1] = 24;
+    ui[2] = 30;
+    let light = sized_image(ui, TextureFormat::Rgba8UnormSrgb);
+    assert!(!runner::screenshot_image_blank(&light));
+}
+
+#[test]
+fn blank_screenshot_fails_and_preserves_artifacts() {
+    let config = test_config("blank-guard", 2);
+    let dir = config.artifact_dir.clone();
+    let image = sized_image(vec![0u8; 8 * 4 * 4], TextureFormat::Rgba8UnormSrgb);
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    app.insert_resource(config.clone());
+    app.insert_resource(VisualFrames::default());
+    app.add_observer(runner::on_visual_screenshot);
+    let entity = app.world_mut().spawn_empty().id();
+    app.world_mut()
+        .trigger(ScreenshotCaptured { entity, image });
+    assert!(app.world().resource::<VisualFrames>().done);
+    let text = std::fs::read_to_string(&config.manifest_path).expect("manifest");
+    assert!(text.contains("\"status\": \"fail\""));
+    assert!(text.contains("blank"), "reason must name the blank capture");
+    assert!(dir.exists(), "blank capture preserves artifacts");
+    let exits = app.world().resource::<Messages<AppExit>>();
+    assert!(exits.iter_current_update_messages().any(|e| e.is_error()));
     capture::cleanup_on_success(&dir).expect("cleanup");
 }

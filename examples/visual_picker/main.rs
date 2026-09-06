@@ -23,10 +23,83 @@ use bevy::prelude::*;
 const VISUAL_WINDOW_TITLE: &str = "beuvy visual smoke";
 
 fn main() {
+    if let Err(message) = anchor_startup() {
+        eprintln!("visual-smoke failed: {message}");
+        std::process::exit(1);
+    }
     if let Err(message) = run() {
         eprintln!("visual-smoke failed: {message}");
         std::process::exit(1);
     }
+}
+
+/// Anchor the process to the repository checkout before Bevy/Winit exist.
+///
+/// The bundled macOS launcher (`open -g`) starts the app with an unrelated
+/// working directory and a minimal environment, so both are derived from
+/// the compile-time manifest directory here. Relative artifact paths and
+/// asset lookups therefore resolve against the checkout no matter how the
+/// process was spawned. Raw macOS launches are refused before any window
+/// can steal focus (see [`refuse_raw_macos_launch`]).
+fn anchor_startup() -> Result<(), String> {
+    std::env::set_current_dir(env!("CARGO_MANIFEST_DIR"))
+        .map_err(|e| format!("cannot anchor to {}: {e}", env!("CARGO_MANIFEST_DIR")))?;
+    // `open -g` does not propagate the developer shell, so default the
+    // asset root to the checkout unless the caller overrode it explicitly.
+    // SAFETY: runs here at process startup, before Bevy spawns any thread
+    // that could observe the environment.
+    if std::env::var_os("BEVY_ASSET_ROOT").is_none() {
+        unsafe {
+            std::env::set_var("BEVY_ASSET_ROOT", env!("CARGO_MANIFEST_DIR"));
+        }
+    }
+    #[cfg(target_os = "macos")]
+    refuse_raw_macos_launch()?;
+    Ok(())
+}
+
+/// True when `exe` runs from inside a `*.app/Contents/MacOS/` bundle.
+///
+/// Pure path logic (no platform behavior) so headless tests cover it on
+/// every OS; only macOS wires it into startup via
+/// [`refuse_raw_macos_launch`].
+pub(crate) fn is_bundled_app_launch(exe: &std::path::Path) -> bool {
+    let mut parts = exe.components().rev();
+    // Executable file itself.
+    if parts.next().is_none() {
+        return false;
+    }
+    let macos = parts.next().is_some_and(|part| part.as_os_str() == "MacOS");
+    let contents = parts
+        .next()
+        .is_some_and(|part| part.as_os_str() == "Contents");
+    let bundle = parts.next().is_some_and(|part| {
+        std::path::Path::new(part.as_os_str())
+            .extension()
+            .is_some_and(|ext| ext == "app")
+    });
+    macos && contents && bundle
+}
+
+/// Refuse raw Mach-O launches on macOS before any window/plugin exists.
+///
+/// A raw executable always activates on launch: it steals desktop focus
+/// and its screenshots capture blank frames while the runner still reports
+/// PASS. macOS runs must go through the bundled `LSUIElement` launcher
+/// (`examples/visual_picker/run_macos.sh`), which starts the same binary
+/// with `open -g` so the previous app keeps focus.
+#[cfg(target_os = "macos")]
+fn refuse_raw_macos_launch() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| format!("cannot locate executable: {e}"))?;
+    if is_bundled_app_launch(&exe) {
+        return Ok(());
+    }
+    Err(format!(
+        "refusing raw executable launch on macOS ({} steals focus and captures blank frames); \
+         launch the bundled app instead: \
+         examples/visual_picker/run_macos.sh --args --scenario <name> --artifact-dir target/visual-smoke/<name>",
+        exe.display()
+    ))
 }
 
 fn run() -> Result<(), String> {

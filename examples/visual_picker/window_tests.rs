@@ -1,10 +1,12 @@
 //! Headless coverage for the visual-runner window policy.
 //!
-//! Pure construction checks: the visual runner requests a visible but
-//! non-activating surface (`focused: false`, `AlwaysOnBottom`,
-//! `visible: true`), the ordinary demo keeps its default focused behavior,
-//! and the policy report discloses platform limits. No native window starts
-//! here.
+//! Pure construction checks: the visual runner requests a visible surface
+//! that prefers to stay out of the way (`focused: false`,
+//! `AlwaysOnBottom`, `visible: true`), the ordinary demo keeps its default
+//! focused behavior, the policy report discloses platform limits (no
+//! universal macOS guarantee; macOS needs the bundled `LSUIElement` app via
+//! `open -g` and refuses raw launches), and the bundled-launch detector
+//! used by that refusal is covered. No native window starts here.
 
 use crate::support;
 use bevy::window::WindowLevel;
@@ -55,4 +57,36 @@ fn visual_policy_report_states_platform_limits() {
         report.contains("X11") && report.contains("Wayland"),
         "must disclose where non-activation cannot be honored"
     );
+    assert!(
+        report.contains("LSUIElement") && report.contains("open -g"),
+        "must document the bundled macOS launcher requirement"
+    );
+    assert!(
+        report.contains("refused"),
+        "must disclose that raw macOS launches are refused"
+    );
+    assert!(
+        !report.contains("honored on macOS"),
+        "must not claim a universal macOS non-activation guarantee"
+    );
+}
+
+#[test]
+fn bundled_launch_detector_accepts_only_app_bundle_paths() {
+    use std::path::Path;
+    assert!(crate::is_bundled_app_launch(Path::new(
+        "/repo/target/visual-smoke/_bundle/BeuvyVisualPicker.app/Contents/MacOS/visual_picker"
+    )));
+    for raw in [
+        "/repo/target/debug/examples/visual_picker",
+        "/repo/target/debug/deps/visual_picker-abc123",
+        "/repo/BeuvyVisualPicker.app/Contents/visual_picker",
+        "/repo/BeuvyVisualPicker.app/visual_picker",
+        "",
+    ] {
+        assert!(
+            !crate::is_bundled_app_launch(Path::new(raw)),
+            "raw path must not count as bundled: '{raw}'"
+        );
+    }
 }
