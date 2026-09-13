@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "vue": ["./src/shims/vue-lite.ts"]
+    }
+  },
+  "include": [
+    "*.vue",
+    "**/*.vue",
+    "src/**/*.ts",
+    "src/**/*.d.ts"
+  ]
+}

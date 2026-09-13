@@ -142,8 +142,8 @@ cargo run -p beuvy-codegen --bin beuvy-codegen -- init --ui-root ui --mode lite
 [`beuvy-codegen/README.md`](./beuvy-codegen/README.md)。
 
 一个两页三动作的 fixture 位于
-[`examples/codegen_minimal/`](./examples/codegen_minimal/)：运行
-`cargo run --example codegen_minimal` 在临时目录构建，或加 `--write-fixture`
+[`beuvy-codegen/examples/codegen_minimal/`](./beuvy-codegen/examples/codegen_minimal/)：运行
+`cargo run -p beuvy-codegen --example codegen_minimal` 在临时目录构建，或加 `--write-fixture`
 刷新仓库内输出。
 
 ## Range 输入
@@ -166,7 +166,7 @@ cargo run -p beuvy-codegen --bin beuvy-codegen -- init --ui-root ui --mode lite
 
 manifest 版本由 [`Cargo.toml`](./Cargo.toml) 的 workspace 统一继承。发布前
 workspace 版本必须等于去掉前导 `v` 的 release tag（tag `vX.Y.Z` -> manifest
-`X.Y.Z`）。`beuvy-codegen` 独立版本化，配对关系见其 README。发布与打 tag 属于
+`X.Y.Z`）。`beuvy-codegen` 跟随 workspace 版本（`version.workspace = true`），配对关系见其 README。发布与打 tag 属于
 另行明确授权的步骤。
 
 ## 许可证

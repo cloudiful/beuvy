@@ -1,0 +1,18 @@
+{
+  "name": "@example/ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate:ui": "cargo run --example codegen_minimal -- --write-fixture --mode lite --ui-root 'examples/codegen_minimal'",
+    "generate:ui:lite": "cargo run --example codegen_minimal -- --write-fixture --mode lite --ui-root 'examples/codegen_minimal'",
+    "generate:ui:full": "cargo run --example codegen_minimal -- --write-fixture --mode full --ui-root 'examples/codegen_minimal'",
+    "typecheck": "bun ./scripts/require-node.js && node ./node_modules/vue-tsc/bin/vue-tsc.js -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@vue/compiler-sfc": "^3.5.42",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.11"
+  }
+}
