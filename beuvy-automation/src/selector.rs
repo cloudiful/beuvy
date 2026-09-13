@@ -6,6 +6,7 @@ use crate::registry::UiRefEntry;
 /// matches. Prefer `ref_id` for declarative nodes and `test_id` for untagged
 /// native UI.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "automation", derive(serde::Serialize, serde::Deserialize))]
 pub struct UiSelector {
     pub test_id: Option<String>,
     pub ref_id: Option<String>,

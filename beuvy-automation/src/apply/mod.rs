@@ -19,15 +19,28 @@ pub(crate) fn apply_ui_action_requests(world: &mut World) {
         return;
     }
     for request in requests {
-        let target = resolve_target(world, &request.selector);
-        let effect = match target {
-            Some(entity) => apply_action(world, entity, &request.action),
-            None => UiEffect::Unresolved,
-        };
-        if let Some(mut journal) = world.get_resource_mut::<UiActionJournal>() {
-            journal.record(target, request.action, effect);
-        }
+        let _ = apply_ui_action(world, &request.selector, request.action);
     }
+}
+
+/// Resolves, applies, and journals one action synchronously.
+///
+/// Shared by the message-driven pipeline and the BRP handler so both surfaces
+/// report the same [`UiEffect`] for identical requests.
+pub(crate) fn apply_ui_action(
+    world: &mut World,
+    selector: &UiSelector,
+    action: UiAction,
+) -> UiEffect {
+    let target = resolve_target(world, selector);
+    let effect = match target {
+        Some(entity) => apply_action(world, entity, &action),
+        None => UiEffect::Unresolved,
+    };
+    if let Some(mut journal) = world.get_resource_mut::<UiActionJournal>() {
+        journal.record(target, action, effect.clone());
+    }
+    effect
 }
 
 fn drain_requests(world: &mut World) -> Vec<UiActionRequest> {

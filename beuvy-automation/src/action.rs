@@ -31,6 +31,7 @@ impl UiActionRequest {
 
 /// Observable outcome of applying one [`UiAction`].
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "automation", derive(serde::Serialize, serde::Deserialize))]
 pub enum UiEffect {
     Activated,
     LinkActivated,

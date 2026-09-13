@@ -10,6 +10,7 @@ use bevy::ui::{ComputedNode, UiGlobalTransform};
 /// Screen-space rectangle in logical pixels, sourced from declarative ref rects
 /// when available and from `ComputedNode`/`UiGlobalTransform` otherwise.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "automation", derive(serde::Serialize, serde::Deserialize))]
 pub struct UiBounds {
     pub x: f32,
     pub y: f32,
@@ -19,6 +20,7 @@ pub struct UiBounds {
 
 /// Structured, coordinate-free state read for a resolved target.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "automation", derive(serde::Serialize, serde::Deserialize))]
 pub struct UiSnapshot {
     pub target: UiSelector,
     pub role: Option<String>,

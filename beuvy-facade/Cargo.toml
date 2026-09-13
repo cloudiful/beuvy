@@ -24,9 +24,12 @@ declarative = [
 ]
 dsl = ["declarative"]
 vue = ["declarative"]
+automation = ["declarative", "beuvy-automation/automation"]
+devtools = ["automation"]
 
 [dependencies]
 bevy = { workspace = true, optional = true }
+beuvy-automation = { workspace = true, optional = true }
 beuvy-components = { workspace = true, optional = true }
 beuvy-declarative = { workspace = true, optional = true }
 beuvy-runtime = { workspace = true, optional = true }
@@ -39,3 +42,7 @@ required-features = ["declarative"]
 name = "visual_picker"
 path = "examples/visual_picker/main.rs"
 required-features = ["declarative"]
+
+[[example]]
+name = "automation_brp"
+required-features = ["automation"]

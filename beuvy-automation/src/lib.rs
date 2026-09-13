@@ -10,11 +10,18 @@
 //!
 //! [`DeclarativeResolvedRef`](beuvy_declarative::DeclarativeResolvedRef) remains the source
 //! of truth for declarative `ref` bindings; this crate only consumes it.
+//!
+//! The optional `automation` feature (also pulled in by `devtools`) adds the
+//! [`brp`] module: a localhost-only BRP/HTTP debug surface that exposes the
+//! semantic selector, action, and snapshot APIs remotely. Without that feature
+//! this crate stays fully in-process and network-free.
 
 #![allow(clippy::type_complexity)]
 
 mod action;
 mod apply;
+#[cfg(feature = "automation")]
+pub mod brp;
 mod handle;
 mod lookup;
 mod plugin;

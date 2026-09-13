@@ -32,3 +32,7 @@ pub use beuvy_runtime::{
 
 #[cfg(feature = "declarative")]
 pub use beuvy_declarative::*;
+
+/// Semantic UI automation plus the optional BRP/HTTP debug transport.
+#[cfg(feature = "automation")]
+pub use beuvy_automation as automation;

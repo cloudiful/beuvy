@@ -22,9 +22,12 @@ beuvy-components = { version = "0.2.0", path = "beuvy-components" }
 beuvy-declarative = { version = "0.2.0", path = "beuvy-declarative" }
 beuvy-runtime = { version = "0.2.0", path = "beuvy-runtime" }
 bevy = { version = "0.19.0", features = ["debug"] }
+bevy_brp_extras = "0.22.6"
+bevy_remote = "0.19.1"
 bevy-localization = { package = "cloudiful-bevy-localization", version = "0.2.0" }
 roxmltree = "0.21.1"
 serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0"
 
 [patch.crates-io]
 parley = { git = "https://github.com/linebender/parley", rev = "b95564a00352f22563a09297c27b4036a9441707" }
