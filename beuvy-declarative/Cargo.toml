@@ -1,0 +1,17 @@
+[package]
+name = "beuvy-declarative"
+description = "Declarative (Vue-style) UI authoring layer for Beuvy."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+bevy-localization = { workspace = true }
+beuvy-components = { workspace = true }
+beuvy-runtime = { workspace = true }
+roxmltree = { workspace = true }
+serde = { workspace = true }

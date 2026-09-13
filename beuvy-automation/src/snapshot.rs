@@ -2,7 +2,7 @@ use crate::action::{UiActionJournal, UiEffect};
 use crate::lookup::{find_select, input_value, is_disabled};
 use crate::registry::UiRefRegistry;
 use crate::selector::UiSelector;
-use beuvy::DeclarativeRefRects;
+use beuvy_declarative::DeclarativeRefRects;
 use beuvy_runtime::input::InputField;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};

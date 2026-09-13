@@ -1,4 +1,4 @@
-use beuvy::DeclarativeExplicitDisabled;
+use beuvy_declarative::DeclarativeExplicitDisabled;
 use beuvy_runtime::button::DisabledButton;
 use beuvy_runtime::input::{DisabledInput, InputField, InputType};
 use beuvy_runtime::link::DisabledLink;

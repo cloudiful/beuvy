@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
-use beuvy::DeclarativeResolvedRef;
 use beuvy_automation::{UiAutomationPlugin, UiTestId};
+use beuvy_declarative::DeclarativeResolvedRef;
 use beuvy_runtime::button::{Button, ButtonType, DisabledButton};
 use beuvy_runtime::input::{InputField, InputType, TextEditState, UndoStack};
 use beuvy_runtime::link::Link;

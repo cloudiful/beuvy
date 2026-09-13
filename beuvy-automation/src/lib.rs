@@ -8,7 +8,7 @@
 //! existing `beuvy-runtime` component and message contracts. Read-only state is
 //! exposed through [`UiSnapshot`].
 //!
-//! [`DeclarativeResolvedRef`](beuvy::DeclarativeResolvedRef) remains the source
+//! [`DeclarativeResolvedRef`](beuvy_declarative::DeclarativeResolvedRef) remains the source
 //! of truth for declarative `ref` bindings; this crate only consumes it.
 
 #![allow(clippy::type_complexity)]

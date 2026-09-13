@@ -1,7 +1,7 @@
 mod common;
 
-use beuvy::{DeclarativeNodeId, DeclarativeRefRects, UiValue};
 use beuvy_automation::{UiHandle, UiRefRegistry, UiSelector};
+use beuvy_declarative::{DeclarativeNodeId, DeclarativeRefRects, UiValue};
 use bevy::prelude::*;
 use common::{spawn_button, spawn_select, spawn_test_id_button, test_app};
 
@@ -50,7 +50,7 @@ fn registry_tracks_declarative_node_id() {
             name: "node".to_string(),
             button_type: beuvy_runtime::button::ButtonType::Button,
         },
-        beuvy::DeclarativeResolvedRef("node-ref".to_string()),
+        beuvy_declarative::DeclarativeResolvedRef("node-ref".to_string()),
         DeclarativeNodeId("0/1/2".to_string()),
     ));
     app.update();

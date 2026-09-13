@@ -9,6 +9,6 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
-beuvy = { workspace = true }
+beuvy-declarative = { workspace = true }
 beuvy-runtime = { workspace = true }
 bevy = { workspace = true }

@@ -245,7 +245,7 @@ fn scroll_updates_position() {
         .spawn((
             Node::default(),
             ScrollPosition::default(),
-            beuvy::DeclarativeResolvedRef("list".to_string()),
+            beuvy_declarative::DeclarativeResolvedRef("list".to_string()),
         ))
         .id();
     app.update();

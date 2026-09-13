@@ -1,5 +1,5 @@
 use crate::selector::UiSelector;
-use beuvy::{DeclarativeNodeId, DeclarativeResolvedRef};
+use beuvy_declarative::{DeclarativeNodeId, DeclarativeResolvedRef};
 use beuvy_runtime::button::Button;
 use beuvy_runtime::input::{InputField, InputType};
 use beuvy_runtime::link::Link;
