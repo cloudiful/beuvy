@@ -2,6 +2,9 @@ mod build;
 mod clipboard;
 mod edit;
 mod range;
+mod range_geometry;
+#[cfg(test)]
+mod range_tests;
 mod state;
 mod text;
 mod text_engine;
@@ -113,7 +116,6 @@ pub(crate) struct RangeState {
     pub track: Entity,
     pub fill: Entity,
     pub thumb: Entity,
-    pub drag_start_value: f32,
 }
 
 impl InputField {
