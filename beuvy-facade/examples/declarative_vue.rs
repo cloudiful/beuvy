@@ -1,3 +1,7 @@
+// The shared `support` module also feeds the visual_picker example, so some of
+// its helpers are intentionally unused from this entry point.
+#![allow(dead_code)]
+
 #[path = "support/mod.rs"]
 mod support;
 

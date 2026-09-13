@@ -160,7 +160,11 @@ impl Cursor<'_> {
                     match esc {
                         b'"' | b'/' => out.push(esc as char),
                         b'\\' => out.push('\\'),
-                        b'n' | b'r' | b't' => out.push(match esc { b'n' => '\n', b'r' => '\r', _ => '\t' }),
+                        b'n' | b'r' | b't' => out.push(match esc {
+                            b'n' => '\n',
+                            b'r' => '\r',
+                            _ => '\t',
+                        }),
                         b'b' => out.push('\u{8}'),
                         b'f' => out.push('\u{c}'),
                         _ => return Err("bad escape".to_string()),
@@ -386,7 +390,10 @@ fn manifest_shape_parses_with_escapes_and_top_level_cells() {
         cells[0].get("name").and_then(|v| v.as_str()),
         Some("trip-date_day_0")
     );
-    assert_eq!(root.get("message").and_then(|v| v.as_str()), Some(tricky.as_str()));
+    assert_eq!(
+        root.get("message").and_then(|v| v.as_str()),
+        Some(tricky.as_str())
+    );
     for bad in ["{]", "{\"a\":1,}", "[1,2,]"] {
         assert!(parse_json(bad).is_err(), "reject {bad}");
     }

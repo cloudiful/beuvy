@@ -242,11 +242,23 @@ pub(crate) fn on_visual_screenshot(
     let state = scenario_snapshot(&date_pickers, &time_pickers, &disabled, &scrolls);
     // Screenshot-only unit worlds carry no picker tree; native runs always
     // do because the driver gates capture on readiness.
-    let has_tree = entities.iter().any(|e| e.found && (e.key == "date_root" || e.key == "time_root"));
+    let has_tree = entities
+        .iter()
+        .any(|e| e.found && (e.key == "date_root" || e.key == "time_root"));
     let scenario_err = if !has_tree {
         None
     } else {
-        scenarios::verify_run(&config.scenario, &entities, &date_cells, viewport.0, viewport.1, viewport.2, viewport.3, &state).err()
+        scenarios::verify_run(
+            &config.scenario,
+            &entities,
+            &date_cells,
+            viewport.0,
+            viewport.1,
+            viewport.2,
+            viewport.3,
+            &state,
+        )
+        .err()
     };
     let (status, reason) = if status == "fail" {
         (status, reason)
@@ -350,9 +362,18 @@ fn scenario_snapshot(
     disabled: &Query<Has<DisabledButton>>,
     scrolls: &Query<&ScrollPosition>,
 ) -> scenarios::ScenarioState {
-    let date = date_pickers.iter().find(|(_, p)| p.name == driver::DATE_PICKER_NAME).map(|(_, p)| p.clone());
-    let time = time_pickers.iter().find(|(_, p)| p.name == driver::TIME_PICKER_NAME).map(|(_, p)| p.clone());
-    let dis = date_pickers.iter().find(|(_, p)| p.name == driver::DISABLED_PICKER_NAME).map(|(_, p)| p.clone());
+    let date = date_pickers
+        .iter()
+        .find(|(_, p)| p.name == driver::DATE_PICKER_NAME)
+        .map(|(_, p)| p.clone());
+    let time = time_pickers
+        .iter()
+        .find(|(_, p)| p.name == driver::TIME_PICKER_NAME)
+        .map(|(_, p)| p.clone());
+    let dis = date_pickers
+        .iter()
+        .find(|(_, p)| p.name == driver::DISABLED_PICKER_NAME)
+        .map(|(_, p)| p.clone());
     scenarios::ScenarioState {
         date_open: date.as_ref().is_some_and(|p| p.open),
         time_open: time.as_ref().is_some_and(|p| p.open),

@@ -112,7 +112,9 @@ pub fn cleanup_on_success(dir: &Path) -> io::Result<()> {
 /// Sum of file bytes under `dir` (recursive, best effort).
 pub fn dir_size_bytes(dir: &Path) -> u64 {
     fn visit(path: &Path, total: &mut u64) {
-        let Ok(entries) = fs::read_dir(path) else { return };
+        let Ok(entries) = fs::read_dir(path) else {
+            return;
+        };
         for entry in entries.flatten() {
             let path = entry.path();
             if path.is_dir() {
@@ -230,7 +232,10 @@ mod tests {
 
     #[test]
     fn resolve_accepts_default_and_namespace_child() {
-        assert_eq!(resolve_artifact_dir(None).expect("default"), default_current_dir());
+        assert_eq!(
+            resolve_artifact_dir(None).expect("default"),
+            default_current_dir()
+        );
         let child = "target/visual-smoke/test-child-ok";
         assert_eq!(
             resolve_artifact_dir(Some(child)).expect("child"),

@@ -288,7 +288,14 @@ fn quoted(value: &str) -> String {
 
 fn escape_json(value: &str) -> String {
     // Order matters: backslash first, then controls; keep in lockstep with runner_tests parser.
-    value.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t").replace('\u{8}', "\\b").replace('\u{c}', "\\f")
+    value
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+        .replace('\t', "\\t")
+        .replace('\u{8}', "\\b")
+        .replace('\u{c}', "\\f")
 }
 
 #[cfg(test)]

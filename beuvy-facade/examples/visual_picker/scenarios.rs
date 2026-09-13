@@ -71,13 +71,8 @@ pub fn verify_manifest(
             state.time_open
         ));
     }
-    geometry::viewport_valid(
-        viewport_logical,
-        viewport_physical,
-        window_scale,
-        ui_scale,
-    )
-    .map_err(|e| format!("scenario '{scenario}': {e}"))?;
+    geometry::viewport_valid(viewport_logical, viewport_physical, window_scale, ui_scale)
+        .map_err(|e| format!("scenario '{scenario}': {e}"))?;
     geometry::require_bounds(entities, ALWAYS_KEYS)
         .map_err(|e| format!("scenario '{scenario}': {e}"))?;
     // Open panels stay inside the viewport; closed panels only need presence.
@@ -116,16 +111,14 @@ pub fn verify_state(scenario: &str, state: &ScenarioState) -> Result<(), String>
         "date-select" => {
             if !state.date_changed {
                 return Err(
-                    "date-select must change the trip-date value via a day cell".to_string(),
+                    "date-select must change the trip-date value via a day cell".to_string()
                 );
             }
             Ok(())
         }
         "time-open" => {
             if !state.time_changed {
-                return Err(
-                    "time-open must step the trip-time value via the stepper".to_string(),
-                );
+                return Err("time-open must step the trip-time value via the stepper".to_string());
             }
             Ok(())
         }
@@ -200,7 +193,9 @@ fn check_cells_inside_panel(
         return Err(format!("scenario '{scenario}': missing panel 'date_panel'"));
     };
     let Some(panel_bounds) = panel.logical else {
-        return Err(format!("scenario '{scenario}': panel 'date_panel' has no bounds"));
+        return Err(format!(
+            "scenario '{scenario}': panel 'date_panel' has no bounds"
+        ));
     };
     for cell in cells {
         let Some(bounds) = cell.logical else { continue };

@@ -1,7 +1,7 @@
 //! Semantic driver: stable names/markers plus message path, no coordinates.
 use beuvy_components::picker::{
-    DatePickerDayButton, DatePickerPanel, DatePickerTrigger, TimePickerPanel,
-    TimePickerStepButton, TimePickerTrigger, date_for_cell,
+    DatePickerDayButton, DatePickerPanel, DatePickerTrigger, TimePickerPanel, TimePickerStepButton,
+    TimePickerTrigger, date_for_cell,
 };
 use beuvy_components::{DatePicker, TimePicker};
 use beuvy_runtime::button::{Button, ButtonClickMessage, DisabledButton};
@@ -115,10 +115,16 @@ fn enabled_day(
     let (_, picker) = pickers.get(root).ok()?;
     let mut best: Option<(u8, Entity)> = None;
     for (entity, marker, disabled) in days {
-        if marker.picker != root || disabled { continue; }
+        if marker.picker != root || disabled {
+            continue;
+        }
         let date = date_for_cell(picker.visible_month, marker.cell)?;
-        if !picker.range.contains(date) || date == picker.value { continue; }
-        if best.is_none_or(|(cell, _)| marker.cell < cell) { best = Some((marker.cell, entity)); }
+        if !picker.range.contains(date) || date == picker.value {
+            continue;
+        }
+        if best.is_none_or(|(cell, _)| marker.cell < cell) {
+            best = Some((marker.cell, entity));
+        }
     }
     best.map(|(_, entity)| entity)
 }
@@ -129,9 +135,13 @@ fn enabled_step(
 ) -> Option<Entity> {
     let mut best: Option<(u8, Entity)> = None;
     for (entity, marker, disabled) in steps {
-        if marker.picker != root || disabled { continue; }
+        if marker.picker != root || disabled {
+            continue;
+        }
         let score = if marker.delta > 0 { 0 } else { 1 };
-        if best.is_none_or(|(prior, _)| score < prior) { best = Some((score, entity)); }
+        if best.is_none_or(|(prior, _)| score < prior) {
+            best = Some((score, entity));
+        }
     }
     pickers.get(root).ok()?;
     best.map(|(_, entity)| entity)
@@ -157,16 +167,26 @@ pub fn tick_semantic_driver(
         return;
     }
     driver.frames_waited += 1;
-    let date_root = date_pickers.iter().find(|(_, p)| p.name == DATE_PICKER_NAME).map(|(e, _)| e);
-    let time_root = time_pickers.iter().find(|(_, p)| p.name == TIME_PICKER_NAME).map(|(e, _)| e);
+    let date_root = date_pickers
+        .iter()
+        .find(|(_, p)| p.name == DATE_PICKER_NAME)
+        .map(|(e, _)| e);
+    let time_root = time_pickers
+        .iter()
+        .find(|(_, p)| p.name == TIME_PICKER_NAME)
+        .map(|(e, _)| e);
     let date_ok = date_root.is_some_and(|root| {
         date_pickers.get(root).is_ok_and(|(_, p)| {
-            buttons.get(p.trigger).is_ok() && date_triggers.get(p.trigger).is_ok() && date_panels.get(p.panel).is_ok()
+            buttons.get(p.trigger).is_ok()
+                && date_triggers.get(p.trigger).is_ok()
+                && date_panels.get(p.panel).is_ok()
         })
     });
     let time_ok = time_root.is_some_and(|root| {
         time_pickers.get(root).is_ok_and(|(_, p)| {
-            buttons.get(p.trigger).is_ok() && time_triggers.get(p.trigger).is_ok() && time_panels.get(p.panel).is_ok()
+            buttons.get(p.trigger).is_ok()
+                && time_triggers.get(p.trigger).is_ok()
+                && time_panels.get(p.panel).is_ok()
         })
     });
     if !date_ok || !time_ok {
@@ -244,7 +264,10 @@ pub fn tick_semantic_driver(
             }
         }
         Scenario::Disabled => {
-            let Some(root) = date_pickers.iter().find(|(_, p)| p.name == DISABLED_PICKER_NAME).map(|(e, _)| e)
+            let Some(root) = date_pickers
+                .iter()
+                .find(|(_, p)| p.name == DISABLED_PICKER_NAME)
+                .map(|(e, _)| e)
             else {
                 if driver.frames_waited >= MAX_WAIT_FRAMES {
                     driver.error = Some("disabled: return-date missing".to_string());
@@ -252,7 +275,9 @@ pub fn tick_semantic_driver(
                 return;
             };
             let picker = date_pickers.get(root).expect("disabled").1.clone();
-            if !disabled.get(picker.trigger).unwrap_or(false) || !disabled.get(root).unwrap_or(false) {
+            if !disabled.get(picker.trigger).unwrap_or(false)
+                || !disabled.get(root).unwrap_or(false)
+            {
                 if driver.frames_waited >= MAX_WAIT_FRAMES {
                     driver.error = Some("disabled: lacks DisabledButton".to_string());
                 }
@@ -300,20 +325,36 @@ mod tests {
         app
     }
     fn spawn(app: &mut App) {
-        app.world_mut().spawn(AddDatePicker::new(DATE_PICKER_NAME, "2024-05-06"));
-        app.world_mut().spawn(AddTimePicker::new(TIME_PICKER_NAME, "09:30"));
-        for _ in 0..12 { app.update(); }
+        app.world_mut()
+            .spawn(AddDatePicker::new(DATE_PICKER_NAME, "2024-05-06"));
+        app.world_mut()
+            .spawn(AddTimePicker::new(TIME_PICKER_NAME, "09:30"));
+        for _ in 0..12 {
+            app.update();
+        }
     }
     fn drive(app: &mut App, scenario: Scenario, ticks: usize) {
         app.insert_resource(SemanticDriver::new(scenario));
         app.add_systems(Update, tick_semantic_driver);
-        for _ in 0..ticks { app.update(); }
+        for _ in 0..ticks {
+            app.update();
+        }
     }
     fn trigger(app: &mut App, date: bool) -> Entity {
         if date {
-            app.world_mut().query::<(Entity, &DatePicker)>().iter(app.world()).find(|(_, p)| p.name == DATE_PICKER_NAME).map(|(_, p)| p.trigger).expect("date")
+            app.world_mut()
+                .query::<(Entity, &DatePicker)>()
+                .iter(app.world())
+                .find(|(_, p)| p.name == DATE_PICKER_NAME)
+                .map(|(_, p)| p.trigger)
+                .expect("date")
         } else {
-            app.world_mut().query::<(Entity, &TimePicker)>().iter(app.world()).find(|(_, p)| p.name == TIME_PICKER_NAME).map(|(_, p)| p.trigger).expect("time")
+            app.world_mut()
+                .query::<(Entity, &TimePicker)>()
+                .iter(app.world())
+                .find(|(_, p)| p.name == TIME_PICKER_NAME)
+                .map(|(_, p)| p.trigger)
+                .expect("time")
         }
     }
     #[test]
@@ -323,7 +364,11 @@ mod tests {
         drive(&mut app, Scenario::Initial, 1);
         let driver = app.world().resource::<SemanticDriver>();
         assert!(driver.ready && driver.driven && driver.error.is_none());
-        assert!(app.world().resource::<Messages<ButtonClickMessage>>().is_empty());
+        assert!(
+            app.world()
+                .resource::<Messages<ButtonClickMessage>>()
+                .is_empty()
+        );
     }
     #[test]
     fn open_and_scroll_click_triggers() {
@@ -337,7 +382,12 @@ mod tests {
             drive(&mut app, scenario, ticks);
             let driver = app.world().resource::<SemanticDriver>();
             assert!(driver.driven && driver.error.is_none(), "{scenario:?}");
-            assert!(app.world().resource::<Messages<ButtonClickMessage>>().iter_current_update_messages().any(|c| c.entity == wanted));
+            assert!(
+                app.world()
+                    .resource::<Messages<ButtonClickMessage>>()
+                    .iter_current_update_messages()
+                    .any(|c| c.entity == wanted)
+            );
             if scenario == Scenario::ScrollThenOpen {
                 assert!(driver.scrolled);
             }
@@ -348,22 +398,57 @@ mod tests {
         let mut app = tapp();
         spawn(&mut app);
         drive(&mut app, Scenario::DateSelect, 1);
-        for _ in 0..16 { app.update(); }
-        let root = app.world_mut().query::<(Entity, &DatePicker)>().iter(app.world()).find(|(_, p)| p.name == DATE_PICKER_NAME).map(|(e, _)| e).expect("date");
-        assert_ne!(app.world().get::<DatePicker>(root).expect("p").value.to_iso(), "2024-05-06");
+        for _ in 0..16 {
+            app.update();
+        }
+        let root = app
+            .world_mut()
+            .query::<(Entity, &DatePicker)>()
+            .iter(app.world())
+            .find(|(_, p)| p.name == DATE_PICKER_NAME)
+            .map(|(e, _)| e)
+            .expect("date");
+        assert_ne!(
+            app.world()
+                .get::<DatePicker>(root)
+                .expect("p")
+                .value
+                .to_iso(),
+            "2024-05-06"
+        );
         let mut app = tapp();
         spawn(&mut app);
         drive(&mut app, Scenario::TimeOpen, 1);
-        for _ in 0..16 { app.update(); }
-        let root = app.world_mut().query::<(Entity, &TimePicker)>().iter(app.world()).find(|(_, p)| p.name == TIME_PICKER_NAME).map(|(e, _)| e).expect("time");
-        assert_ne!(app.world().get::<TimePicker>(root).expect("p").value.to_iso(), "09:30");
+        for _ in 0..16 {
+            app.update();
+        }
+        let root = app
+            .world_mut()
+            .query::<(Entity, &TimePicker)>()
+            .iter(app.world())
+            .find(|(_, p)| p.name == TIME_PICKER_NAME)
+            .map(|(e, _)| e)
+            .expect("time");
+        assert_ne!(
+            app.world()
+                .get::<TimePicker>(root)
+                .expect("p")
+                .value
+                .to_iso(),
+            "09:30"
+        );
     }
     #[test]
     fn disabled_stays_closed_and_missing_errors() {
         let mut app = tapp();
         spawn(&mut app);
-        let root = app.world_mut().spawn(AddDatePicker::new(DISABLED_PICKER_NAME, "2024-06-01")).id();
-        for _ in 0..12 { app.update(); }
+        let root = app
+            .world_mut()
+            .spawn(AddDatePicker::new(DISABLED_PICKER_NAME, "2024-06-01"))
+            .id();
+        for _ in 0..12 {
+            app.update();
+        }
         let trigger = app.world().get::<DatePicker>(root).expect("p").trigger;
         app.world_mut().entity_mut(root).insert(DisabledButton);
         app.world_mut().entity_mut(trigger).insert(DisabledButton);
@@ -382,7 +467,14 @@ mod tests {
     }
     #[test]
     fn parses_all_and_help() {
-        for (raw, want) in [("initial", Scenario::Initial), ("date-open", Scenario::DateOpen), ("date-select", Scenario::DateSelect), ("time-open", Scenario::TimeOpen), ("disabled", Scenario::Disabled), ("scroll-then-open", Scenario::ScrollThenOpen)] {
+        for (raw, want) in [
+            ("initial", Scenario::Initial),
+            ("date-open", Scenario::DateOpen),
+            ("date-select", Scenario::DateSelect),
+            ("time-open", Scenario::TimeOpen),
+            ("disabled", Scenario::Disabled),
+            ("scroll-then-open", Scenario::ScrollThenOpen),
+        ] {
             assert_eq!(Scenario::parse(raw), Ok(want));
             assert_eq!(want.as_str(), raw);
         }

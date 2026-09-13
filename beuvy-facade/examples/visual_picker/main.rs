@@ -1,6 +1,14 @@
 //! Visual smoke runner: real demo page, fixed viewport, semantic driver,
 //! native screenshot via `Screenshot::primary_window`, bounds manifest, auto-exit.
 
+#![allow(
+    clippy::chunks_exact_to_as_chunks,
+    clippy::manual_is_multiple_of,
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+    dead_code
+)]
+
 #[path = "../support/mod.rs"]
 mod support;
 
@@ -10,15 +18,19 @@ mod geometry;
 mod manifest;
 mod picker_records;
 mod runner;
-mod scenarios;
 #[cfg(test)]
 mod runner_tests;
 #[cfg(test)]
 mod runner_tick_tests;
+mod scenarios;
 #[cfg(test)]
 mod window_tests;
 
 use bevy::prelude::*;
+
+/// Repository checkout root: the facade member lives one level below it and
+/// the shared `assets/` tree stays there.
+const REPO_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
 
 const VISUAL_WINDOW_TITLE: &str = "beuvy visual smoke";
 
@@ -38,15 +50,15 @@ fn main() {
 /// Relative artifact paths and asset lookups resolve against the checkout
 /// no matter which working directory launched the runner.
 fn anchor_startup() -> Result<(), String> {
-    std::env::set_current_dir(env!("CARGO_MANIFEST_DIR"))
-        .map_err(|e| format!("cannot anchor to {}: {e}", env!("CARGO_MANIFEST_DIR")))?;
+    std::env::set_current_dir(REPO_ROOT)
+        .map_err(|e| format!("cannot anchor to {REPO_ROOT}: {e}"))?;
     // Default the asset root to the checkout unless the caller overrode it
     // explicitly, so asset lookups resolve the same way for every launch.
     // SAFETY: runs here at process startup, before Bevy spawns any thread
     // that could observe the environment.
     if std::env::var_os("BEVY_ASSET_ROOT").is_none() {
         unsafe {
-            std::env::set_var("BEVY_ASSET_ROOT", env!("CARGO_MANIFEST_DIR"));
+            std::env::set_var("BEVY_ASSET_ROOT", REPO_ROOT);
         }
     }
     Ok(())

@@ -131,11 +131,15 @@ pub fn children_inside_panel(
         return Err(format!("panel '{panel_key}' has no bounds yet"));
     };
     for key in child_keys {
-        let Some(child) = find(entities, key) else { continue };
+        let Some(child) = find(entities, key) else {
+            continue;
+        };
         if !child.found {
             continue;
         }
-        let Some(bounds) = child.logical else { continue };
+        let Some(bounds) = child.logical else {
+            continue;
+        };
         if !rect_inside_scroll(&bounds, &panel_bounds) {
             return Err(format!(
                 "child '{key}' escapes panel '{panel_key}': \
@@ -155,10 +159,7 @@ pub fn children_inside_panel(
 }
 
 /// Date grid must hold 42 found cells with stable names.
-pub fn check_date_grid(
-    cells: &[DateCellRecord],
-    expected_prefix: &str,
-) -> Result<(), String> {
+pub fn check_date_grid(cells: &[DateCellRecord], expected_prefix: &str) -> Result<(), String> {
     if cells.len() != 42 {
         return Err(format!(
             "date grid has {} cells, want 42 in seven columns",
@@ -288,26 +289,73 @@ mod tests {
 
     #[test]
     fn scroll_panel_allows_bottom_overflow_but_not_side_escape() {
-        let panel = crate::manifest::LogicalBounds { x: 302.0, y: 477.0, width: 666.0, height: 300.0 };
-        let grid = crate::manifest::LogicalBounds { x: 302.0, y: 519.0, width: 656.0, height: 272.0 };
-        assert!(rect_inside_scroll(&grid, &panel), "scrollable 14px bottom overflow must pass");
-        let side = crate::manifest::LogicalBounds { x: 604.0, y: 519.0, width: 656.0, height: 272.0 };
-        assert!(!rect_inside_scroll(&side, &panel), "horizontal escape must fail");
-        let above = crate::manifest::LogicalBounds { x: 302.0, y: 400.0, width: 100.0, height: 20.0 };
+        let panel = crate::manifest::LogicalBounds {
+            x: 302.0,
+            y: 477.0,
+            width: 666.0,
+            height: 300.0,
+        };
+        let grid = crate::manifest::LogicalBounds {
+            x: 302.0,
+            y: 519.0,
+            width: 656.0,
+            height: 272.0,
+        };
+        assert!(
+            rect_inside_scroll(&grid, &panel),
+            "scrollable 14px bottom overflow must pass"
+        );
+        let side = crate::manifest::LogicalBounds {
+            x: 604.0,
+            y: 519.0,
+            width: 656.0,
+            height: 272.0,
+        };
+        assert!(
+            !rect_inside_scroll(&side, &panel),
+            "horizontal escape must fail"
+        );
+        let above = crate::manifest::LogicalBounds {
+            x: 302.0,
+            y: 400.0,
+            width: 100.0,
+            height: 20.0,
+        };
         assert!(!rect_inside_scroll(&above, &panel), "above-top must fail");
-        let far = crate::manifest::LogicalBounds { x: 302.0, y: 900.0, width: 90.0, height: 42.0 };
-        assert!(!rect_inside_scroll(&far, &panel), "starting past bottom must fail");
+        let far = crate::manifest::LogicalBounds {
+            x: 302.0,
+            y: 900.0,
+            width: 90.0,
+            height: 42.0,
+        };
+        assert!(
+            !rect_inside_scroll(&far, &panel),
+            "starting past bottom must fail"
+        );
     }
 
     #[test]
     fn date_grid_treats_hidden_zero_area_as_not_laid_out() {
         let mut hidden = cells("trip-date");
         for cell in &mut hidden {
-            cell.logical = Some(crate::manifest::LogicalBounds { x: 302.0, y: 429.0, width: 0.0, height: 0.0 });
+            cell.logical = Some(crate::manifest::LogicalBounds {
+                x: 302.0,
+                y: 429.0,
+                width: 0.0,
+                height: 0.0,
+            });
         }
-        assert!(check_date_grid(&hidden, "trip-date").is_ok(), "closed Display::None cells must pass");
+        assert!(
+            check_date_grid(&hidden, "trip-date").is_ok(),
+            "closed Display::None cells must pass"
+        );
         let mut bad = cells("trip-date");
-        bad[5].logical = Some(crate::manifest::LogicalBounds { x: 0.0, y: 0.0, width: -4.0, height: 10.0 });
+        bad[5].logical = Some(crate::manifest::LogicalBounds {
+            x: 0.0,
+            y: 0.0,
+            width: -4.0,
+            height: 10.0,
+        });
         assert!(check_date_grid(&bad, "trip-date").is_err());
     }
 }
