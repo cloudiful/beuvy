@@ -1,8 +1,8 @@
 use super::edit::TextEditState;
 use super::range::{spawn_range_fill, spawn_range_thumb, spawn_range_track};
 use super::text::{
-    apply_check_input_shape, default_input_node,
-    default_textarea_node, input_text_bundle, input_text_marker, input_text_node,
+    apply_check_input_shape, default_input_node, default_textarea_node, input_text_bundle,
+    input_text_marker, input_text_node,
 };
 use super::{
     AddInput, CheckboxMark, DisabledInput, InputCaret, InputClickState, InputField,
@@ -110,16 +110,20 @@ pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)
                     Name::new(add_input.name.clone()),
                     root_node,
                     Visibility::Visible,
-                    BackgroundColor(if matches!(add_input.input_type, InputType::Checkbox | InputType::Radio) {
-                        Color::WHITE
-                    } else {
-                        Color::NONE
-                    }),
-                    BorderColor::all(if matches!(add_input.input_type, InputType::Checkbox | InputType::Radio) {
-                        checkbox_border_color()
-                    } else {
-                        Color::NONE
-                    }),
+                    BackgroundColor(
+                        if matches!(add_input.input_type, InputType::Checkbox | InputType::Radio) {
+                            Color::WHITE
+                        } else {
+                            Color::NONE
+                        },
+                    ),
+                    BorderColor::all(
+                        if matches!(add_input.input_type, InputType::Checkbox | InputType::Radio) {
+                            checkbox_border_color()
+                        } else {
+                            Color::NONE
+                        },
+                    ),
                     InputField {
                         name: add_input.name.clone(),
                         input_type: add_input.input_type,
@@ -155,12 +159,9 @@ pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)
                         let thumb = spawn_range_thumb(world);
                         world.entity_mut(track).add_children(&[fill, thumb]);
                         world.entity_mut(input_entity).add_child(track);
-                        world.entity_mut(input_entity).insert(RangeState {
-                            track,
-                            fill,
-                            thumb,
-                            drag_start_value: 0.0,
-                        });
+                        world
+                            .entity_mut(input_entity)
+                            .insert(RangeState { track, fill, thumb });
                     });
                 } else if matches!(add_input.input_type, InputType::Checkbox | InputType::Radio) {
                     entity_commands.world_scope(|world| {
@@ -207,7 +208,9 @@ pub(super) fn add_input(mut commands: Commands, query: Query<(Entity, &AddInput)
                                     Visibility::Hidden,
                                 ))
                                 .id();
-                            world.entity_mut(indicator).add_children(&[short_stroke, long_stroke]);
+                            world
+                                .entity_mut(indicator)
+                                .add_children(&[short_stroke, long_stroke]);
                         }
                         world.entity_mut(input_entity).add_child(indicator);
                     });
