@@ -1,0 +1,171 @@
+use super::semantic::{
+    handle_form_button_clicks, handle_form_input_submits, handle_label_clicks,
+    sync_fieldset_disabled_states,
+};
+use super::state::{
+    DeclarativeActionMessage, DeclarativeDependencyIndex, DeclarativeDirtyBindings,
+    DeclarativeFormResetMessage, DeclarativeFormSubmitMessage,
+};
+use super::state::{DeclarativeRefRects, DeclarativeUiRuntimeValues};
+use super::sync::{
+    apply_declarative_local_state_assignments, clear_declarative_binding_changes,
+    collect_declarative_dirty_bindings, dispatch_activate_actions, dispatch_input_actions,
+    dispatch_scroll_actions, dispatch_select_change_actions, dispatch_submit_reset_actions,
+    dispatch_wheel_actions, handle_declarative_label_click, index_class_binding_dependencies,
+    index_disabled_binding_dependencies, index_field_value_binding_dependencies,
+    index_image_binding_dependencies, index_link_binding_dependencies,
+    index_ref_binding_dependencies, index_select_binding_dependencies,
+    index_style_binding_dependencies, index_text_binding_dependencies,
+    index_visibility_binding_dependencies, infer_wrapped_label_targets,
+    materialize_declarative_refs, sync_declarative_button_text_bindings,
+    sync_declarative_class_bindings, sync_declarative_disabled, sync_declarative_disabled_inputs,
+    sync_declarative_disabled_selects, sync_declarative_field_values,
+    sync_declarative_image_bindings, sync_declarative_link_bindings,
+    sync_declarative_link_text_bindings, sync_declarative_node_style_bindings,
+    sync_declarative_picker_disabled, sync_declarative_ref_rects, sync_declarative_select_bindings,
+    sync_declarative_text_bindings, sync_declarative_visibility,
+    write_date_picker_values_to_runtime_store, write_input_values_to_runtime_store,
+    write_select_values_to_runtime_store, write_time_picker_values_to_runtime_store,
+};
+use crate::ast::DeclarativeUiAsset;
+use crate::error::DeclarativeUiAssetLoadError;
+use crate::style::{BeuvyStyleSource, replace_style_source};
+use bevy::asset::{AssetLoader, LoadContext, io::Reader};
+use bevy::prelude::*;
+use bevy::reflect::TypePath;
+
+#[derive(Default, TypePath)]
+pub struct DeclarativeUiAssetLoader;
+
+impl AssetLoader for DeclarativeUiAssetLoader {
+    type Asset = DeclarativeUiAsset;
+    type Settings = ();
+    type Error = DeclarativeUiAssetLoadError;
+
+    async fn load(
+        &self,
+        reader: &mut dyn Reader,
+        _settings: &Self::Settings,
+        _load_context: &mut LoadContext<'_>,
+    ) -> Result<Self::Asset, Self::Error> {
+        let mut bytes = Vec::new();
+        reader.read_to_end(&mut bytes).await?;
+        let raw = std::str::from_utf8(&bytes)
+            .map_err(|error| DeclarativeUiAssetLoadError::InvalidUtf8(error.to_string()))?;
+        crate::parse_declarative_ui_asset(raw)
+    }
+
+    fn extensions(&self) -> &[&str] {
+        &["vue"]
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct DeclarativeUiPlugin {
+    style_source: Option<BeuvyStyleSource>,
+}
+
+impl DeclarativeUiPlugin {
+    pub fn with_style_source(style_source: BeuvyStyleSource) -> Self {
+        Self {
+            style_source: Some(style_source),
+        }
+    }
+}
+
+impl Plugin for DeclarativeUiPlugin {
+    fn build(&self, app: &mut App) {
+        if let Some(style_source) = &self.style_source {
+            app.insert_resource(style_source.clone());
+        } else {
+            app.init_resource::<BeuvyStyleSource>();
+        }
+        let style_source = app.world().resource::<BeuvyStyleSource>().clone();
+        replace_style_source(style_source);
+        app.init_asset::<DeclarativeUiAsset>()
+            .register_asset_loader(DeclarativeUiAssetLoader)
+            .init_resource::<DeclarativeUiRuntimeValues>()
+            .init_resource::<DeclarativeRefRects>()
+            .init_resource::<DeclarativeDependencyIndex>()
+            .init_resource::<DeclarativeDirtyBindings>()
+            .add_message::<DeclarativeActionMessage>()
+            .add_message::<DeclarativeFormSubmitMessage>()
+            .add_message::<DeclarativeFormResetMessage>()
+            .add_observer(dispatch_wheel_actions)
+            .add_systems(
+                Update,
+                (
+                    write_input_values_to_runtime_store,
+                    write_select_values_to_runtime_store.after(write_input_values_to_runtime_store),
+                    write_date_picker_values_to_runtime_store
+                        .after(write_select_values_to_runtime_store),
+                    write_time_picker_values_to_runtime_store
+                        .after(write_date_picker_values_to_runtime_store),
+                    infer_wrapped_label_targets.after(write_time_picker_values_to_runtime_store),
+                    handle_declarative_label_click.after(infer_wrapped_label_targets),
+                    apply_declarative_local_state_assignments.after(handle_declarative_label_click),
+                    materialize_declarative_refs.after(apply_declarative_local_state_assignments),
+                    sync_declarative_ref_rects.after(materialize_declarative_refs),
+                ),
+            )
+            .add_systems(
+                Update,
+                (
+                    index_text_binding_dependencies.after(sync_declarative_ref_rects),
+                    index_select_binding_dependencies.after(index_text_binding_dependencies),
+                    index_visibility_binding_dependencies.after(index_select_binding_dependencies),
+                    index_disabled_binding_dependencies
+                        .after(index_visibility_binding_dependencies),
+                    index_style_binding_dependencies.after(index_disabled_binding_dependencies),
+                    index_class_binding_dependencies.after(index_style_binding_dependencies),
+                    index_field_value_binding_dependencies.after(index_class_binding_dependencies),
+                    index_image_binding_dependencies.after(index_field_value_binding_dependencies),
+                    index_link_binding_dependencies.after(index_image_binding_dependencies),
+                    index_ref_binding_dependencies.after(index_link_binding_dependencies),
+                    collect_declarative_dirty_bindings.after(index_ref_binding_dependencies),
+                ),
+            )
+            .add_systems(
+                Update,
+                (
+                    sync_beuvy_style_source.after(collect_declarative_dirty_bindings),
+                    sync_fieldset_disabled_states.after(sync_beuvy_style_source),
+                    sync_declarative_visibility.after(sync_fieldset_disabled_states),
+                    sync_declarative_text_bindings.after(sync_declarative_visibility),
+                    sync_declarative_button_text_bindings.after(sync_declarative_text_bindings),
+                    sync_declarative_link_text_bindings
+                        .after(sync_declarative_button_text_bindings),
+                    sync_declarative_select_bindings.after(sync_declarative_link_text_bindings),
+                    sync_declarative_disabled.after(sync_declarative_select_bindings),
+                    sync_declarative_disabled_inputs.after(sync_declarative_disabled),
+                    sync_declarative_disabled_selects.after(sync_declarative_disabled_inputs),
+                    sync_declarative_picker_disabled.after(sync_declarative_disabled_selects),
+                    sync_declarative_field_values.after(sync_declarative_picker_disabled),
+                    sync_declarative_image_bindings.after(sync_declarative_field_values),
+                    sync_declarative_link_bindings.after(sync_declarative_image_bindings),
+                    sync_declarative_class_bindings.after(sync_declarative_link_bindings),
+                    sync_declarative_node_style_bindings.after(sync_declarative_class_bindings),
+                ),
+            )
+            .add_systems(
+                Update,
+                (
+                    handle_label_clicks.after(sync_declarative_node_style_bindings),
+                    handle_form_button_clicks.after(handle_label_clicks),
+                    handle_form_input_submits.after(handle_form_button_clicks),
+                    dispatch_activate_actions.after(handle_form_input_submits),
+                    dispatch_input_actions.after(dispatch_activate_actions),
+                    dispatch_select_change_actions.after(dispatch_input_actions),
+                    dispatch_scroll_actions.after(dispatch_select_change_actions),
+                    dispatch_submit_reset_actions.after(dispatch_scroll_actions),
+                    clear_declarative_binding_changes.after(dispatch_submit_reset_actions),
+                ),
+            );
+    }
+}
+
+fn sync_beuvy_style_source(source: Res<BeuvyStyleSource>) {
+    if source.is_changed() {
+        replace_style_source(source.clone());
+    }
+}

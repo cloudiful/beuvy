@@ -1,0 +1,51 @@
+[package]
+name = "beuvy"
+description = "Facade crate for beuvy-runtime plus optional declarative UI authoring."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../README.md"
+documentation = "https://docs.rs/beuvy"
+keywords = ["bevy", "ui", "gamedev", "declarative", "runtime"]
+categories = ["game-development", "gui", "parser-implementations"]
+exclude = ["assets/**", "target/**"]
+
+[features]
+default = ["runtime", "declarative"]
+runtime = ["dep:beuvy-runtime"]
+declarative = [
+    "runtime",
+    "dep:bevy",
+    "dep:beuvy-components",
+    "dep:beuvy-declarative",
+]
+dsl = ["declarative"]
+vue = ["declarative"]
+automation = ["declarative", "beuvy-automation/automation"]
+devtools = ["automation"]
+
+[dependencies]
+bevy = { workspace = true, optional = true }
+beuvy-automation = { workspace = true, optional = true }
+beuvy-components = { workspace = true, optional = true }
+beuvy-declarative = { workspace = true, optional = true }
+beuvy-runtime = { workspace = true, optional = true }
+
+[[example]]
+name = "declarative_vue"
+required-features = ["declarative"]
+
+[[example]]
+name = "visual_picker"
+path = "examples/visual_picker/main.rs"
+required-features = ["declarative"]
+
+[[example]]
+name = "automation_brp"
+required-features = ["automation"]
+
+[dev-dependencies]
+beuvy-automation = { workspace = true }

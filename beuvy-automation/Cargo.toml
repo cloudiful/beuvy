@@ -1,0 +1,28 @@
+[package]
+name = "beuvy-automation"
+description = "In-process semantic UI automation foundation for Beuvy."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[features]
+default = []
+automation = [
+    "dep:bevy_brp_extras",
+    "dep:bevy_remote",
+    "dep:serde",
+    "dep:serde_json",
+]
+devtools = ["automation"]
+
+[dependencies]
+beuvy-declarative = { workspace = true }
+beuvy-runtime = { workspace = true }
+bevy = { workspace = true }
+bevy_brp_extras = { workspace = true, optional = true }
+bevy_remote = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
