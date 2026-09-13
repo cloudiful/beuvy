@@ -151,8 +151,8 @@ for the generated file responsibilities, the supported SFC subset, the
 `require-node.js` preflight rationale, and the version pairing.
 
 A two-page, three-action fixture lives in
-[`examples/codegen_minimal/`](./examples/codegen_minimal/): run
-`cargo run --example codegen_minimal` for a temp build, or add `--write-fixture`
+[`beuvy-codegen/examples/codegen_minimal/`](./beuvy-codegen/examples/codegen_minimal/): run
+`cargo run -p beuvy-codegen --example codegen_minimal` for a temp build, or add `--write-fixture`
 to refresh the checked-in output.
 
 ## Range inputs
@@ -175,8 +175,8 @@ documented in [`beuvy-components/README.md`](./beuvy-components/README.md).
 
 Manifest versions are workspace-inherited in [`Cargo.toml`](./Cargo.toml). Before
 publishing, the workspace version must equal the release tag without its leading
-`v` (tag `vX.Y.Z` -> manifest `X.Y.Z`). `beuvy-codegen` is versioned
-independently; see its README for the pairing. Publishing and tagging are a
+`v` (tag `vX.Y.Z` -> manifest `X.Y.Z`). `beuvy-codegen` tracks the workspace version
+(`version.workspace = true`); see its README for the pairing. Publishing and tagging are a
 separate, explicitly authorized step.
 
 ## License
