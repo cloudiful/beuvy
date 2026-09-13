@@ -9,7 +9,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.5.3"
 edition = "2024"
 rust-version = "1.98"
 license = "Apache-2.0"
@@ -17,10 +17,10 @@ repository = "https://github.com/cloudiful/beuvy"
 homepage = "https://github.com/cloudiful/beuvy"
 
 [workspace.dependencies]
-beuvy-automation = { version = "0.2.0", path = "beuvy-automation" }
-beuvy-components = { version = "0.2.0", path = "beuvy-components" }
-beuvy-declarative = { version = "0.2.0", path = "beuvy-declarative" }
-beuvy-runtime = { version = "0.2.0", path = "beuvy-runtime" }
+beuvy-automation = { version = "0.5.3", path = "beuvy-automation" }
+beuvy-components = { version = "0.5.3", path = "beuvy-components" }
+beuvy-declarative = { version = "0.5.3", path = "beuvy-declarative" }
+beuvy-runtime = { version = "0.5.3", path = "beuvy-runtime" }
 bevy = { version = "0.19.0", features = ["debug"] }
 bevy_brp_extras = "0.22.6"
 bevy_remote = "0.19.1"

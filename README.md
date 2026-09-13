@@ -28,13 +28,13 @@ SFC is authoring syntax, not an execution environment.
 
 | beuvy | bevy | MSRV |
 | --- | --- | --- |
-| 0.2 | 0.19 | 1.98 |
+| 0.5 | 0.19 | 1.98 |
 
 ## Install
 
 ```toml
 [dependencies]
-beuvy = "0.2.0"
+beuvy = "0.5.3"
 ```
 
 Features:
@@ -45,7 +45,7 @@ Features:
 
 ```toml
 [dependencies]
-beuvy = { version = "0.2.0", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.5.3", default-features = false, features = ["runtime"] }
 ```
 
 Crate docs: [`beuvy-runtime/README.md`](./beuvy-runtime/README.md),
