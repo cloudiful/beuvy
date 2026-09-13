@@ -23,6 +23,8 @@ mod runner_tests;
 #[cfg(test)]
 mod runner_tick_tests;
 mod scenarios;
+mod select_fixture;
+mod select_flow;
 #[cfg(test)]
 mod window_tests;
 
@@ -67,6 +69,9 @@ fn anchor_startup() -> Result<(), String> {
 fn run() -> Result<(), String> {
     let config = parse_args()?;
     let scenario = driver::Scenario::parse(&config.scenario)?;
+    if scenario == driver::Scenario::SelectFlow {
+        return select_flow::run(config);
+    }
     capture::prepare_current_dir(&config.artifact_dir)
         .map_err(|e| format!("cannot prepare {}: {e}", config.artifact_dir.display()))?;
     eprintln!(

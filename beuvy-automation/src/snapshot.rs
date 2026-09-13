@@ -3,6 +3,7 @@ use crate::lookup::{find_select, input_value, is_disabled};
 use crate::registry::UiRefRegistry;
 use crate::selector::UiSelector;
 use beuvy_declarative::DeclarativeRefRects;
+use beuvy_runtime::focus::UiFocused;
 use beuvy_runtime::input::InputField;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
@@ -26,6 +27,7 @@ pub struct UiSnapshot {
     pub role: Option<String>,
     pub visible: bool,
     pub enabled: bool,
+    pub focused: bool,
     pub open: Option<bool>,
     pub value: Option<String>,
     pub bounds: Option<UiBounds>,
@@ -48,6 +50,7 @@ pub(crate) fn build_snapshot(world: &mut World, selector: &UiSelector) -> Option
         .or_else(|| world.get::<InputField>(entity).map(input_value));
     let visible = is_visible(world, entity);
     let enabled = !is_disabled(world, entity);
+    let focused = world.get::<UiFocused>(entity).is_some();
     let bounds = ref_id
         .as_deref()
         .and_then(|ref_id| ref_bounds(world, ref_id))
@@ -62,6 +65,7 @@ pub(crate) fn build_snapshot(world: &mut World, selector: &UiSelector) -> Option
         role,
         visible,
         enabled,
+        focused,
         open,
         value,
         bounds,

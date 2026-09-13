@@ -12,6 +12,7 @@ pub const SCENARIO_DATE_SELECT: &str = "date-select";
 pub const SCENARIO_TIME_OPEN: &str = "time-open";
 pub const SCENARIO_DISABLED: &str = "disabled";
 pub const SCENARIO_SCROLL_THEN_OPEN: &str = "scroll-then-open";
+pub const SCENARIO_SELECT_FLOW: &str = "select-flow";
 pub const SUPPORTED_SCENARIOS: &[&str] = &[
     SCENARIO_INITIAL,
     SCENARIO_DATE_OPEN,
@@ -19,6 +20,7 @@ pub const SUPPORTED_SCENARIOS: &[&str] = &[
     SCENARIO_TIME_OPEN,
     SCENARIO_DISABLED,
     SCENARIO_SCROLL_THEN_OPEN,
+    SCENARIO_SELECT_FLOW,
 ];
 pub const DATE_PICKER_NAME: &str = "trip-date";
 pub const TIME_PICKER_NAME: &str = "trip-time";
@@ -40,6 +42,7 @@ pub enum Scenario {
     TimeOpen,
     Disabled,
     ScrollThenOpen,
+    SelectFlow,
 }
 impl Scenario {
     pub fn parse(raw: &str) -> Result<Self, String> {
@@ -50,6 +53,7 @@ impl Scenario {
             SCENARIO_TIME_OPEN => Ok(Self::TimeOpen),
             SCENARIO_DISABLED => Ok(Self::Disabled),
             SCENARIO_SCROLL_THEN_OPEN => Ok(Self::ScrollThenOpen),
+            SCENARIO_SELECT_FLOW => Ok(Self::SelectFlow),
             _ => Err(format!("unsupported scenario '{raw}'; {}", scenario_help())),
         }
     }
@@ -61,11 +65,12 @@ impl Scenario {
             Self::TimeOpen => SCENARIO_TIME_OPEN,
             Self::Disabled => SCENARIO_DISABLED,
             Self::ScrollThenOpen => SCENARIO_SCROLL_THEN_OPEN,
+            Self::SelectFlow => SCENARIO_SELECT_FLOW,
         }
     }
     #[allow(dead_code)]
     pub fn needs_drive(self) -> bool {
-        !matches!(self, Self::Initial | Self::Disabled)
+        !matches!(self, Self::Initial | Self::Disabled | Self::SelectFlow)
     }
 }
 #[derive(Resource, Debug)]
@@ -312,6 +317,8 @@ pub fn tick_semantic_driver(
                 driver.error = Some("scroll-then-open emit failed".to_string());
             }
         }
+        // `select-flow` runs through the semantic testkit, never this driver.
+        Scenario::SelectFlow => {}
     }
 }
 #[cfg(test)]
@@ -474,6 +481,7 @@ mod tests {
             ("time-open", Scenario::TimeOpen),
             ("disabled", Scenario::Disabled),
             ("scroll-then-open", Scenario::ScrollThenOpen),
+            ("select-flow", Scenario::SelectFlow),
         ] {
             assert_eq!(Scenario::parse(raw), Ok(want));
             assert_eq!(want.as_str(), raw);

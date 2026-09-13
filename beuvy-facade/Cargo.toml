@@ -46,3 +46,6 @@ required-features = ["declarative"]
 [[example]]
 name = "automation_brp"
 required-features = ["automation"]
+
+[dev-dependencies]
+beuvy-automation = { workspace = true }

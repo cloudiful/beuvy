@@ -28,6 +28,7 @@ mod plugin;
 mod registry;
 mod selector;
 mod snapshot;
+pub mod testing;
 
 pub use action::{UiAction, UiActionJournal, UiActionRecord, UiActionRequest, UiEffect};
 pub use handle::UiHandle;
