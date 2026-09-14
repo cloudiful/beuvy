@@ -32,7 +32,7 @@ pub mod testing;
 
 pub use action::{UiAction, UiActionJournal, UiActionRecord, UiActionRequest, UiEffect};
 pub use handle::UiHandle;
-pub use plugin::UiAutomationPlugin;
+pub use plugin::{UiAutomationPlugin, UiFrameCounter};
 pub use registry::{UiRefEntry, UiRefRegistry, UiTestId};
 pub use selector::UiSelector;
 pub use snapshot::{UiBounds, UiSnapshot};

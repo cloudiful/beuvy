@@ -123,6 +123,9 @@ mod tests {
             open: Some(true),
             value: Some("en".to_string()),
             bounds: None,
+            rotation: None,
+            z_index: None,
+            frames_elapsed: 0,
             emitted_actions: Vec::new(),
         }
     }

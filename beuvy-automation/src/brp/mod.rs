@@ -15,6 +15,7 @@
 //! - `beuvy/ui/inspect` — list resolvable targets, optional `target` filter.
 //! - `beuvy/ui/action` — `{ target, action, value? }`, `action` is whitelisted.
 //! - `beuvy/ui/snapshot` — structured read-only state for `{ target }`.
+//! - `beuvy/ui/tree` — one snapshot per registered target plus `skipped` count.
 //! - `beuvy/ui/screenshot` — alias of `brp_extras/screenshot` when the extras
 //!   plugin is present; screenshot capture itself is never reimplemented here.
 //!
@@ -26,6 +27,7 @@ mod inspect;
 mod params;
 mod plugin;
 mod snapshot;
+mod tree;
 
 pub use bevy_brp_extras::BrpExtrasPlugin;
 pub use bevy_remote::http::RemoteHttpPlugin;
@@ -51,6 +53,8 @@ pub const UI_INSPECT_METHOD: &str = "beuvy/ui/inspect";
 pub const UI_ACTION_METHOD: &str = "beuvy/ui/action";
 /// BRP method returning the structured snapshot of a target.
 pub const UI_SNAPSHOT_METHOD: &str = "beuvy/ui/snapshot";
+/// BRP method returning one snapshot per registered target plus `skipped` count.
+pub const UI_TREE_METHOD: &str = "beuvy/ui/tree";
 /// BRP alias method for the reused `brp_extras/screenshot` verb.
 pub const UI_SCREENSHOT_METHOD: &str = "beuvy/ui/screenshot";
 

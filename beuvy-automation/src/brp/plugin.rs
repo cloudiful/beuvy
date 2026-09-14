@@ -1,9 +1,10 @@
 use super::action::action_handler;
 use super::inspect::inspect_handler;
 use super::snapshot::snapshot_handler;
+use super::tree::tree_handler;
 use super::{
     EXTRAS_SCREENSHOT_METHOD, UI_ACTION_METHOD, UI_INSPECT_METHOD, UI_SCREENSHOT_METHOD,
-    UI_SNAPSHOT_METHOD,
+    UI_SNAPSHOT_METHOD, UI_TREE_METHOD,
 };
 use bevy::prelude::*;
 use bevy_remote::{RemoteMethodSystemId, RemoteMethods, RemotePlugin};
@@ -61,6 +62,10 @@ fn register_beuvy_methods(world: &mut World) {
             UI_SNAPSHOT_METHOD,
             RemoteMethodSystemId::Instant(world.register_system(snapshot_handler)),
         ),
+        (
+            UI_TREE_METHOD,
+            RemoteMethodSystemId::Instant(world.register_system(tree_handler)),
+        ),
     ];
     let mut remote_methods = world.resource_mut::<RemoteMethods>();
     for (name, system_id) in methods {
@@ -113,6 +118,7 @@ mod tests {
         assert!(methods.iter().any(|name| name == UI_INSPECT_METHOD));
         assert!(methods.iter().any(|name| name == UI_ACTION_METHOD));
         assert!(methods.iter().any(|name| name == UI_SNAPSHOT_METHOD));
+        assert!(methods.iter().any(|name| name == UI_TREE_METHOD));
         assert!(methods.iter().any(|name| name == "world.get_components"));
         assert!(!methods.iter().any(|name| name == "world.mutate_components"));
         assert!(!methods.iter().any(|name| name == "world.insert_components"));
