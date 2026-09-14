@@ -12,12 +12,12 @@ Bevy runtime never depends on it and it carries no game concepts.
 ## Version compatibility
 
 `beuvy-codegen` tracks the workspace version (`version.workspace = true`,
-currently `0.5.3`) and never links into the runtime dependency graph. The
-current Beuvy runtime line is `v0.5.x` (GPMO pins `v0.5.3`).
+currently `0.6.0`) and never links into the runtime dependency graph. The
+current Beuvy runtime line is `v0.6.x` (GPMO pins `v0.6.0`).
 
 | Beuvy runtime (git tag) | beuvy-codegen | TypeScript toolchain |
 | --- | --- | --- |
-| v0.5.x | 0.5.x (workspace) | vue/compiler-sfc `^3.5.42`, postcss `^8.5.28`, tailwindcss `^4.3.3`, typescript `^6.0.3`, vue-tsc `^3.3.11` |
+| v0.6.x | 0.6.x (workspace) | vue/compiler-sfc `^3.5.42`, postcss `^8.5.28`, tailwindcss `^4.3.3`, typescript `^6.0.3`, vue-tsc `^3.3.11` |
 
 The toolchain versions above are pinned in the generated `package.json`.
 

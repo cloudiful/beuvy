@@ -27,13 +27,13 @@
 
 | beuvy | bevy | MSRV |
 | --- | --- | --- |
-| 0.5 | 0.19 | 1.98 |
+| 0.6 | 0.19 | 1.98 |
 
 ## 安装
 
 ```toml
 [dependencies]
-beuvy = "0.5.3"
+beuvy = "0.6.0"
 ```
 
 Feature：
@@ -44,7 +44,7 @@ Feature：
 
 ```toml
 [dependencies]
-beuvy = { version = "0.5.3", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.6.0", default-features = false, features = ["runtime"] }
 ```
 
 crate 文档：[`beuvy-runtime/README.md`](./beuvy-runtime/README.md)、

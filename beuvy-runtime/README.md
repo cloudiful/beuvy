@@ -38,21 +38,21 @@ fn spawn_popup(commands: &mut Commands, anchor: Entity) -> Entity {
 
 | beuvy-runtime | bevy | MSRV |
 | --- | --- | --- |
-| 0.5 | 0.19 | 1.98 |
+| 0.6 | 0.19 | 1.98 |
 
 ## Install
 
 ```toml
 [dependencies]
 bevy = "0.19.0"
-beuvy-runtime = "0.5.3"
+beuvy-runtime = "0.6.0"
 ```
 
 Via the facade crate:
 
 ```toml
 [dependencies]
-beuvy = { version = "0.5.3", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.6.0", default-features = false, features = ["runtime"] }
 ```
 
 ## Usage
