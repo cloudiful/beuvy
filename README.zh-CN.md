@@ -33,7 +33,7 @@
 
 ```toml
 [dependencies]
-beuvy = "0.6.1"
+beuvy = "0.6.2"
 ```
 
 Feature：
@@ -44,7 +44,7 @@ Feature：
 
 ```toml
 [dependencies]
-beuvy = { version = "0.6.1", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.6.2", default-features = false, features = ["runtime"] }
 ```
 
 crate 文档：[`beuvy-runtime/README.md`](./beuvy-runtime/README.md)、

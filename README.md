@@ -34,7 +34,7 @@ SFC is authoring syntax, not an execution environment.
 
 ```toml
 [dependencies]
-beuvy = "0.6.1"
+beuvy = "0.6.2"
 ```
 
 Features:
@@ -45,7 +45,7 @@ Features:
 
 ```toml
 [dependencies]
-beuvy = { version = "0.6.1", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.6.2", default-features = false, features = ["runtime"] }
 ```
 
 Crate docs: [`beuvy-runtime/README.md`](./beuvy-runtime/README.md),
