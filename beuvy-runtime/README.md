@@ -45,14 +45,14 @@ fn spawn_popup(commands: &mut Commands, anchor: Entity) -> Entity {
 ```toml
 [dependencies]
 bevy = "0.19.0"
-beuvy-runtime = "0.6.0"
+beuvy-runtime = "0.6.1"
 ```
 
 Via the facade crate:
 
 ```toml
 [dependencies]
-beuvy = { version = "0.6.0", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.6.1", default-features = false, features = ["runtime"] }
 ```
 
 ## Usage
