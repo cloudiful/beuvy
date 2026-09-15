@@ -20,6 +20,7 @@ pub(crate) fn sync_select_semantics(
         Query<&mut Select>,
     )>,
     trigger_labels: Query<&ButtonLabel>,
+    added_trigger_labels: Query<&SelectTrigger, Added<ButtonLabel>>,
     disabled_buttons: Query<Has<DisabledButton>, With<Button>>,
     mut panel_nodes: Query<&mut Node, With<SelectPanel>>,
 ) {
@@ -31,6 +32,9 @@ pub(crate) fn sync_select_semantics(
     } else {
         select_queries.p1().iter().collect::<Vec<_>>()
     };
+    for trigger in &added_trigger_labels {
+        dirty.push(trigger.select);
+    }
     dirty.sort_unstable();
     dirty.dedup();
 

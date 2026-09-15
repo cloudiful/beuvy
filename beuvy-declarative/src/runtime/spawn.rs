@@ -16,7 +16,7 @@ use super::state::{
     DeclarativeUiSlot,
 };
 use super::style::{DeclarativeEntityInsert, apply_node_style, insert_runtime_visuals};
-use super::text::{build_add_text, content_has_dynamic_bindings};
+use super::text::{build_add_text, content_has_dynamic_bindings, content_needs_select_tracking};
 use crate::ast::*;
 use crate::style::text_primary_color;
 use crate::value::UiValue;
@@ -634,7 +634,7 @@ fn build_spawned_node(
             entity.insert_component(DeclarativeExplicitDisabled(*disabled));
             if options
                 .iter()
-                .any(|option| content_has_dynamic_bindings(&option.content))
+                .any(|option| content_needs_select_tracking(&option.content))
             {
                 entity.insert_component(DeclarativeSelectTextBindings(options.clone()));
             }

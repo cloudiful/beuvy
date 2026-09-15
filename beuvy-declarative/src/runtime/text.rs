@@ -87,6 +87,13 @@ pub(crate) fn content_has_dynamic_bindings(content: &DeclarativeUiTextContent) -
     }
 }
 
+pub(crate) fn content_needs_select_tracking(content: &DeclarativeUiTextContent) -> bool {
+    match content {
+        DeclarativeUiTextContent::I18n { .. } => true,
+        _ => content_has_dynamic_bindings(content),
+    }
+}
+
 pub(crate) fn resolve_text_content(
     content: &DeclarativeUiTextContent,
     mut resolve_string: impl FnMut(&str) -> Option<String>,
@@ -230,5 +237,31 @@ fn text_parts_from_resolved(
         ResolvedTextContent::Plain(text) => (text, None, None),
         ResolvedTextContent::Localized(key) => (String::new(), Some(key), None),
         ResolvedTextContent::LocalizedFormat(format) => (String::new(), None, Some(format)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn static_i18n_option_needs_select_tracking() {
+        let static_i18n = DeclarativeUiTextContent::I18n {
+            key: DeclarativeTextKeySource::Static("common.locale_name.en".to_string()),
+            localized_text_args: vec![],
+        };
+        assert!(content_needs_select_tracking(&static_i18n));
+        assert!(!content_has_dynamic_bindings(&static_i18n));
+
+        let binding_i18n = DeclarativeUiTextContent::I18n {
+            key: DeclarativeTextKeySource::Binding("key_path".to_string()),
+            localized_text_args: vec![],
+        };
+        assert!(content_needs_select_tracking(&binding_i18n));
+
+        let plain = DeclarativeUiTextContent::Static {
+            text: "English".to_string(),
+        };
+        assert!(!content_needs_select_tracking(&plain));
     }
 }

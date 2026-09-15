@@ -1,8 +1,13 @@
+use super::sync_select_semantics;
+use crate::button::ButtonLabel;
 use crate::popup::{PopupPanel, sync_popup_panel_placement};
-use crate::select::model::{Select, SelectPanel, SelectTrigger};
+use crate::select::model::{Select, SelectOptionState, SelectPanel, SelectTrigger};
 use bevy::prelude::*;
 use bevy::ui::Val::{Auto, Px};
 use bevy::window::PrimaryWindow;
+use bevy_localization::{
+    LocaleSource, Localization, LocalizationDefinition, TextKey, register_definition,
+};
 
 fn computed_node(width: f32, height: f32) -> ComputedNode {
     ComputedNode {
@@ -203,5 +208,98 @@ fn select_panel_placement_preserves_scroll_position() {
         app.world().get::<ScrollPosition>(panel).expect("scroll").0,
         Vec2::new(0.0, 24.0),
         "placement must not reset ScrollPosition"
+    );
+}
+
+static TRIGGER_TEST_KEYS: &[TextKey] = &[
+    TextKey::new("common.locale_name.en"),
+    TextKey::new("common.locale_name.zh"),
+];
+static TRIGGER_TEST_SOURCES: &[LocaleSource] = &[
+    LocaleSource {
+        locale: "en",
+        namespace: "common",
+        contents: "[locale_name]\nen = \"English\"\nzh = \"Chinese\"\n",
+    },
+    LocaleSource {
+        locale: "zh",
+        namespace: "common",
+        contents: "[locale_name]\nen = \"英语\"\nzh = \"中文\"\n",
+    },
+];
+static TRIGGER_TEST_DEFINITION: LocalizationDefinition = LocalizationDefinition {
+    fallback_locale: "en",
+    locales: &["en", "zh"],
+    sources: TRIGGER_TEST_SOURCES,
+    keys: TRIGGER_TEST_KEYS,
+};
+
+#[test]
+fn select_trigger_fills_localized_label_when_button_label_arrives_late() {
+    register_definition(&TRIGGER_TEST_DEFINITION);
+    let localization =
+        Localization::from_definition(&TRIGGER_TEST_DEFINITION).expect("test locales load");
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins)
+        .insert_resource(localization)
+        .add_systems(Update, sync_select_semantics);
+
+    let select_entity = app.world_mut().spawn_empty().id();
+    let trigger = app
+        .world_mut()
+        .spawn(SelectTrigger {
+            select: select_entity,
+        })
+        .id();
+    let trigger_label = app.world_mut().spawn(Text::new("")).id();
+    let option_label = app.world_mut().spawn(Text::new("")).id();
+    let option_entity = app
+        .world_mut()
+        .spawn(ButtonLabel {
+            entity: option_label,
+        })
+        .id();
+    let panel = app.world_mut().spawn((SelectPanel, Node::default())).id();
+    app.world_mut().entity_mut(select_entity).insert(Select {
+        name: "language".to_string(),
+        value: "en".to_string(),
+        initial_value: "en".to_string(),
+        options: vec![SelectOptionState {
+            entity: option_entity,
+            value: "en".to_string(),
+            text: String::new(),
+            localized_text: Some(TextKey::new("common.locale_name.en")),
+            localized_text_format: None,
+            disabled: false,
+        }],
+        panel,
+        trigger,
+        chevron_glyph: Entity::PLACEHOLDER,
+        open: false,
+        disabled: false,
+    });
+
+    // First frame: trigger has no ButtonLabel yet, label cannot be filled.
+    app.update();
+    assert!(
+        app.world().get::<ButtonLabel>(trigger).is_none(),
+        "trigger starts without ButtonLabel to reproduce the race"
+    );
+
+    // Late arrival of ButtonLabel (add_button runs after add_select).
+    app.world_mut().clear_trackers();
+    app.world_mut().entity_mut(trigger).insert(ButtonLabel {
+        entity: trigger_label,
+    });
+    app.update();
+
+    let text = app
+        .world()
+        .get::<Text>(trigger_label)
+        .expect("trigger label text");
+    assert_eq!(
+        text.0.as_str(),
+        "English",
+        "late ButtonLabel must still get the localized trigger text"
     );
 }

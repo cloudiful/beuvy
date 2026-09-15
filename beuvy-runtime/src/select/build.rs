@@ -99,11 +99,20 @@ pub(crate) fn add_select(mut commands: Commands, query: Query<(Entity, &AddSelec
     }
 }
 
+fn selected_trigger_option(add_select: &AddSelect) -> Option<&AddSelectOption> {
+    add_select
+        .options
+        .iter()
+        .find(|option| option.value == add_select.value)
+        .or_else(|| add_select.options.first())
+}
+
 fn spawn_select_trigger(
     entity_commands: &mut EntityWorldMut,
     select_entity: Entity,
     add_select: &AddSelect,
 ) -> Entity {
+    let selected = selected_trigger_option(add_select);
     entity_commands.world_scope(|world| {
         world
             .spawn((
@@ -112,7 +121,12 @@ fn spawn_select_trigger(
                 },
                 AddButton {
                     name: format!("{}_trigger", add_select.name),
-                    text: selected_trigger_text(add_select),
+                    text: selected
+                        .map(|option| option.text.clone())
+                        .unwrap_or_else(|| add_select.value.clone()),
+                    localized_text: selected.and_then(|option| option.localized_text),
+                    localized_text_format: selected
+                        .and_then(|option| option.localized_text_format.clone()),
                     disabled: add_select.disabled,
                     class: Some(merge_classes(
                         DEFAULT_SELECT_TRIGGER_CLASS,
@@ -321,16 +335,6 @@ fn spawn_select_option(
     option_entity
 }
 
-fn selected_trigger_text(add_select: &AddSelect) -> String {
-    add_select
-        .options
-        .iter()
-        .find(|option| option.value == add_select.value)
-        .map(|option| option.text.clone())
-        .or_else(|| add_select.options.first().map(|option| option.text.clone()))
-        .unwrap_or_else(|| add_select.value.clone())
-}
-
 pub(crate) fn rebuild_select_options_runtime(
     world: &mut World,
     select_entity: Entity,
@@ -376,5 +380,49 @@ pub(crate) fn rebuild_select_options_runtime(
         if let Some(mut select_component) = select_entity_mut.get_mut::<Select>() {
             select_component.options = rebuilt;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy_localization::TextKey;
+
+    fn option_with_key(value: &str, key: TextKey) -> AddSelectOption {
+        AddSelectOption {
+            name: format!("lang_{value}_option"),
+            value: value.to_string(),
+            text: String::new(),
+            localized_text: Some(key),
+            localized_text_format: None,
+            disabled: false,
+        }
+    }
+
+    #[test]
+    fn select_trigger_inherits_localized_text() {
+        // Keys are copy handles; content equality is by id string.
+        let en = TextKey::new("common.locale_name.en");
+        let zh = TextKey::new("common.locale_name.zh");
+        let add_select = AddSelect {
+            name: "language".to_string(),
+            value: "zh".to_string(),
+            options: vec![option_with_key("en", en), option_with_key("zh", zh)],
+            ..Default::default()
+        };
+
+        let selected = selected_trigger_option(&add_select).expect("zh option selected");
+        assert_eq!(selected.value, "zh");
+        assert_eq!(selected.text, "");
+        assert_eq!(selected.localized_text, Some(zh));
+
+        // Fallback to first option when value matches nothing.
+        let fallback = AddSelect {
+            value: "fr".to_string(),
+            ..add_select.clone()
+        };
+        let selected = selected_trigger_option(&fallback).expect("fallback to first");
+        assert_eq!(selected.value, "en");
+        assert_eq!(selected.localized_text, Some(en));
     }
 }
