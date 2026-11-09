@@ -139,7 +139,7 @@ pub(crate) fn sync_range_visuals(
 }
 
 pub(super) fn range_track_press(
-    mut event: On<Pointer<Press>>,
+    mut event: On<PointerPress>,
     tracks: Query<(&RangeTrack, &ComputedNode, &UiGlobalTransform)>,
     mut fields: Query<(&mut InputField, Has<DisabledInput>)>,
     range_states: Query<&RangeState>,
@@ -164,17 +164,12 @@ pub(super) fn range_track_press(
         .get(range_state.thumb)
         .map(computed_node_logical_width)
         .unwrap_or_else(|_| range_thumb_size());
-    let value = range_value_from_pointer(
-        event.pointer_location.position,
-        node,
-        transform,
-        &field,
-        thumb_size,
-    );
+    let value =
+        range_value_from_pointer(event.pointer.position, node, transform, &field, thumb_size);
     commit_range_value(track.input, &mut field, value, &mut value_changed);
 }
 
-pub(super) fn range_track_drag_start(mut event: On<Pointer<DragStart>>) {
+pub(super) fn range_track_drag_start(mut event: On<PointerDragStart>) {
     if event.button != PointerButton::Primary {
         return;
     }
@@ -182,7 +177,7 @@ pub(super) fn range_track_drag_start(mut event: On<Pointer<DragStart>>) {
 }
 
 pub(super) fn range_track_drag(
-    mut event: On<Pointer<Drag>>,
+    mut event: On<PointerDrag>,
     tracks: Query<(&RangeTrack, &ComputedNode, &UiGlobalTransform)>,
     mut fields: Query<(&mut InputField, Has<DisabledInput>)>,
     range_states: Query<&RangeState>,
@@ -207,17 +202,12 @@ pub(super) fn range_track_drag(
         .get(range_state.thumb)
         .map(computed_node_logical_width)
         .unwrap_or_else(|_| range_thumb_size());
-    let value = range_value_from_pointer(
-        event.pointer_location.position,
-        node,
-        transform,
-        &field,
-        thumb_size,
-    );
+    let value =
+        range_value_from_pointer(event.pointer.position, node, transform, &field, thumb_size);
     commit_range_value(track.input, &mut field, value, &mut value_changed);
 }
 
-pub(super) fn range_track_drag_end(mut event: On<Pointer<DragEnd>>) {
+pub(super) fn range_track_drag_end(mut event: On<PointerDragEnd>) {
     if event.button != PointerButton::Primary {
         return;
     }

@@ -13,7 +13,7 @@ use crate::support;
 use beuvy_automation::UiAutomationPlugin;
 use beuvy_automation::testing::{SCENARIO_SELECT_FLOW, UiTestDriver};
 use bevy::prelude::*;
-use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+use bevy::render::view::window::screenshot::{Screenshot, ScreenshotCaptured};
 use std::path::PathBuf;
 
 const WINDOW_TITLE: &str = "beuvy select-flow smoke";

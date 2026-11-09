@@ -5,6 +5,7 @@
 //! - custom `--artifact-dir` must stay inside `target/visual-smoke`
 //! - remove exactly that directory at run start, then recreate it
 //! - retain it on failure for AI/visual review, remove it on success
+//!   (`--keep-artifacts` keeps it on success for PR review)
 //! - bound total bytes (50 MB) and screenshot count so runs stay small
 //! - always log the exact artifact paths so failures are actionable
 
@@ -15,7 +16,8 @@ use std::path::{Component, Path, PathBuf};
 /// Root namespace for all visual artifacts. Cleanup never escapes it.
 pub const ARTIFACT_ROOT: &str = "target/visual-smoke";
 
-/// Default run directory. Success removes it; failure keeps it.
+/// Default run directory. Success removes it unless `--keep-artifacts`;
+/// failure keeps it.
 pub const DEFAULT_CURRENT_DIR: &str = "target/visual-smoke/current";
 /// Total artifact budget for one run (matches issue guidance: 50 MB).
 pub const MAX_ARTIFACT_BYTES: u64 = 50 * 1024 * 1024;

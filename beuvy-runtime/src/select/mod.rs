@@ -37,7 +37,7 @@ impl Plugin for SelectPlugin {
         if !app.is_plugin_added::<crate::popup::PopupPlugin>() {
             app.add_plugins(crate::popup::PopupPlugin);
         }
-        app.add_message::<Pointer<Click>>()
+        app.add_message::<PointerClick>()
             .add_message::<SelectValueChangedMessage>()
             .add_systems(Update, add_select.after(FormItemSet::Build))
             .add_systems(

@@ -83,9 +83,12 @@ fn parse_text_size_value(
 ) -> Result<f32, ParseUtilityError> {
     match parse_numeric_value(config, token, unwrap_arbitrary_value(raw))? {
         UtilityVal::Px(value) => Ok(value),
-        UtilityVal::Percent(_) | UtilityVal::Vw(_) | UtilityVal::Vh(_) | UtilityVal::Auto => {
-            Err(ParseUtilityError::new(token, "invalid text size value"))
-        }
+        UtilityVal::Percent(_)
+        | UtilityVal::Vw(_)
+        | UtilityVal::Vh(_)
+        | UtilityVal::Em(_)
+        | UtilityVal::Rem(_)
+        | UtilityVal::Auto => Err(ParseUtilityError::new(token, "invalid text size value")),
     }
 }
 

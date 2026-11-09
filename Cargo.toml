@@ -10,7 +10,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.6.2"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.98"
 license = "Apache-2.0"
@@ -18,18 +18,15 @@ repository = "https://github.com/cloudiful/beuvy"
 homepage = "https://github.com/cloudiful/beuvy"
 
 [workspace.dependencies]
-beuvy = { version = "0.6.2", path = "beuvy-facade" }
-beuvy-automation = { version = "0.6.2", path = "beuvy-automation" }
-beuvy-components = { version = "0.6.2", path = "beuvy-components" }
-beuvy-declarative = { version = "0.6.2", path = "beuvy-declarative" }
-beuvy-runtime = { version = "0.6.2", path = "beuvy-runtime" }
-bevy = { version = "0.19.0", features = ["debug"] }
-bevy_brp_extras = "0.22.6"
-bevy_remote = "0.19.1"
-bevy-localization = { package = "cloudiful-bevy-localization", version = "0.2.0" }
+beuvy = { version = "0.7.0", path = "beuvy-facade" }
+beuvy-automation = { version = "0.7.0", path = "beuvy-automation" }
+beuvy-components = { version = "0.7.0", path = "beuvy-components" }
+beuvy-declarative = { version = "0.7.0", path = "beuvy-declarative" }
+beuvy-runtime = { version = "0.7.0", path = "beuvy-runtime" }
+bevy = { version = "0.20.1", features = ["debug"] }
+bevy_brp_extras = "0.23.0"
+bevy_remote = "0.20.1"
+bevy-localization = { package = "cloudiful-bevy-localization", version = "0.4.0" }
 roxmltree = "0.21.1"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0"
-
-[patch.crates-io]
-parley = { git = "https://github.com/linebender/parley", rev = "b95564a00352f22563a09297c27b4036a9441707" }

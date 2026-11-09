@@ -2,7 +2,7 @@
 
 use crate::{capture, driver, manifest, runner};
 use bevy::prelude::*;
-use bevy::render::view::screenshot::ScreenshotCaptured;
+use bevy::render::view::window::screenshot::ScreenshotCaptured;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -257,6 +257,7 @@ fn test_config(tag: &str, scenario: &str, settle: u64) -> runner::VisualConfig {
         scenario: scenario.to_string(),
         artifact_dir: dir,
         settle_frames: settle,
+        keep_artifacts: false,
     }
 }
 

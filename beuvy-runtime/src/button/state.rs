@@ -3,7 +3,7 @@ use crate::focus::{UiHovered, UiPressed};
 use bevy::prelude::*;
 
 pub(super) fn button_hover_over(
-    event: On<Pointer<Over>>,
+    event: On<PointerOver>,
     mut commands: Commands,
     buttons: Query<Has<DisabledButton>, With<Button>>,
 ) {
@@ -19,7 +19,7 @@ pub(super) fn button_hover_over(
 }
 
 pub(super) fn button_hover_out(
-    event: On<Pointer<Out>>,
+    event: On<PointerOut>,
     mut commands: Commands,
     buttons: Query<Has<DisabledButton>, With<Button>>,
 ) {
@@ -35,7 +35,7 @@ pub(super) fn button_hover_out(
 }
 
 pub(super) fn button_click(
-    event: On<Pointer<Click>>,
+    event: On<PointerClick>,
     mut button_click_message: MessageWriter<ButtonClickMessage>,
     buttons: Query<(&Button, Has<DisabledButton>)>,
 ) {
@@ -52,7 +52,7 @@ pub(super) fn button_click(
 }
 
 pub(super) fn button_press(
-    event: On<Pointer<Press>>,
+    event: On<PointerPress>,
     mut commands: Commands,
     buttons: Query<Has<DisabledButton>, With<Button>>,
 ) {

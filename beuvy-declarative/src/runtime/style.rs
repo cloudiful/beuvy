@@ -122,6 +122,8 @@ fn declarative_val_to_utility(value: DeclarativeVal) -> UtilityVal {
         DeclarativeVal::Percent(value) => UtilityVal::Percent(value),
         DeclarativeVal::Vw(value) => UtilityVal::Vw(value),
         DeclarativeVal::Vh(value) => UtilityVal::Vh(value),
+        DeclarativeVal::Em(value) => UtilityVal::Em(value),
+        DeclarativeVal::Rem(value) => UtilityVal::Rem(value),
     }
 }
 
@@ -345,6 +347,8 @@ fn val(value: DeclarativeVal) -> Val {
         DeclarativeVal::Percent(value) => Val::Percent(value),
         DeclarativeVal::Vw(value) => Val::Vw(value),
         DeclarativeVal::Vh(value) => Val::Vh(value),
+        DeclarativeVal::Em(value) => Val::Em(value),
+        DeclarativeVal::Rem(value) => Val::Rem(value),
     }
 }
 
@@ -355,6 +359,7 @@ pub fn parse_hex_color(raw: &str) -> Option<Color> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn declarative_margin_rect_defaults_missing_edges_to_zero() {
@@ -384,5 +389,47 @@ mod tests {
         assert_eq!(rect.right, Val::ZERO);
         assert_eq!(rect.top, Val::Px(1.0));
         assert_eq!(rect.bottom, Val::ZERO);
+    }
+
+    #[test]
+    fn declarative_relative_units_serde_tag_round_trip() {
+        for (value, expected_json, expected_text) in [
+            (
+                DeclarativeVal::Em(2.0),
+                json!({"unit": "em", "value": 2.0}),
+                r#"{"unit":"em","value":2.0}"#,
+            ),
+            (
+                DeclarativeVal::Rem(3.5),
+                json!({"unit": "rem", "value": 3.5}),
+                r#"{"unit":"rem","value":3.5}"#,
+            ),
+        ] {
+            let serialized = serde_json::to_value(value).expect("serialize value");
+            assert_eq!(serialized, expected_json);
+            let text = serde_json::to_string(&value).expect("serialize text");
+            assert_eq!(text, expected_text);
+
+            let from_value: DeclarativeVal =
+                serde_json::from_value(serialized).expect("deserialize serialized value");
+            assert_eq!(from_value, value);
+            let from_text: DeclarativeVal =
+                serde_json::from_str(&text).expect("deserialize serialized text");
+            assert_eq!(from_text, value);
+        }
+    }
+
+    #[test]
+    fn declarative_relative_units_convert_to_native_utility_and_val() {
+        assert_eq!(
+            declarative_val_to_utility(DeclarativeVal::Em(2.0)),
+            UtilityVal::Em(2.0)
+        );
+        assert_eq!(
+            declarative_val_to_utility(DeclarativeVal::Rem(3.5)),
+            UtilityVal::Rem(3.5)
+        );
+        assert_eq!(val(DeclarativeVal::Em(2.0)), Val::Em(2.0));
+        assert_eq!(val(DeclarativeVal::Rem(3.5)), Val::Rem(3.5));
     }
 }

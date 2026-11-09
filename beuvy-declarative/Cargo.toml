@@ -15,3 +15,6 @@ beuvy-components = { workspace = true }
 beuvy-runtime = { workspace = true }
 roxmltree = { workspace = true }
 serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -52,16 +52,17 @@ pub(crate) fn foreign_click(app: &mut App, entity: Entity) {
         position: Vec2::ZERO,
     };
     let hit = HitData::new(Entity::PLACEHOLDER, 0.0, None, None);
-    let event = bevy::picking::events::Click {
+    let click = PointerClick {
+        entity,
+        pointer: Pointer::new(PointerId::Mouse, location),
         button: PointerButton::Primary,
         hit,
         duration: Duration::from_millis(0),
         count: 1,
     };
-    let pointer = Pointer::new(PointerId::Mouse, location, event, entity);
     app.world_mut()
-        .resource_mut::<Messages<Pointer<Click>>>()
-        .write(pointer);
+        .resource_mut::<Messages<PointerClick>>()
+        .write(click);
 }
 
 pub(crate) fn trigger_label(app: &App, trigger: Entity) -> String {

@@ -8,7 +8,7 @@ use crate::{capture, driver, runner};
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+use bevy::render::view::window::screenshot::{Screenshot, ScreenshotCaptured};
 use std::path::PathBuf;
 
 fn unique_dir(tag: &str) -> PathBuf {
@@ -25,6 +25,7 @@ fn test_config(tag: &str, settle: u64) -> runner::VisualConfig {
         scenario: "initial".to_string(),
         artifact_dir: dir,
         settle_frames: settle,
+        keep_artifacts: false,
     }
 }
 
@@ -167,5 +168,32 @@ fn blank_screenshot_fails_and_preserves_artifacts() {
     assert!(dir.exists(), "blank capture preserves artifacts");
     let exits = app.world().resource::<Messages<AppExit>>();
     assert!(exits.iter_current_update_messages().any(|e| e.is_error()));
+    capture::cleanup_on_success(&dir).expect("cleanup");
+}
+
+#[test]
+fn keep_artifacts_retains_success_screenshot_and_manifest() {
+    let mut config = test_config("keep-artifacts", 2);
+    config.keep_artifacts = true;
+    let dir = config.artifact_dir.clone();
+    let image = sized_image(vec![242u8; 8 * 4 * 4], TextureFormat::Rgba8UnormSrgb);
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    app.insert_resource(config.clone());
+    app.insert_resource(VisualFrames::default());
+    app.add_observer(runner::on_visual_screenshot);
+    let entity = app.world_mut().spawn_empty().id();
+    app.world_mut()
+        .trigger(ScreenshotCaptured { entity, image });
+    assert!(app.world().resource::<VisualFrames>().done);
+    assert!(dir.exists(), "keep-artifacts retains the pass directory");
+    assert!(
+        config.screenshot_path.exists(),
+        "successful screenshot is retained"
+    );
+    let text = std::fs::read_to_string(&config.manifest_path).expect("manifest");
+    assert!(text.contains("\"status\": \"pass\""));
+    let exits = app.world().resource::<Messages<AppExit>>();
+    assert!(exits.iter_current_update_messages().any(|e| e.is_success()));
     capture::cleanup_on_success(&dir).expect("cleanup");
 }

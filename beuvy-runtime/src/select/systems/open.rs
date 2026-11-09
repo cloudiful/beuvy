@@ -5,7 +5,7 @@ use crate::select::model::{
 use bevy::prelude::*;
 
 pub(crate) fn close_selects_on_foreign_click(
-    mut pointer_clicks: MessageReader<Pointer<Click>>,
+    mut pointer_clicks: MessageReader<PointerClick>,
     trigger_buttons: Query<(), With<SelectTrigger>>,
     option_buttons: Query<(), With<SelectOptionButton>>,
     select_entities: Query<Entity, With<Select>>,
@@ -25,7 +25,7 @@ pub(crate) fn close_selects_on_foreign_click(
 }
 
 pub(crate) fn select_trigger_click(
-    event: On<Pointer<Click>>,
+    event: On<PointerClick>,
     trigger_buttons: Query<(&SelectTrigger, Has<DisabledButton>)>,
     select_entities: Query<Entity, With<Select>>,
     mut select_states: Query<&mut Select>,
@@ -54,7 +54,7 @@ pub(crate) fn select_trigger_click(
 }
 
 pub(crate) fn select_option_click(
-    event: On<Pointer<Click>>,
+    event: On<PointerClick>,
     option_buttons: Query<(&SelectOptionButton, Has<DisabledButton>)>,
     mut select_states: Query<&mut Select>,
     mut panel_nodes: Query<&mut Node, With<SelectPanel>>,

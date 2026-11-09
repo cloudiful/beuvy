@@ -12,12 +12,12 @@ Bevy runtime never depends on it and it carries no game concepts.
 ## Version compatibility
 
 `beuvy-codegen` tracks the workspace version (`version.workspace = true`,
-currently `0.6.2`) and never links into the runtime dependency graph. The
-current Beuvy runtime line is `v0.6.x` (GPMO pins `v0.6.2`).
+currently `0.7.0`) and never links into the runtime dependency graph. The
+current Beuvy runtime line is `v0.7.x` (GPMO pins `v0.6.2`).
 
 | Beuvy runtime (git tag) | beuvy-codegen | TypeScript toolchain |
 | --- | --- | --- |
-| v0.6.x | 0.6.x (workspace) | vue/compiler-sfc `^3.5.42`, postcss `^8.5.28`, tailwindcss `^4.3.3`, typescript `^6.0.3`, vue-tsc `^3.3.11` |
+| v0.7.x | 0.7.x (workspace) | vue/compiler-sfc `^3.5.42`, postcss `^8.5.28`, tailwindcss `^4.3.3`, typescript `^6.0.3`, vue-tsc `^3.3.11` |
 
 The toolchain versions above are pinned in the generated `package.json`.
 
@@ -122,6 +122,9 @@ clears a directory, so hand-written files under the generated tree survive.
 Never edit generated files by hand; edit the Rust schema or the style sources
 and regenerate. Page routing, asset mapping, action dispatch, and runtime
 validation stay in the game.
+
+Arbitrary layout lengths in generated styles accept `px`, `%`, `vw`, `vh`, `em`,
+and `rem`; text size, line height, and border width remain `px`-only.
 
 ## Supported `.vue` subset
 

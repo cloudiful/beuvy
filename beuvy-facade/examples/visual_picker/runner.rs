@@ -17,7 +17,7 @@ use beuvy_runtime::button::Button;
 use beuvy_runtime::button::DisabledButton;
 use bevy::prelude::*;
 use bevy::render::render_resource::TextureFormat;
-use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+use bevy::render::view::window::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy::ui::UiScale;
 use bevy::window::PrimaryWindow;
 use std::path::{Path, PathBuf};
@@ -40,6 +40,8 @@ pub struct VisualConfig {
     pub manifest_path: PathBuf,
     /// Frames to settle before capturing.
     pub settle_frames: u64,
+    /// Keep the screenshot and manifest after a successful run.
+    pub keep_artifacts: bool,
 }
 
 /// Capture progress; keeps the runner bounded and auto-exiting.
@@ -290,7 +292,9 @@ pub(crate) fn on_visual_screenshot(
     let wrote = manifest::write_rich_manifest(&config.artifact_dir, &rich);
     if status == "pass" && wrote.is_ok() {
         eprintln!("visual-smoke PASS {}", rich.to_json());
-        if let Err(e) = capture::cleanup_on_success(&config.artifact_dir) {
+        if config.keep_artifacts {
+            eprintln!("visual-smoke retained {}", config.artifact_dir.display());
+        } else if let Err(e) = capture::cleanup_on_success(&config.artifact_dir) {
             eprintln!(
                 "visual-smoke warning: cleanup {} failed: {e}",
                 config.artifact_dir.display()

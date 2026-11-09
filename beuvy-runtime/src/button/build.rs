@@ -51,7 +51,6 @@ pub(super) fn add_button(mut commands: Commands, query: Query<(Entity, &AddButto
                         name: add_button.name.clone(),
                         button_type: add_button.button_type,
                     },
-                    Interaction::None,
                     button_node,
                     BackgroundColor(Color::NONE),
                     UiFocusable,

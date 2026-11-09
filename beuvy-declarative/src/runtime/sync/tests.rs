@@ -33,7 +33,7 @@ use bevy::ecs::message::Messages;
 use bevy::ecs::system::SystemState;
 use bevy::input::mouse::MouseScrollUnit;
 use bevy::picking::backend::HitData;
-use bevy::picking::events::{Pointer, Scroll};
+use bevy::picking::events::Pointer;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
@@ -413,25 +413,25 @@ fn wheel_pointer_event_dispatches_wheel_action_message() {
         .id();
     app.world_mut().flush();
 
-    let pointer = Pointer::new(
-        bevy::picking::pointer::PointerId::Mouse,
-        bevy::picking::pointer::Location {
-            target: NormalizedRenderTarget::None {
-                width: 1280,
-                height: 720,
-            },
-            position: Vec2::new(20.0, 40.0),
-        },
-        Scroll {
-            unit: MouseScrollUnit::Line,
-            x: 1.0,
-            y: -2.0,
-            hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
-            phase: bevy::input::touch::TouchPhase::Moved,
-        },
+    let event = PointerScroll {
         entity,
-    );
-    app.world_mut().trigger(pointer);
+        pointer: Pointer::new(
+            bevy::picking::pointer::PointerId::Mouse,
+            bevy::picking::pointer::Location {
+                target: NormalizedRenderTarget::None {
+                    width: 1280,
+                    height: 720,
+                },
+                position: Vec2::new(20.0, 40.0),
+            },
+        ),
+        unit: MouseScrollUnit::Line,
+        x: 1.0,
+        y: -2.0,
+        hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
+        phase: bevy::input::touch::TouchPhase::Moved,
+    };
+    app.world_mut().trigger(event);
 
     let actions = action_messages(app.world_mut());
     assert_eq!(actions.len(), 1);

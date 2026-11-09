@@ -6,7 +6,7 @@ use beuvy_runtime::utility::{
 };
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Asset, TypePath)]
@@ -645,7 +645,7 @@ impl From<UtilityTransitionTiming> for DeclarativeTransitionTiming {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "unit", content = "value", rename_all = "snake_case")]
 pub enum DeclarativeVal {
     Auto,
@@ -653,6 +653,8 @@ pub enum DeclarativeVal {
     Percent(f32),
     Vw(f32),
     Vh(f32),
+    Em(f32),
+    Rem(f32),
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]

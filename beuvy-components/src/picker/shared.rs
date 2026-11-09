@@ -77,6 +77,8 @@ fn utility_val_to_val(value: UtilityVal) -> Val {
         UtilityVal::Percent(value) => Val::Percent(value),
         UtilityVal::Vw(value) => Val::Vw(value),
         UtilityVal::Vh(value) => Val::Vh(value),
+        UtilityVal::Em(value) => Val::Em(value),
+        UtilityVal::Rem(value) => Val::Rem(value),
     }
 }
 

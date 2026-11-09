@@ -27,13 +27,12 @@ pub(super) fn apply_border_radius_utility_token(
     }
 
     if let Some(value) = token.strip_prefix("border-") {
-        match parse_border_width(config, token, value) {
-            Ok(width) => {
-                merge_rect(&mut patch.border, rect_all(width));
-                return Ok(true);
-            }
-            Err(_) => return Ok(false),
+        reject_relative_border_width(config, token, token)?;
+        if let Ok(width) = parse_border_width(config, token, value) {
+            merge_rect(&mut patch.border, rect_all(width));
+            return Ok(true);
         }
+        return Ok(false);
     }
     if let Some(value) = token.strip_prefix("rounded-") {
         patch.border_radius = Some(parse_rounded_value(config, token, value)?);
@@ -75,6 +74,27 @@ fn apply_border_edge_utility_token(
     Ok(false)
 }
 
+/// Reject a border token whose value is numerically an Em/Rem width.
+///
+/// Theme colors can end in `em`/`rem`, so only values the numeric parser
+/// resolves to `UtilityVal::Em`/`Rem` are relative width syntax.
+pub(super) fn reject_relative_border_width(
+    config: &UiThemeConfig,
+    class: &str,
+    error_token: &str,
+) -> Result<(), ParseUtilityError> {
+    let Some(raw) = class.strip_prefix("border-") else {
+        return Ok(());
+    };
+    match parse_numeric_value(config, error_token, unwrap_arbitrary_value(raw)) {
+        Ok(UtilityVal::Em(_) | UtilityVal::Rem(_)) => Err(ParseUtilityError::new(
+            error_token,
+            "unsupported border width",
+        )),
+        _ => Ok(()),
+    }
+}
+
 pub(super) fn parse_border_width(
     config: &UiThemeConfig,
     token: &str,
@@ -94,9 +114,12 @@ pub(super) fn parse_border_width(
         "8" => Ok(UtilityVal::Px(8.0)),
         _ => match parse_numeric_value(config, token, raw)? {
             UtilityVal::Px(value) => Ok(UtilityVal::Px(value)),
-            UtilityVal::Percent(_) | UtilityVal::Vw(_) | UtilityVal::Vh(_) | UtilityVal::Auto => {
-                Err(ParseUtilityError::new(token, "unsupported border width"))
-            }
+            UtilityVal::Percent(_)
+            | UtilityVal::Vw(_)
+            | UtilityVal::Vh(_)
+            | UtilityVal::Em(_)
+            | UtilityVal::Rem(_)
+            | UtilityVal::Auto => Err(ParseUtilityError::new(token, "unsupported border width")),
         },
     }
 }

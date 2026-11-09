@@ -6,7 +6,7 @@ use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
 pub(super) fn link_click(
-    mut event: On<Pointer<Click>>,
+    mut event: On<PointerClick>,
     mut input_focus: ResMut<InputFocus>,
     mut activated: MessageWriter<LinkActivatedMessage>,
     links: Query<(&Link, Has<DisabledLink>)>,

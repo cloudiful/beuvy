@@ -7,7 +7,7 @@ use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
 pub(crate) fn handle_declarative_label_click(
-    mut events: MessageReader<Pointer<Click>>,
+    mut events: MessageReader<PointerClick>,
     mut input_focus: ResMut<InputFocus>,
     labels: Query<&DeclarativeLabelForTarget>,
     mut fields: ParamSet<(
@@ -154,7 +154,7 @@ mod tests {
     use beuvy_components::{CalendarMonth, DateRange, DateValue};
     use bevy::camera::NormalizedRenderTarget;
     use bevy::picking::backend::HitData;
-    use bevy::picking::events::{Click, Pointer};
+    use bevy::picking::events::Pointer;
     use bevy::picking::pointer::{Location, PointerId};
 
     fn test_date_picker(name: &str, iso: &str) -> DatePicker {
@@ -194,28 +194,28 @@ mod tests {
     }
 
     fn click_label(app: &mut App, label: Entity) {
-        app.world_mut().write_message(Pointer::new(
-            PointerId::Mouse,
-            Location {
-                target: NormalizedRenderTarget::None {
-                    width: 1280,
-                    height: 720,
+        app.world_mut().write_message(PointerClick {
+            entity: label,
+            pointer: Pointer::new(
+                PointerId::Mouse,
+                Location {
+                    target: NormalizedRenderTarget::None {
+                        width: 1280,
+                        height: 720,
+                    },
+                    position: Vec2::new(10.0, 10.0),
                 },
-                position: Vec2::new(10.0, 10.0),
-            },
-            Click {
-                button: PointerButton::Primary,
-                hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
-                duration: std::time::Duration::ZERO,
-                count: 1,
-            },
-            label,
-        ));
+            ),
+            button: PointerButton::Primary,
+            hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
+            duration: std::time::Duration::ZERO,
+            count: 1,
+        });
     }
 
     fn label_click_app(app: &mut App) {
         app.init_resource::<InputFocus>()
-            .add_message::<Pointer<Click>>()
+            .add_message::<PointerClick>()
             .add_message::<InputValueChangedMessage>()
             .add_systems(Update, handle_declarative_label_click);
     }

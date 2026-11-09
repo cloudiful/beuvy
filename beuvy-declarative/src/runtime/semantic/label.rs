@@ -7,7 +7,7 @@ use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 
 pub(crate) fn handle_label_clicks(
-    mut clicks: MessageReader<Pointer<Click>>,
+    mut clicks: MessageReader<PointerClick>,
     mut input_focus: ResMut<InputFocus>,
     semantics: Query<&DeclarativeContainerSemantic>,
     children: Query<&Children>,

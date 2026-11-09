@@ -116,6 +116,8 @@ pub(super) fn map_utility_val(value: Option<UtilityVal>) -> Option<DeclarativeVa
         UtilityVal::Percent(value) => Some(DeclarativeVal::Percent(value)),
         UtilityVal::Vw(value) => Some(DeclarativeVal::Vw(value)),
         UtilityVal::Vh(value) => Some(DeclarativeVal::Vh(value)),
+        UtilityVal::Em(value) => Some(DeclarativeVal::Em(value)),
+        UtilityVal::Rem(value) => Some(DeclarativeVal::Rem(value)),
     }
 }
 

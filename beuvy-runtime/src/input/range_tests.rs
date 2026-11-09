@@ -11,7 +11,6 @@ use super::{
 use bevy::camera::NormalizedRenderTarget;
 use bevy::ecs::message::Messages;
 use bevy::picking::backend::HitData;
-use bevy::picking::events::{Drag, DragEnd, DragStart, Press};
 use bevy::picking::pointer::{Location, PointerButton, PointerId};
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
@@ -108,51 +107,42 @@ fn range_fixture(field: InputField) -> RangeFixture {
 }
 
 fn trigger_press(fixture: &mut RangeFixture, button: PointerButton, x: f32) {
-    fixture.app.world_mut().trigger(Pointer::new(
-        PointerId::Mouse,
-        pointer_location(x),
-        Press {
-            button,
-            hit: hit(),
-            count: 1,
-        },
-        fixture.track,
-    ));
+    fixture.app.world_mut().trigger(PointerPress {
+        entity: fixture.track,
+        pointer: Pointer::new(PointerId::Mouse, pointer_location(x)),
+        button,
+        hit: hit(),
+        count: 1,
+    });
 }
 
 fn trigger_drag_start(fixture: &mut RangeFixture, button: PointerButton) {
-    fixture.app.world_mut().trigger(Pointer::new(
-        PointerId::Mouse,
-        pointer_location(0.0),
-        DragStart { button, hit: hit() },
-        fixture.track,
-    ));
+    fixture.app.world_mut().trigger(PointerDragStart {
+        entity: fixture.track,
+        pointer: Pointer::new(PointerId::Mouse, pointer_location(0.0)),
+        button,
+        hit: hit(),
+    });
 }
 
 fn trigger_drag(fixture: &mut RangeFixture, button: PointerButton, x: f32) {
     // Distance stays deliberately wrong: only the absolute pointer location may drive the value.
-    fixture.app.world_mut().trigger(Pointer::new(
-        PointerId::Mouse,
-        pointer_location(x),
-        Drag {
-            button,
-            distance: Vec2::splat(9999.0),
-            delta: Vec2::splat(9999.0),
-        },
-        fixture.track,
-    ));
+    fixture.app.world_mut().trigger(PointerDrag {
+        entity: fixture.track,
+        pointer: Pointer::new(PointerId::Mouse, pointer_location(x)),
+        button,
+        distance: Vec2::splat(9999.0),
+        delta: Vec2::splat(9999.0),
+    });
 }
 
 fn trigger_drag_end(fixture: &mut RangeFixture, button: PointerButton) {
-    fixture.app.world_mut().trigger(Pointer::new(
-        PointerId::Mouse,
-        pointer_location(0.0),
-        DragEnd {
-            button,
-            distance: Vec2::splat(9999.0),
-        },
-        fixture.track,
-    ));
+    fixture.app.world_mut().trigger(PointerDragEnd {
+        entity: fixture.track,
+        pointer: Pointer::new(PointerId::Mouse, pointer_location(0.0)),
+        button,
+        distance: Vec2::splat(9999.0),
+    });
 }
 
 fn press_at(fixture: &mut RangeFixture, x: f32) {
@@ -275,11 +265,11 @@ fn ancestor_counts(fixture: &RangeFixture) -> (usize, usize) {
     (counts.press, counts.drag)
 }
 
-fn on_press(_event: On<Pointer<Press>>, mut counts: ResMut<AncestorPointerCounts>) {
+fn on_press(_event: On<PointerPress>, mut counts: ResMut<AncestorPointerCounts>) {
     counts.press += 1;
 }
 
-fn on_drag(_event: On<Pointer<Drag>>, mut counts: ResMut<AncestorPointerCounts>) {
+fn on_drag(_event: On<PointerDrag>, mut counts: ResMut<AncestorPointerCounts>) {
     counts.drag += 1;
 }
 
@@ -325,16 +315,16 @@ fn non_range_input_pointer_events_do_not_change_range_value() {
         .observe(range_track_drag)
         .id();
 
-    fixture.app.world_mut().trigger(Pointer::new(
-        PointerId::Mouse,
-        pointer_location(pointer_x_at_progress(0.9)),
-        Press {
-            button: PointerButton::Primary,
-            hit: hit(),
-            count: 1,
-        },
-        text_input,
-    ));
+    fixture.app.world_mut().trigger(PointerPress {
+        entity: text_input,
+        pointer: Pointer::new(
+            PointerId::Mouse,
+            pointer_location(pointer_x_at_progress(0.9)),
+        ),
+        button: PointerButton::Primary,
+        hit: hit(),
+        count: 1,
+    });
 
     assert!(fixture.app.world().get::<RangeState>(text_input).is_none());
     assert_eq!(field_value(&fixture), "0");
