@@ -9,6 +9,15 @@ and utility-class styling used by the `beuvy` declarative layer.
   floating panels such as select.
 - Utility-class parsing via `parse_utility_classes`.
 
+## Utility lengths
+
+Layout utilities accept arbitrary `px`, `%`, `vw`, `vh`, `em`, and `rem` values,
+for example `w-[10em]`, `p-[1.25rem]`, `gap-[1em]`, `left-[2rem]`, and
+`rounded-[0.5rem]`. `em`/`rem` pass through as native `Val::Em`/`Val::Rem` and
+resolve against the node and root font sizes at layout time. Text size, line
+height, and border width accept `px` only, so `text-[1rem]`, `leading-[1rem]`,
+and `border-[1rem]` are rejected.
+
 ## Popup placement contract
 
 `PopupPanel` binds a floating panel to an anchor entity and `PopupPlugin`
@@ -38,21 +47,21 @@ fn spawn_popup(commands: &mut Commands, anchor: Entity) -> Entity {
 
 | beuvy-runtime | bevy | MSRV |
 | --- | --- | --- |
-| 0.6 | 0.19 | 1.98 |
+| 0.7 | 0.20 | 1.98 |
 
 ## Install
 
 ```toml
 [dependencies]
-bevy = "0.19.0"
-beuvy-runtime = "0.6.2"
+bevy = "0.20.1"
+beuvy-runtime = "0.7.0"
 ```
 
 Via the facade crate:
 
 ```toml
 [dependencies]
-beuvy = { version = "0.6.2", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.7.0", default-features = false, features = ["runtime"] }
 ```
 
 ## Usage

@@ -121,7 +121,7 @@ pub(crate) fn dispatch_select_change_actions(
 }
 
 pub(crate) fn dispatch_wheel_actions(
-    event: On<Pointer<bevy::picking::events::Scroll>>,
+    event: On<PointerScroll>,
     bindings: Query<(&DeclarativeNodeId, &DeclarativeEventBindings)>,
     mut actions: MessageWriter<DeclarativeActionMessage>,
 ) {

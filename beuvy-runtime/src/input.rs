@@ -271,7 +271,7 @@ impl Plugin for InputPlugin {
             .add_message::<InputSubmitMessage>()
             .add_message::<KeyboardInput>()
             .add_message::<Ime>()
-            .add_message::<Pointer<Click>>()
+            .add_message::<PointerClick>()
             .init_resource::<InputFocus>()
             .init_resource::<SelectionSegmentPool>()
             .init_resource::<InputTextEngine>()

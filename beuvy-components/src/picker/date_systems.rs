@@ -118,7 +118,7 @@ pub fn handle_date_picker_clicks(
 #[allow(clippy::too_many_arguments)]
 pub fn close_date_pickers_on_foreign_click(
     mut commands: Commands,
-    mut clicks: MessageReader<Pointer<Click>>,
+    mut clicks: MessageReader<PointerClick>,
     triggers: Query<(), With<DatePickerTrigger>>,
     navs: Query<(), With<DatePickerNavButton>>,
     days: Query<(), With<DatePickerDayButton>>,

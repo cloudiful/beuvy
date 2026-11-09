@@ -113,6 +113,7 @@ fn parse_args() -> Result<runner::VisualConfig, String> {
     let mut scenario = driver::SCENARIO_INITIAL.to_string();
     let mut artifact_raw: Option<String> = None;
     let mut settle_frames = runner::DEFAULT_SETTLE_FRAMES;
+    let mut keep_artifacts = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let (key, inline) = match arg.split_once('=') {
@@ -122,7 +123,7 @@ fn parse_args() -> Result<runner::VisualConfig, String> {
         match key.as_str() {
             "--help" | "-h" => {
                 return Err(format!(
-                    "usage: visual_picker [--scenario {}] [--artifact-dir target/visual-smoke/<name>] [--settle-frames N] (default {}; {})",
+                    "usage: visual_picker [--scenario {}] [--artifact-dir target/visual-smoke/<name>] [--settle-frames N] [--keep-artifacts] (default {}; {})",
                     driver::SUPPORTED_SCENARIOS.join("|"),
                     capture::DEFAULT_CURRENT_DIR,
                     driver::scenario_help()
@@ -148,6 +149,12 @@ fn parse_args() -> Result<runner::VisualConfig, String> {
                     .ok_or("--settle-frames needs a value")?;
                 settle_frames = parse_settle(&v)?;
             }
+            "--keep-artifacts" => {
+                if inline.is_some() {
+                    return Err("--keep-artifacts takes no value".to_string());
+                }
+                keep_artifacts = true;
+            }
             _ => return Err(format!("unknown argument: {arg}")),
         }
     }
@@ -161,6 +168,7 @@ fn parse_args() -> Result<runner::VisualConfig, String> {
         scenario,
         artifact_dir,
         settle_frames,
+        keep_artifacts,
     })
 }
 

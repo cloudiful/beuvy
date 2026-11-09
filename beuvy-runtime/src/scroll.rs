@@ -1,5 +1,4 @@
 use bevy::input::mouse::MouseScrollUnit;
-use bevy::picking::events::Scroll;
 use bevy::prelude::*;
 
 #[derive(Component, Default, Debug, Clone, Copy)]
@@ -117,7 +116,7 @@ mod tests {
 }
 
 pub(crate) fn handle_mouse_wheel_scroll(
-    mut event: On<Pointer<Scroll>>,
+    mut event: On<PointerScroll>,
     mut query: Query<(
         &mut ScrollPosition,
         &Node,

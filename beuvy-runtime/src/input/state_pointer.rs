@@ -14,7 +14,7 @@ use bevy::text::ComputedTextBlock;
 const DRAG_SELECT_THRESHOLD: f32 = 3.0;
 
 pub(crate) fn input_click(
-    mut event: On<Pointer<Click>>,
+    mut event: On<PointerClick>,
     mut input_focus: ResMut<InputFocus>,
     keys: Res<ButtonInput<KeyCode>>,
     time: Res<Time>,
@@ -68,9 +68,9 @@ pub(crate) fn input_click(
     click_state.last_click_time = now;
 
     let logical_rect = node_logical_rect(computed, transform);
-    let local_x = (event.pointer_location.position.x - logical_rect.min.x).max(0.0);
-    let local_y = (event.pointer_location.position.y - logical_rect.min.y).max(0.0);
-    let click_position = event.pointer_location.position;
+    let local_x = (event.pointer.position.x - logical_rect.min.x).max(0.0);
+    let local_y = (event.pointer.position.y - logical_rect.min.y).max(0.0);
+    let click_position = event.pointer.position;
     let is_same_click_spot = click_state
         .last_click_position
         .is_some_and(|last| last.distance(click_position) <= DRAG_SELECT_THRESHOLD);
@@ -105,7 +105,7 @@ pub(crate) fn input_click(
 }
 
 pub(crate) fn input_drag_start(
-    mut event: On<Pointer<DragStart>>,
+    mut event: On<PointerDragStart>,
     mut input_focus: ResMut<InputFocus>,
     time: Res<Time>,
     text_engine: Res<InputTextEngine>,
@@ -133,8 +133,8 @@ pub(crate) fn input_drag_start(
     let inverse_scale_factor = computed.inverse_scale_factor();
 
     let logical_rect = node_logical_rect(computed, transform);
-    let local_x = (event.pointer_location.position.x - logical_rect.min.x).max(0.0);
-    let local_y = (event.pointer_location.position.y - logical_rect.min.y).max(0.0);
+    let local_x = (event.pointer.position.x - logical_rect.min.x).max(0.0);
+    let local_y = (event.pointer.position.y - logical_rect.min.y).max(0.0);
     let byte = text_engine.hit_byte(
         block,
         inverse_scale_factor,
@@ -148,7 +148,7 @@ pub(crate) fn input_drag_start(
 }
 
 pub(crate) fn input_drag(
-    mut event: On<Pointer<Drag>>,
+    mut event: On<PointerDrag>,
     time: Res<Time>,
     text_engine: Res<InputTextEngine>,
     mut fields: Query<&mut InputField, (With<InputField>, Without<DisabledInput>)>,
@@ -174,8 +174,8 @@ pub(crate) fn input_drag(
     let inverse_scale_factor = computed.inverse_scale_factor();
 
     let logical_rect = node_logical_rect(computed, transform);
-    let local_x = (event.pointer_location.position.x - logical_rect.min.x).max(0.0);
-    let local_y = (event.pointer_location.position.y - logical_rect.min.y).max(0.0);
+    let local_x = (event.pointer.position.x - logical_rect.min.x).max(0.0);
+    let local_y = (event.pointer.position.y - logical_rect.min.y).max(0.0);
     let byte = text_engine.hit_byte(
         block,
         inverse_scale_factor,
@@ -188,7 +188,7 @@ pub(crate) fn input_drag(
     event.propagate(false);
 }
 
-pub(crate) fn input_drag_end(mut event: On<Pointer<DragEnd>>) {
+pub(crate) fn input_drag_end(mut event: On<PointerDragEnd>) {
     if event.button != PointerButton::Primary {
         return;
     }
@@ -197,7 +197,7 @@ pub(crate) fn input_drag_end(mut event: On<Pointer<DragEnd>>) {
 
 pub(crate) fn clear_input_focus_on_foreign_click(
     mut commands: Commands,
-    mut pointer_clicks: MessageReader<Pointer<Click>>,
+    mut pointer_clicks: MessageReader<PointerClick>,
     mut fields: Query<(&mut InputField, Has<DisabledInput>)>,
     mut input_focus: ResMut<InputFocus>,
     font_resource: Res<FontResource>,

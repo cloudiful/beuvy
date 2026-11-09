@@ -204,6 +204,8 @@ fn utility_val_to_val(value: UtilityVal) -> Val {
         UtilityVal::Percent(value) => Val::Percent(value),
         UtilityVal::Vw(value) => Val::Vw(value),
         UtilityVal::Vh(value) => Val::Vh(value),
+        UtilityVal::Em(value) => Val::Em(value),
+        UtilityVal::Rem(value) => Val::Rem(value),
     }
 }
 
@@ -285,5 +287,27 @@ mod tests {
         assert_eq!(rect.right, Val::ZERO);
         assert_eq!(rect.top, Val::Px(1.0));
         assert_eq!(rect.bottom, Val::ZERO);
+    }
+
+    #[test]
+    fn relative_lengths_apply_as_native_em_and_rem() {
+        let mut node = Node::default();
+        apply_utility_patch(
+            &mut node,
+            &UtilityStylePatch {
+                width: Some(UtilityVal::Em(10.0)),
+                padding: Some(UtilityRect {
+                    left: Some(UtilityVal::Rem(1.25)),
+                    ..default()
+                }),
+                border_radius: Some(UtilityVal::Rem(0.5)),
+                ..default()
+            },
+        );
+
+        assert_eq!(node.width, Val::Em(10.0));
+        assert_eq!(node.padding.left, Val::Rem(1.25));
+        assert_eq!(node.border_radius.top_left.x, Val::Rem(0.5));
+        assert_eq!(node.border_radius.top_left.y, Val::Auto);
     }
 }

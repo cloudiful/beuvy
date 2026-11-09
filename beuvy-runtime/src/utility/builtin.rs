@@ -29,6 +29,7 @@ pub(crate) fn parse_builtin_utility_tokens(
 
     for token in tokens {
         if let Some((utility_variant, inner)) = variant::parse_variant_token(token)? {
+            border_radius::reject_relative_border_width(config, inner, token)?;
             visual::apply_visual_utility_token(
                 config,
                 inner,

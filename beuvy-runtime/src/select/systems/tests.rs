@@ -216,16 +216,16 @@ static TRIGGER_TEST_KEYS: &[TextKey] = &[
     TextKey::new("common.locale_name.zh"),
 ];
 static TRIGGER_TEST_SOURCES: &[LocaleSource] = &[
-    LocaleSource {
-        locale: "en",
-        namespace: "common",
-        contents: "[locale_name]\nen = \"English\"\nzh = \"Chinese\"\n",
-    },
-    LocaleSource {
-        locale: "zh",
-        namespace: "common",
-        contents: "[locale_name]\nen = \"英语\"\nzh = \"中文\"\n",
-    },
+    LocaleSource::toml(
+        "en",
+        "common",
+        "[locale_name]\nen = \"English\"\nzh = \"Chinese\"\n",
+    ),
+    LocaleSource::toml(
+        "zh",
+        "common",
+        "[locale_name]\nen = \"英语\"\nzh = \"中文\"\n",
+    ),
 ];
 static TRIGGER_TEST_DEFINITION: LocalizationDefinition = LocalizationDefinition {
     fallback_locale: "en",

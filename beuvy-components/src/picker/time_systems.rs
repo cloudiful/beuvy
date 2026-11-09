@@ -101,7 +101,7 @@ pub fn handle_time_picker_clicks(
 #[allow(clippy::too_many_arguments)]
 pub fn close_time_pickers_on_foreign_click(
     mut commands: Commands,
-    mut clicks: MessageReader<Pointer<Click>>,
+    mut clicks: MessageReader<PointerClick>,
     triggers: Query<(), With<TimePickerTrigger>>,
     steps: Query<(), With<TimePickerStepButton>>,
     value_labels: Query<(), With<TimePickerValueLabel>>,

@@ -45,8 +45,9 @@ pub struct UiSnapshot {
     pub rotation: Option<f32>,
     /// Explicit stacking order: `GlobalZIndex` when present, else `ZIndex`.
     ///
-    /// Bevy 0.19 has no `ZIndex::Local/Global` enum: `ZIndex` orders siblings
-    /// while `GlobalZIndex` escapes the implicit hierarchy order and wins.
+    /// Bevy's `ZIndex` is a sibling-local integer with no `Local/Global` enum:
+    /// `ZIndex` orders siblings while `GlobalZIndex` escapes the implicit
+    /// hierarchy order and wins.
     /// `None` means neither component is present (effective draw order `0`,
     /// deliberately kept distinct from an explicit `Some(0)`).
     pub z_index: Option<i32>,

@@ -269,6 +269,8 @@ fn utility_val_to_val(value: UtilityVal) -> Option<Val> {
         UtilityVal::Percent(value) => Some(Val::Percent(value)),
         UtilityVal::Vw(value) => Some(Val::Vw(value)),
         UtilityVal::Vh(value) => Some(Val::Vh(value)),
+        UtilityVal::Em(value) => Some(Val::Em(value)),
+        UtilityVal::Rem(value) => Some(Val::Rem(value)),
     }
 }
 

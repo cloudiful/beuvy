@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/beuvy.svg)](https://crates.io/crates/beuvy)
 [![docs.rs](https://img.shields.io/docsrs/beuvy)](https://docs.rs/beuvy)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![bevy](https://img.shields.io/badge/bevy-0.19-blue.svg)](https://bevy.org)
+[![bevy](https://img.shields.io/badge/bevy-0.20-blue.svg)](https://bevy.org)
 [![MSRV](https://img.shields.io/badge/MSRV-1.98-blue.svg)](./Cargo.toml)
 
 [English](README.md) | **简体中文**
@@ -27,13 +27,13 @@
 
 | beuvy | bevy | MSRV |
 | --- | --- | --- |
-| 0.6 | 0.19 | 1.98 |
+| 0.7 | 0.20 | 1.98 |
 
 ## 安装
 
 ```toml
 [dependencies]
-beuvy = "0.6.2"
+beuvy = "0.7.0"
 ```
 
 Feature：
@@ -44,7 +44,7 @@ Feature：
 
 ```toml
 [dependencies]
-beuvy = { version = "0.6.2", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.7.0", default-features = false, features = ["runtime"] }
 ```
 
 crate 文档：[`beuvy-runtime/README.md`](./beuvy-runtime/README.md)、
@@ -92,6 +92,15 @@ let asset = parse_declarative_ui_asset(
 ```bash
 cargo run -p beuvy --example declarative_vue
 ```
+
+运行原生视觉冒烟示例以查看演示页面：
+
+```bash
+cargo run -p beuvy --example visual_picker -- --scenario initial --artifact-dir target/visual-smoke/pr-initial --keep-artifacts
+```
+
+成功运行默认会删除截图与 manifest；`--keep-artifacts` 会把两者保留在
+artifact 目录下以供审阅。
 
 ## 自动化（可选开启）
 

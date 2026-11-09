@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/beuvy.svg)](https://crates.io/crates/beuvy)
 [![docs.rs](https://img.shields.io/docsrs/beuvy)](https://docs.rs/beuvy)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![bevy](https://img.shields.io/badge/bevy-0.19-blue.svg)](https://bevy.org)
+[![bevy](https://img.shields.io/badge/bevy-0.20-blue.svg)](https://bevy.org)
 [![MSRV](https://img.shields.io/badge/MSRV-1.98-blue.svg)](./Cargo.toml)
 
 **English** | [简体中文](README.zh-CN.md)
@@ -28,13 +28,13 @@ SFC is authoring syntax, not an execution environment.
 
 | beuvy | bevy | MSRV |
 | --- | --- | --- |
-| 0.6 | 0.19 | 1.98 |
+| 0.7 | 0.20 | 1.98 |
 
 ## Install
 
 ```toml
 [dependencies]
-beuvy = "0.6.2"
+beuvy = "0.7.0"
 ```
 
 Features:
@@ -45,7 +45,7 @@ Features:
 
 ```toml
 [dependencies]
-beuvy = { version = "0.6.2", default-features = false, features = ["runtime"] }
+beuvy = { version = "0.7.0", default-features = false, features = ["runtime"] }
 ```
 
 Crate docs: [`beuvy-runtime/README.md`](./beuvy-runtime/README.md),
@@ -94,6 +94,15 @@ Run the included example:
 ```bash
 cargo run -p beuvy --example declarative_vue
 ```
+
+Run the native visual smoke runner to review the demo page:
+
+```bash
+cargo run -p beuvy --example visual_picker -- --scenario initial --artifact-dir target/visual-smoke/pr-initial --keep-artifacts
+```
+
+A successful run removes its screenshot and manifest by default; `--keep-artifacts`
+retains both under the artifact directory for review.
 
 ## Automation (opt-in)
 

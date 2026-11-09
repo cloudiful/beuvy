@@ -87,6 +87,99 @@ mod tests {
     }
 
     #[test]
+    fn parse_arbitrary_em_and_rem_lengths() {
+        let patch = parse_utility_classes(
+            "w-[10em] h-[2rem] p-[1.25rem] gap-[1em] left-[2rem] rounded-[0.5rem]",
+        )
+        .expect("relative lengths should parse");
+
+        assert_eq!(patch.width, Some(UtilityVal::Em(10.0)));
+        assert_eq!(patch.height, Some(UtilityVal::Rem(2.0)));
+        assert_eq!(
+            patch.padding,
+            Some(UtilityRect {
+                left: Some(UtilityVal::Rem(1.25)),
+                right: Some(UtilityVal::Rem(1.25)),
+                top: Some(UtilityVal::Rem(1.25)),
+                bottom: Some(UtilityVal::Rem(1.25)),
+            })
+        );
+        assert_eq!(patch.row_gap, Some(UtilityVal::Em(1.0)));
+        assert_eq!(patch.column_gap, Some(UtilityVal::Em(1.0)));
+        assert_eq!(patch.left, Some(UtilityVal::Rem(2.0)));
+        assert_eq!(patch.border_radius, Some(UtilityVal::Rem(0.5)));
+    }
+
+    #[test]
+    fn relative_units_stay_rejected_for_scalar_text_border() {
+        for token in [
+            "text-[1rem]",
+            "leading-[1rem]",
+            "border-[1rem]",
+            "border-[1em]",
+            "border-1rem",
+            "border-1em",
+            "hover:border-[1rem]",
+            "focus:border-[1em]",
+            "disabled:border-[1rem]",
+        ] {
+            assert!(parse_utility_classes(token).is_err(), "{token}");
+        }
+    }
+
+    #[test]
+    fn border_colors_ending_in_em_or_rem_stay_colors() {
+        let patch = parse_utility_classes("border-cream border-[cream]")
+            .expect("theme border colors should parse");
+        assert_eq!(
+            patch.visual.border_color.as_deref(),
+            Some("var(--color-cream)")
+        );
+
+        let patch =
+            parse_utility_classes("hover:border-cream focus:border-[cream] disabled:border-cream")
+                .expect("state border colors should parse");
+        assert_eq!(
+            patch.hover.border_color.as_deref(),
+            Some("var(--color-cream)")
+        );
+        assert_eq!(
+            patch.focus.border_color.as_deref(),
+            Some("var(--color-cream)")
+        );
+        assert_eq!(
+            patch.disabled.border_color.as_deref(),
+            Some("var(--color-cream)")
+        );
+    }
+
+    #[test]
+    fn legal_border_and_radius_tokens_still_parse() {
+        let patch = parse_utility_classes(
+            "border-[var(--border-regular)] border-[3px] border-cream rounded-[0.5rem] focus:border-primary",
+        )
+        .expect("legal border/radius tokens should parse");
+        assert_eq!(
+            patch.border,
+            Some(UtilityRect {
+                left: Some(UtilityVal::Px(3.0)),
+                right: Some(UtilityVal::Px(3.0)),
+                top: Some(UtilityVal::Px(3.0)),
+                bottom: Some(UtilityVal::Px(3.0)),
+            })
+        );
+        assert_eq!(
+            patch.visual.border_color.as_deref(),
+            Some("var(--color-cream)")
+        );
+        assert_eq!(patch.border_radius, Some(UtilityVal::Rem(0.5)));
+        assert_eq!(
+            patch.focus.border_color.as_deref(),
+            Some("var(--color-primary)")
+        );
+    }
+
+    #[test]
     fn parse_margin_auto_utilities() {
         let patch = parse_utility_classes("m-auto mx-auto mt-auto")
             .expect("margin auto utilities should parse");

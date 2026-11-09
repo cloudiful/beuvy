@@ -124,7 +124,7 @@ pub(super) fn add_text(
             Text::new(initial_text),
             text_font,
             add_text.typography.line_height,
-            add_text.layout.clone(),
+            add_text.layout,
             TextColor(add_text.color),
         ));
 

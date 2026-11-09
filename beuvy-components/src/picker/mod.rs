@@ -67,7 +67,7 @@ impl Plugin for DatePickerPlugin {
             return;
         }
         ensure_picker_deps(app);
-        app.add_message::<Pointer<Click>>()
+        app.add_message::<PointerClick>()
             .add_message::<DatePickerValueChangedMessage>()
             .register_required_components::<AddDatePicker, UiBuildPending>()
             .add_systems(Update, date_build::add_date_picker)
@@ -95,7 +95,7 @@ impl Plugin for TimePickerPlugin {
             return;
         }
         ensure_picker_deps(app);
-        app.add_message::<Pointer<Click>>()
+        app.add_message::<PointerClick>()
             .add_message::<TimePickerValueChangedMessage>()
             .register_required_components::<AddTimePicker, UiBuildPending>()
             .add_systems(Update, time_build::add_time_picker)
@@ -120,7 +120,7 @@ pub struct PickerPlugin;
 impl Plugin for PickerPlugin {
     fn build(&self, app: &mut App) {
         ensure_picker_deps(app);
-        app.add_message::<Pointer<Click>>()
+        app.add_message::<PointerClick>()
             .add_message::<DatePickerValueChangedMessage>()
             .add_message::<TimePickerValueChangedMessage>();
         if !app.is_plugin_added::<DatePickerPlugin>() {

@@ -160,6 +160,18 @@ pub(super) fn parse_numeric_value(
             .ok_or_else(|| ParseUtilityError::new(token, "unknown theme numeric variable"))?;
         return Ok(UtilityVal::Px(value));
     }
+    if let Some(num) = raw.strip_suffix("rem") {
+        return num
+            .parse::<f32>()
+            .map(UtilityVal::Rem)
+            .map_err(|_| ParseUtilityError::new(token, "invalid rem value"));
+    }
+    if let Some(num) = raw.strip_suffix("em") {
+        return num
+            .parse::<f32>()
+            .map(UtilityVal::Em)
+            .map_err(|_| ParseUtilityError::new(token, "invalid em value"));
+    }
     if let Some(num) = raw.strip_suffix("vw") {
         return num
             .parse::<f32>()
