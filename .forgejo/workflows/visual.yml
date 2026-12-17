@@ -1,0 +1,80 @@
+name: Beuvy visual checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  gallery:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: aio
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_BUILD_JOBS: '4'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check shell runner dependencies
+        run: |
+          set -euo pipefail
+          for cmd in cargo rustc cc git pkg-config bun node python3 xvfb-run Xvfb xauth vulkaninfo; do
+            command -v "$cmd" || { echo "Missing $cmd"; exit 1; }
+          done
+          pkg-config --print-errors --exists alsa libudev wayland-client xkbcommon
+          python3 -c 'from PIL import Image, ImageChops'
+          rustc -V
+          cargo -V
+          test -s assets/fonts/NotoSansCJKsc-Regular.otf
+          icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          test -f "${icds[0]}" || { echo 'Missing Mesa Lavapipe'; exit 1; }
+          echo "VK_ICD_FILENAMES=${icds[0]}" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: |
+          set -euo pipefail
+          cargo test --workspace --all-features
+          cargo test --locked -p beuvy --example visual_picker --features react
+          cargo build --locked -p beuvy --example visual_picker --features react
+      - name: Load last successful screenshots
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash .forgejo/snapshots.sh baseline
+      - name: Render Vue and TSX with Lavapipe
+        env:
+          WGPU_BACKEND: vulkan
+          WINIT_X11_SCALE_FACTOR: '1'
+          TZ: UTC
+        run: |
+          set -euo pipefail
+          unset WAYLAND_DISPLAY WAYLAND_SOCKET
+          XDG_RUNTIME_DIR=$(mktemp -d)
+          export XDG_RUNTIME_DIR
+          trap 'rmdir "$XDG_RUNTIME_DIR" || true' EXIT
+          xvfb-run -a -s '-screen 0 1440x1000x24 -dpi 96 -nolisten tcp' vulkaninfo --summary
+          target=$(cargo metadata --locked --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+          xvfb-run -a -s '-screen 0 1440x1000x24 -dpi 96 -nolisten tcp' python3 .forgejo/visual.py "$target/debug/examples/visual_picker"
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        if: always()
+        with:
+          name: gallery-${{ github.run_id }}
+          path: target/visual-smoke/gallery
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 30
+      - name: Publish latest successful main gallery
+        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash .forgejo/snapshots.sh publish

@@ -66,10 +66,20 @@ fn anchor_startup() -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Syntax {
+    Vue,
+    #[cfg(feature = "react")]
+    Tsx,
+}
+
 fn run() -> Result<(), String> {
-    let config = parse_args()?;
+    let (config, syntax) = parse_args()?;
     let scenario = driver::Scenario::parse(&config.scenario)?;
     if scenario == driver::Scenario::SelectFlow {
+        if syntax != Syntax::Vue {
+            return Err("select-flow uses a separate Vue fixture".into());
+        }
         return select_flow::run(config);
     }
     capture::prepare_current_dir(&config.artifact_dir)
@@ -85,8 +95,7 @@ fn run() -> Result<(), String> {
         )
     );
     eprintln!(
-        "visual-smoke page bytes={} viewport={}x{} {}",
-        support::page_source().len(),
+        "visual-smoke viewport={}x{} {}",
         support::VIEWPORT_WIDTH,
         support::VIEWPORT_HEIGHT,
         driver::scenario_help()
@@ -95,9 +104,18 @@ fn run() -> Result<(), String> {
         "visual-smoke window policy: {}",
         support::describe_visual_window_policy()
     );
-    support::install_demo_action_resolver();
     let mut app = App::new();
-    support::configure_visual_app(&mut app, VISUAL_WINDOW_TITLE);
+    match syntax {
+        Syntax::Vue => {
+            support::install_demo_action_resolver();
+            support::configure_visual_app(&mut app, VISUAL_WINDOW_TITLE);
+        }
+        #[cfg(feature = "react")]
+        Syntax::Tsx => {
+            support::add_visual_plugins(&mut app, VISUAL_WINDOW_TITLE);
+            support::react::add_controls(&mut app);
+        }
+    }
     app.insert_resource(config.clone())
         .insert_resource(runner::VisualFrames::default())
         .insert_resource(driver::SemanticDriver::new(scenario))
@@ -109,7 +127,8 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
-fn parse_args() -> Result<runner::VisualConfig, String> {
+fn parse_args() -> Result<(runner::VisualConfig, Syntax), String> {
+    let mut syntax = Syntax::Vue;
     let mut scenario = driver::SCENARIO_INITIAL.to_string();
     let mut artifact_raw: Option<String> = None;
     let mut settle_frames = runner::DEFAULT_SETTLE_FRAMES;
@@ -121,9 +140,19 @@ fn parse_args() -> Result<runner::VisualConfig, String> {
             None => (arg.clone(), None),
         };
         match key.as_str() {
+            "--syntax" => {
+                syntax = match inline.or_else(|| args.next()).as_deref() {
+                    Some("vue") => Syntax::Vue,
+                    #[cfg(feature = "react")]
+                    Some("tsx") => Syntax::Tsx,
+                    #[cfg(not(feature = "react"))]
+                    Some("tsx") => return Err("TSX requires --features react".into()),
+                    _ => return Err("--syntax expects vue or tsx".into()),
+                };
+            }
             "--help" | "-h" => {
                 return Err(format!(
-                    "usage: visual_picker [--scenario {}] [--artifact-dir target/visual-smoke/<name>] [--settle-frames N] [--keep-artifacts] (default {}; {})",
+                    "usage: visual_picker [--syntax vue|tsx] [--scenario {}] [--artifact-dir target/visual-smoke/<name>] [--settle-frames N] [--keep-artifacts] (default {}; {})",
                     driver::SUPPORTED_SCENARIOS.join("|"),
                     capture::DEFAULT_CURRENT_DIR,
                     driver::scenario_help()
@@ -162,14 +191,17 @@ fn parse_args() -> Result<runner::VisualConfig, String> {
     let parsed = driver::Scenario::parse(&scenario)?;
     let scenario = parsed.as_str().to_string();
     let artifact_dir = capture::resolve_artifact_dir(artifact_raw.as_deref())?;
-    Ok(runner::VisualConfig {
-        screenshot_path: capture::screenshot_path(&artifact_dir, &scenario),
-        manifest_path: capture::manifest_path(&artifact_dir),
-        scenario,
-        artifact_dir,
-        settle_frames,
-        keep_artifacts,
-    })
+    Ok((
+        runner::VisualConfig {
+            screenshot_path: capture::screenshot_path(&artifact_dir, &scenario),
+            manifest_path: capture::manifest_path(&artifact_dir),
+            scenario,
+            artifact_dir,
+            settle_frames,
+            keep_artifacts,
+        },
+        syntax,
+    ))
 }
 
 fn parse_settle(value: &str) -> Result<u64, String> {

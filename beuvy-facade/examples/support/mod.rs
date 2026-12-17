@@ -5,6 +5,9 @@
 //! props, and runtime seeds. Visual scenarios must reuse these helpers
 //! instead of duplicating setup.
 
+#[cfg(feature = "react")]
+pub mod react;
+
 use beuvy::{
     DeclarativeActionMessage, DeclarativeActionSpec, DeclarativeUiBuildContext,
     DeclarativeUiPlugin, DeclarativeUiRuntimeValues, FontResource, PickerPlugin, UiKitPlugin,
