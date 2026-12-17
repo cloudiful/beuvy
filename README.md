@@ -59,12 +59,12 @@ The [complete Rust example](beuvy-facade/examples/declarative_react.rs) loads a 
 
 ## Add to a game
 
-With the `v0.8.0` checkout next to your game:
+Add Beuvy directly from GitHub in your game's `Cargo.toml`. Cargo records the exact commit in `Cargo.lock`.
 
 ```toml
 [dependencies]
 bevy = "0.20.1"
-beuvy = { path = "../beuvy/beuvy-facade", features = ["react"] }
+beuvy = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1", features = ["react"] }
 ```
 
 | What you need | Cargo features |
@@ -75,7 +75,7 @@ beuvy = { path = "../beuvy/beuvy-facade", features = ["react"] }
 | Native Rust controls only | `default-features = false`, `features = ["runtime"]` |
 | Watch files during development | Add `hot-reload` and mount assets with `LiveUi` |
 
-Register `UiKitPlugin`, `PickerPlugin` and `DeclarativeUiPlugin::default()` after `DefaultPlugins`. Supply a font via `FontResource`; the example font is not bundled with the crates.
+Register `UiKitPlugin`, `PickerPlugin` and `DeclarativeUiPlugin::default()` after `DefaultPlugins`. Supply a font via `FontResource`; your game does not load the example font automatically.
 
 **Syntax boundary:** Beuvy parses a restricted UI language, not arbitrary JavaScript. Use bindings, conditions, keyed lists, native controls and registered actions. TSX supports typed props and named imports such as `import { GearButton } from './GearButton.tsx'` through `AssetServer`. Keep hooks, network calls and gameplay logic out of templates. Use stable, unique keys to preserve rows across reorders. A template reload rebuilds the mounted subtree and can reset focus.
 

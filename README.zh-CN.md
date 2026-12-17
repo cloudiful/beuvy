@@ -59,12 +59,12 @@ set_action_resolver(|name| (name == "equip").then_some(DeclarativeActionSpec {
 
 ## 接入游戏
 
-将 `v0.8.0` 版本的 `beuvy` 仓库放在游戏项目的同级目录：
+在游戏项目的 `Cargo.toml` 中直接引用 GitHub 仓库。Cargo 会在 `Cargo.lock` 中记录具体的提交版本。
 
 ```toml
 [dependencies]
 bevy = "0.20.1"
-beuvy = { path = "../beuvy/beuvy-facade", features = ["react"] }
+beuvy = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1", features = ["react"] }
 ```
 
 | 需求 | Cargo 配置 |
@@ -75,7 +75,7 @@ beuvy = { path = "../beuvy/beuvy-facade", features = ["react"] }
 | 只用 Rust 原生控件 | `default-features = false`，`features = ["runtime"]` |
 | 开发时监听文件变化 | 增加 `hot-reload`，并用 `LiveUi` 挂载资源 |
 
-在 `DefaultPlugins` 之后注册 `UiKitPlugin`、`PickerPlugin` 和 `DeclarativeUiPlugin::default()`。通过 `FontResource` 提供自己的字体，发布的 crate 不包含示例字体。
+在 `DefaultPlugins` 之后注册 `UiKitPlugin`、`PickerPlugin` 和 `DeclarativeUiPlugin::default()`。通过 `FontResource` 提供自己的字体，示例字体不会自动加载到游戏中。
 
 **语法边界：** Beuvy 只解析受限的界面语法，不执行任意 JavaScript。支持数据绑定、条件渲染、带 key 的列表、原生控件和已注册的动作。TSX 支持类型化 Props，也可以通过 `AssetServer` 解析 `import { GearButton } from './GearButton.tsx'` 这样的本地具名导入。不支持 React Hooks，网络请求和游戏逻辑留在 Rust 中。列表使用稳定且唯一的 key，重排时可复用实体；模板热重载会重建挂载的子树，焦点可能重置。
 

@@ -12,7 +12,7 @@ Bevy runtime never depends on it and it carries no game concepts.
 ## Version compatibility
 
 `beuvy-codegen` tracks the workspace version (`version.workspace = true`,
-currently `0.8.0`) and never links into the runtime dependency graph.
+currently `0.8.1`) and never links into the runtime dependency graph.
 
 | Beuvy runtime (git tag) | beuvy-codegen | TypeScript toolchain |
 | --- | --- | --- |

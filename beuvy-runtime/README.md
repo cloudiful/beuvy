@@ -54,19 +54,19 @@ fn spawn_popup(commands: &mut Commands, anchor: Entity) -> Entity {
 ```toml
 [dependencies]
 bevy = "0.20.1"
-beuvy-runtime = { path = "../beuvy/beuvy-runtime" }
+beuvy-runtime = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1" }
 ```
 
 Via the facade crate:
 
 ```toml
 [dependencies]
-beuvy = { path = "../beuvy/beuvy-facade", default-features = false, features = ["runtime"] }
+beuvy = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1", default-features = false, features = ["runtime"] }
 ```
 
 ## Usage
 
-Published crates do not ship a default font. Provide your own via
+Beuvy does not load a default font. Provide your own via
 `FontResource` before `UiKitPlugin`, or set `--font-ui` in your stylesheet.
 
 ```rust

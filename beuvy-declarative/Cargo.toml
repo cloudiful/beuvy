@@ -2,6 +2,7 @@
 name = "beuvy-declarative"
 description = "Declarative UI authoring for Beuvy with Vue-style templates and restricted TSX."
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

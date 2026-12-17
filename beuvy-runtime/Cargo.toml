@@ -1,6 +1,7 @@
 [package]
 name = "beuvy-runtime"
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 description = "A low-level Bevy UI kit with reusable controls and utility-class styling."
@@ -8,7 +9,7 @@ license.workspace = true
 readme = "README.md"
 repository.workspace = true
 homepage.workspace = true
-documentation = "https://docs.rs/beuvy-runtime"
+documentation = "https://github.com/cloudiful/beuvy/tree/main/beuvy-runtime"
 keywords = ["bevy", "ui", "gamedev", "utility", "controls"]
 categories = ["game-development", "gui"]
 exclude = ["assets/**"]

@@ -1,13 +1,14 @@
 [package]
 name = "beuvy-codegen"
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 description = "Vue-style SFC TypeScript code generation for Beuvy UI workspaces."
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-documentation = "https://docs.rs/beuvy-codegen"
+documentation = "https://github.com/cloudiful/beuvy/tree/main/beuvy-codegen"
 keywords = ["bevy", "ui", "codegen", "typescript", "vue"]
 categories = ["game-development", "gui"]
 exclude = ["target/**"]

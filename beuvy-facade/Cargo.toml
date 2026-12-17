@@ -2,13 +2,14 @@
 name = "beuvy"
 description = "Facade crate for beuvy-runtime plus optional declarative UI authoring."
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 readme = "../README.md"
-documentation = "https://docs.rs/beuvy"
+documentation = "https://github.com/cloudiful/beuvy#readme"
 keywords = ["bevy", "ui", "gamedev", "declarative", "runtime"]
 categories = ["game-development", "gui", "parser-implementations"]
 exclude = ["assets/**", "target/**"]
