@@ -6,7 +6,9 @@
 
 | [TSX · 表单与日期选择器](beuvy-facade/examples/react_controls.tsx) | [Vue · 表单与日期选择器](beuvy-facade/examples/declarative_vue_page.vue) |
 | --- | --- |
-| ![TSX 表单：展开的日历](assets/tsx-controls.png) | ![Vue 表单：展开的日历](assets/vue-controls.png) |
+| ![TSX 表单：展开的日历](https://raw.githubusercontent.com/cloudiful/beuvy/snapshots/tsx/date-open.png) | ![Vue 表单：展开的日历](https://raw.githubusercontent.com/cloudiful/beuvy/snapshots/vue/date-open.png) |
+
+[最近一次通过验证的 `main` 截图](https://github.com/cloudiful/beuvy/tree/snapshots) · [对应提交与画面差异](https://github.com/cloudiful/beuvy/blob/snapshots/manifest.json)
 
 ## 先跑起来
 

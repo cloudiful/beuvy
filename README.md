@@ -6,7 +6,9 @@
 
 | [TSX · Controls and date picker](beuvy-facade/examples/react_controls.tsx) | [Vue · Controls and date picker](beuvy-facade/examples/declarative_vue_page.vue) |
 | --- | --- |
-| ![TSX form with the calendar open](assets/tsx-controls.png) | ![Vue form with the calendar open](assets/vue-controls.png) |
+| ![TSX form with the calendar open](https://raw.githubusercontent.com/cloudiful/beuvy/snapshots/tsx/date-open.png) | ![Vue form with the calendar open](https://raw.githubusercontent.com/cloudiful/beuvy/snapshots/vue/date-open.png) |
+
+[Latest passing `main` screenshots](https://github.com/cloudiful/beuvy/tree/snapshots) · [Source commit and visual differences](https://github.com/cloudiful/beuvy/blob/snapshots/manifest.json)
 
 ## Run the examples
 
