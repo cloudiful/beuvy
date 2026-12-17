@@ -164,14 +164,30 @@ pub(crate) fn tsx_d_ts(schema: &UiSchema) -> Result<String, CodegenError> {
     onInput?: () => Action;
     children?: never;
   };
+  type Container = Base & { children?: Child | Child[] };
   interface IntrinsicElements {
-    div: Base & { children?: Child | Child[] };
+    div: Container;
+    main: Container;
+    header: Container;
+    section: Container;
+    footer: Container;
+    ul: Container;
+    li: Container;
+    table: Container;
+    thead: Container;
+    tbody: Container;
+    tfoot: Container;
+    caption: Container;
+    tr: Container;
+    th: Container & { colSpan?: number };
+    td: Container & { colSpan?: number };
+    h1: Label;
     span: Label;
     p: Label;
     text: Label;
     button: Label & { disabled?: boolean; onClick?: () => Action };
     img: Base & { src: string; alt?: string; children?: never };
-    input: (TextField & { type?: "text" | "password" })
+    input: (TextField & { type?: "text" | "password"; size?: number })
       | (Field & { type: "number" | "range"; value?: number; min?: number; max?: number; step?: number; onInput?: () => Action; children?: never })
       | (Field & { type: "date"; value?: string; min?: string; max?: string; children?: never })
       | (Field & { type: "time"; value?: string; min?: string; max?: string; step?: number; children?: never })

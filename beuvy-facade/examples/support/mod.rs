@@ -8,8 +8,7 @@
 use beuvy::{
     DeclarativeActionMessage, DeclarativeActionSpec, DeclarativeUiBuildContext,
     DeclarativeUiPlugin, DeclarativeUiRuntimeValues, FontResource, PickerPlugin, UiKitPlugin,
-    UiValue, parse_declarative_ui_asset, set_action_resolver,
-    spawn_declarative_ui_tree_collect_slots,
+    UiValue, set_action_resolver, spawn_declarative_ui_tree_collect_slots,
 };
 use bevy::prelude::*;
 
@@ -131,16 +130,22 @@ pub fn add_visual_plugins<'a>(app: &'a mut App, title: &str) -> &'a mut App {
 }
 
 /// Register the shared startup/update systems.
-pub fn add_demo_systems(app: &mut App) -> &mut App {
-    app.add_systems(Startup, setup_demo_ui)
+pub fn add_demo_systems(app: &mut App, page: fn() -> beuvy::DeclarativeUiAsset) -> &mut App {
+    app.add_systems(PreStartup, page.pipe(setup_demo_ui))
         .add_systems(Startup, seed_demo_runtime_values)
         .add_systems(Update, handle_demo_actions)
 }
 
+#[cfg(feature = "declarative")]
+fn vue_page() -> beuvy::DeclarativeUiAsset {
+    beuvy::parse_declarative_ui_asset(page_source()).expect("page should parse")
+}
+
 /// Configure an app exactly like the interactive demo.
+#[cfg(feature = "declarative")]
 pub fn configure_demo_app<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     add_demo_plugins(app, title);
-    add_demo_systems(app);
+    add_demo_systems(app, vue_page);
     app
 }
 
@@ -148,20 +153,24 @@ pub fn configure_demo_app<'a>(app: &'a mut App, title: &str) -> &'a mut App {
 ///
 /// Same viewport, plugin order, and systems as [`configure_demo_app`];
 /// only the entry point differs.
+#[cfg(feature = "declarative")]
 pub fn configure_visual_app<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     add_visual_plugins(app, title);
-    add_demo_systems(app);
+    add_demo_systems(app, vue_page);
     app
 }
 
 /// Spawn camera, font, and the declarative page tree.
-pub fn setup_demo_ui(mut commands: Commands, asset_server: Res<AssetServer>) {
+pub fn setup_demo_ui(
+    In(asset): In<beuvy::DeclarativeUiAsset>,
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+) {
     commands.spawn(Camera2d);
     commands.insert_resource(FontResource::from_handle(
         asset_server.load(FONT_ASSET_PATH),
     ));
 
-    let asset = parse_declarative_ui_asset(page_source()).expect("page should parse");
     let root_context = demo_root_context();
 
     commands

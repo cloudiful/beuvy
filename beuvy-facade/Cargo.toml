@@ -56,5 +56,9 @@ required-features = ["automation"]
 beuvy-automation = { workspace = true }
 
 [[example]]
+name = "react_controls"
+required-features = ["react"]
+
+[[example]]
 name = "declarative_react"
 required-features = ["react"]

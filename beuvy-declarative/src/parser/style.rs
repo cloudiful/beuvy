@@ -104,9 +104,13 @@ pub(crate) fn parse_class_bindings(
     if raw.is_empty() {
         return Ok(Vec::new());
     }
-    Ok(vec![DeclarativeClassBinding::RuntimeExpr {
-        expr: parse_runtime_expr(node, "v-bind-class", raw)?,
-    }])
+    let mut expr = parse_runtime_expr(node, "v-bind-class", raw)?;
+    if let DeclarativeRuntimeExpr::Conditional { condition, .. } = &mut expr
+        && let Some(path) = super::runtime_expr::expr_binding_path(condition)
+    {
+        **condition = DeclarativeRuntimeExpr::BindingPath(path.into_owned());
+    }
+    Ok(vec![DeclarativeClassBinding::RuntimeExpr { expr }])
 }
 
 pub(super) fn map_utility_val(value: Option<UtilityVal>) -> Option<DeclarativeVal> {

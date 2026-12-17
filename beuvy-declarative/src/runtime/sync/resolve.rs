@@ -111,10 +111,15 @@ pub(crate) fn resolve_runtime_path_with_extra_locals(
         {
             return Some(value);
         }
-        if let Ok(root) = roots.get(candidate)
-            && let Some(value) = resolve_path(&root.0, path)
-        {
-            return Some(value.clone());
+        if let Ok(root) = roots.get(candidate) {
+            if let Some(value) = resolve_path(&root.0, path) {
+                return Some(value.clone());
+            }
+            if let Some(base) = path.strip_suffix(".length")
+                && let Some(items) = resolve_path(&root.0, base).and_then(UiValue::list_items)
+            {
+                return Some(UiValue::from(items.len()));
+            }
         }
         current = parents.get(candidate).ok().map(ChildOf::parent);
     }

@@ -242,20 +242,39 @@ fn element(
         return Err(invalid!(open, "only built-in elements are supported"));
     };
     let tag = id.name.as_str();
+    let container = matches!(
+        tag,
+        "div"
+            | "main"
+            | "header"
+            | "section"
+            | "footer"
+            | "ul"
+            | "li"
+            | "table"
+            | "thead"
+            | "tbody"
+            | "tfoot"
+            | "tr"
+            | "th"
+            | "td"
+            | "caption"
+    );
     if open.type_arguments.is_some()
-        || !matches!(
-            tag,
-            "div"
-                | "span"
-                | "p"
-                | "button"
-                | "text"
-                | "img"
-                | "input"
-                | "textarea"
-                | "select"
-                | "option"
-        )
+        || !(container
+            || matches!(
+                tag,
+                "span"
+                    | "p"
+                    | "h1"
+                    | "button"
+                    | "text"
+                    | "img"
+                    | "input"
+                    | "textarea"
+                    | "select"
+                    | "option"
+            ))
     {
         return Err(invalid!(open, "unsupported TSX element"));
     }
@@ -304,16 +323,14 @@ fn element(
                 }
                 out.text(&text.value)?;
             }
-            JSXChild::Element(child) if tag == "div" => {
-                element(child, Placement::Plain, scope, out)?
-            }
+            JSXChild::Element(child) if container => element(child, Placement::Plain, scope, out)?,
             JSXChild::ExpressionContainer(c) => {
                 let expr = c
                     .expression
                     .as_expression()
                     .ok_or_else(|| invalid!(c, "empty expression"))?;
                 if let Expression::LogicalExpression(logical) = expr
-                    && tag == "div"
+                    && container
                     && logical.operator.is_and()
                     && let Expression::JSXElement(child) = &logical.right
                 {
@@ -324,7 +341,7 @@ fn element(
                         out,
                     )?;
                 } else if let Expression::CallExpression(call) = expr
-                    && tag == "div"
+                    && container
                 {
                     map_items(call, tag, scope, out)?;
                 } else {
@@ -334,7 +351,7 @@ fn element(
             _ => {
                 return Err(invalid!(
                     child,
-                    "unsupported child; nest elements inside div"
+                    "unsupported child; nest elements inside a container"
                 ));
             }
         }

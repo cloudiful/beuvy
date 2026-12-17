@@ -95,6 +95,29 @@ pub(super) fn write_attributes(
                 (key, "true".to_owned())
             }
             Some(JSXAttributeValue::ExpressionContainer(c)) => match (tag, key) {
+                (_, "className") if tag != "option" => {
+                    let JSXExpression::ConditionalExpression(condition) = &c.expression else {
+                        return Err(invalid!(c, "expected a conditional className"));
+                    };
+                    let path = scope.resolve(&condition.test)?;
+                    let (Expression::StringLiteral(yes), Expression::StringLiteral(no)) =
+                        (&condition.consequent, &condition.alternate)
+                    else {
+                        return Err(invalid!(c, "className branches must be string literals"));
+                    };
+                    let classes = |literal: &oxc_ast::ast::StringLiteral<'_>| {
+                        literal
+                            .value
+                            .as_str()
+                            .filter(|s| !s.contains(['\'', '\\', '\n', '\r']))
+                            .map(str::to_owned)
+                            .ok_or_else(|| invalid!(c, "invalid conditional class name"))
+                    };
+                    (
+                        "v-bind-class",
+                        format!("{path} ? '{}' : '{}'", classes(yes)?, classes(no)?),
+                    )
+                }
                 ("button", "onClick") => ("v-on-click", action(&c.expression, scope)?),
                 ("input" | "textarea", "onInput") if !picker => {
                     ("v-on-input", action(&c.expression, scope)?)
@@ -150,14 +173,17 @@ pub(super) fn write_attributes(
                 ("input" | "textarea" | "select" | "option", "value") => {
                     ("v-bind-value", bound_value(c, scope)?)
                 }
-                ("textarea", "rows") => {
+                ("textarea", "rows") | ("th" | "td", "colSpan") | ("input", "size")
+                    if tag != "input" || matches!(input_type, "text" | "password") =>
+                {
                     let JSXExpression::NumericLiteral(n) = &c.expression else {
-                        return Err(invalid!(c, "rows must be a positive integer literal"));
+                        return Err(invalid!(c, "expected a positive integer literal"));
                     };
                     if n.value < 1.0 || n.value.fract() != 0.0 {
-                        return Err(invalid!(n, "rows must be a positive integer literal"));
+                        return Err(invalid!(n, "expected a positive integer literal"));
                     }
-                    (key, n.value.to_string())
+                    let name = if key == "colSpan" { "colspan" } else { key };
+                    (name, n.value.to_string())
                 }
                 ("img", "src") => ("v-bind-src", bound_value(c, scope)?),
                 ("img", "alt") => ("v-bind-alt", bound_value(c, scope)?),
