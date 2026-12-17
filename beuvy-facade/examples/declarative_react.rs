@@ -1,8 +1,7 @@
 use beuvy::{
     DeclarativeActionMessage, DeclarativeActionSpec, DeclarativeEventData,
     DeclarativeUiBuildContext, DeclarativeUiPlugin, DeclarativeUiRuntimeValues, FontResource,
-    PickerPlugin, UiKitPlugin, UiValue, parse_react_ui_asset, set_action_resolver,
-    spawn_declarative_ui_tree_collect_slots,
+    LiveUi, PickerPlugin, UiKitPlugin, UiValue, set_action_resolver,
 };
 use bevy::prelude::*;
 
@@ -23,6 +22,13 @@ fn main() {
     });
 
     App::new()
+        .register_asset_source(
+            "examples",
+            bevy::asset::io::AssetSourceBuilder::platform_default(
+                concat!(env!("CARGO_MANIFEST_DIR"), "/examples"),
+                None,
+            ),
+        )
         .add_plugins(
             DefaultPlugins
                 .set(AssetPlugin {
@@ -57,8 +63,7 @@ fn setup(
     ));
     values.set("player.name", "Mira");
     values.set("ui.gear", "None");
-    let page = parse_react_ui_asset(include_str!("declarative_react_page.tsx"))
-        .expect("TSX page should parse");
+    let page = assets.load("examples://declarative_react_page.tsx");
     let items = UiValue::list(
         [("shield", "Iron shield"), ("bow", "Oak bow")].map(|(id, name)| {
             UiValue::object([("id", UiValue::from(id)), ("name", UiValue::from(name))])
@@ -66,15 +71,14 @@ fn setup(
     );
     let context =
         DeclarativeUiBuildContext::default().with_root(UiValue::object([("items", items)]));
-    commands
-        .spawn(Node {
+    commands.spawn((
+        Node {
             width: Val::Percent(100.0),
             height: Val::Percent(100.0),
             ..default()
-        })
-        .with_children(|parent| {
-            spawn_declarative_ui_tree_collect_slots(parent, &page, context);
-        });
+        },
+        LiveUi::new(page, context),
+    ));
 }
 
 fn handle_actions(

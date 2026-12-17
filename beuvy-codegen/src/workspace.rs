@@ -274,10 +274,11 @@ fn tsconfig_json(config: &GeneratorConfig) -> String {
     "lib": ["ES2022"],
     "types": [],
     "jsx": "preserve",
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noEmit": true
   },
-  "include": ["src/env.d.ts", "**/*.tsx"]
+  "include": ["src/**/*.d.ts", "**/*.tsx"]
 }
 "#
             .to_string();

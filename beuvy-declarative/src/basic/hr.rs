@@ -1,15 +1,15 @@
 use crate::ast::DeclarativeUiNode;
 use crate::error::DeclarativeUiAssetLoadError;
+use crate::parser::SourceNode;
 use crate::parser::{
     DeclarativeStateSpec, attr, parse_class_bindings, parse_conditional, parse_node_style,
     parse_node_style_binding, parse_ref_binding, parse_show_attr, parse_state_visual_styles,
     parse_visual_style, reject_legacy_attrs, reject_legacy_bind_attrs, reject_style_attrs_except,
 };
-use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
 
 pub(crate) fn parse_declarative_hr_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(node, &["visible"])?;

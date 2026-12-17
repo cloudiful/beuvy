@@ -3,7 +3,7 @@ use beuvy_runtime::text::{FontFamilyRole, TypographyFontStyle, TypographyTextTra
 use beuvy_runtime::utility::{UtilityFontFamilyRole, UtilityFontStyle, UtilityTextTransform};
 
 pub(crate) fn parse_node_style(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<DeclarativeNodeStyle, DeclarativeUiAssetLoadError> {
     let class_patch = parse_utility_class_patch(node)?;
     Ok(DeclarativeNodeStyle {
@@ -45,7 +45,7 @@ pub(crate) fn parse_node_style(
 }
 
 pub(crate) fn parse_text_style(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     tag: &str,
 ) -> Result<DeclarativeTextStyle, DeclarativeUiAssetLoadError> {
     let class_patch = parse_utility_class_patch(node)?;
@@ -68,21 +68,21 @@ pub(crate) fn parse_text_style(
 }
 
 pub(crate) fn parse_visual_style(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<DeclarativeVisualStyle, DeclarativeUiAssetLoadError> {
     let class_patch = parse_utility_class_patch(node)?;
     Ok(visual_style_from_utility(&class_patch.visual))
 }
 
 pub(crate) fn parse_state_visual_styles(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<DeclarativeStateVisualStyles, DeclarativeUiAssetLoadError> {
     let class_patch = parse_utility_class_patch(node)?;
     Ok(state_visual_styles_from_utility(&class_patch))
 }
 
 pub(crate) fn parse_utility_class_patch(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<UtilityStylePatch, DeclarativeUiAssetLoadError> {
     let classes = attr(node, "class").unwrap_or_default();
     crate::style::parse_style_classes(classes).map_err(|error| match error {
@@ -94,7 +94,7 @@ pub(crate) fn parse_utility_class_patch(
 }
 
 pub(crate) fn parse_class_bindings(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     _state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<Vec<DeclarativeClassBinding>, DeclarativeUiAssetLoadError> {
     let Some(raw) = bound_attr(node, "class") else {

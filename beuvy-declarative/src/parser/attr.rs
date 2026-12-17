@@ -1,12 +1,11 @@
 use super::*;
 
 pub(crate) fn parse_event_bindings(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<Vec<DeclarativeEventBinding>, DeclarativeUiAssetLoadError> {
     reject_legacy_event_attrs(node)?;
     let mut bindings = Vec::new();
-    for attribute in node.attributes() {
-        let name = attribute.name();
+    for (name, value) in node.attributes() {
         let Some(kind) = name.strip_prefix("v-on-") else {
             continue;
         };
@@ -14,7 +13,7 @@ pub(crate) fn parse_event_bindings(
             return Err(attr_error(
                 node,
                 name,
-                attribute.value(),
+                value,
                 "event modifiers are not supported in declarative UI runtime",
             ));
         }
@@ -22,7 +21,7 @@ pub(crate) fn parse_event_bindings(
             continue;
         }
         let (action_id, params) =
-            super::onclick::parse_dispatch_call(node, name, attribute.value().trim(), name)?;
+            super::onclick::parse_dispatch_call(node, name, value.trim(), name)?;
         bindings.push(DeclarativeEventBinding {
             kind: parse_event_kind(node, name, kind)?,
             action_id,
@@ -33,10 +32,9 @@ pub(crate) fn parse_event_bindings(
 }
 
 pub(crate) fn reject_legacy_event_attrs(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<(), DeclarativeUiAssetLoadError> {
-    for attribute in node.attributes() {
-        let name = attribute.name();
+    for (name, value) in node.attributes() {
         if matches!(
             name,
             "onclick" | "oninput" | "onchange" | "onscroll" | "onwheel" | "onsubmit" | "onreset"
@@ -46,7 +44,7 @@ pub(crate) fn reject_legacy_event_attrs(
             return Err(attr_error(
                 node,
                 name,
-                attribute.value(),
+                value,
                 "legacy event attributes are not supported; use @click/@input/@change/@scroll/@wheel/@submit/@reset",
             ));
         }
@@ -55,7 +53,7 @@ pub(crate) fn reject_legacy_event_attrs(
 }
 
 pub(super) fn parse_event_kind(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
 ) -> Result<DeclarativeEventKind, DeclarativeUiAssetLoadError> {
@@ -72,7 +70,7 @@ pub(super) fn parse_event_kind(
 }
 
 pub(crate) fn parse_usize(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
 ) -> Result<usize, DeclarativeUiAssetLoadError> {
@@ -80,11 +78,11 @@ pub(crate) fn parse_usize(
         .map_err(|_| attr_error(node, name, raw, "expected unsigned integer"))
 }
 
-pub(crate) fn element_children<'a>(node: XmlNode<'a, 'a>) -> impl Iterator<Item = XmlNode<'a, 'a>> {
+pub(crate) fn element_children<'a>(node: SourceNode<'a>) -> impl Iterator<Item = SourceNode<'a>> {
     node.children().filter(|child| child.is_element())
 }
 
-pub(crate) fn attr<'a>(node: XmlNode<'a, 'a>, name: &str) -> Option<&'a str> {
+pub(crate) fn attr<'a>(node: SourceNode<'a>, name: &str) -> Option<&'a str> {
     node.attribute(name)
 }
 
@@ -100,18 +98,18 @@ pub(crate) fn parse_mustache_expr(raw: &str) -> Option<&str> {
     Some(inner)
 }
 
-pub(crate) fn bound_attr<'a>(node: XmlNode<'a, 'a>, name: &str) -> Option<&'a str> {
+pub(crate) fn bound_attr<'a>(node: SourceNode<'a>, name: &str) -> Option<&'a str> {
     let bound_name = format!("v-bind-{name}");
     node.attribute(bound_name.as_str())
         .or_else(|| node.attribute(format!(":{name}").as_str()))
 }
 
-pub(crate) fn model_attr<'a>(node: XmlNode<'a, 'a>) -> Option<&'a str> {
+pub(crate) fn model_attr<'a>(node: SourceNode<'a>) -> Option<&'a str> {
     node.attribute("v-model")
 }
 
 pub(crate) fn parse_ref_binding(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<Option<DeclarativeRefSource>, DeclarativeUiAssetLoadError> {
     if let Some(raw) = bound_attr(node, "ref") {
         return Ok(Some(DeclarativeRefSource::Binding(
@@ -132,15 +130,14 @@ pub(crate) fn parse_ref_binding(
 }
 
 pub(crate) fn reject_legacy_bind_attrs(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<(), DeclarativeUiAssetLoadError> {
-    for attribute in node.attributes() {
-        let name = attribute.name();
+    for (name, value) in node.attributes() {
         if name == "v-bind-host" {
             return Err(attr_error(
                 node,
                 name,
-                attribute.value(),
+                value,
                 "`:host` is not supported; use `ref` or `:ref` for node refs",
             ));
         }
@@ -148,7 +145,7 @@ pub(crate) fn reject_legacy_bind_attrs(
             return Err(attr_error(
                 node,
                 name,
-                attribute.value(),
+                value,
                 "legacy bevy-ref syntax is not supported; use `ref` or `:ref`",
             ));
         }
@@ -156,7 +153,7 @@ pub(crate) fn reject_legacy_bind_attrs(
             return Err(attr_error(
                 node,
                 name,
-                attribute.value(),
+                value,
                 "legacy binding attributes are not supported; use :prop, v-model, or :key",
             ));
         }
@@ -165,7 +162,7 @@ pub(crate) fn reject_legacy_bind_attrs(
 }
 
 pub(crate) fn parse_binding_path_expr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
 ) -> Result<String, DeclarativeUiAssetLoadError> {
@@ -177,7 +174,7 @@ pub(crate) fn parse_binding_path_expr(
 }
 
 pub(crate) fn parse_show_attr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<Option<DeclarativeConditionExpr>, DeclarativeUiAssetLoadError> {
     reject_hidden_attrs(node)?;
@@ -187,16 +184,13 @@ pub(crate) fn parse_show_attr(
     parse_condition_expr(node, "v-show", raw, true, state_specs).map(Some)
 }
 
-pub(crate) fn reject_hidden_attrs(
-    node: XmlNode<'_, '_>,
-) -> Result<(), DeclarativeUiAssetLoadError> {
-    for attribute in node.attributes() {
-        let name = attribute.name();
+pub(crate) fn reject_hidden_attrs(node: SourceNode<'_>) -> Result<(), DeclarativeUiAssetLoadError> {
+    for (name, value) in node.attributes() {
         if matches!(name, "hidden" | "v-bind-hidden") || name == "bind-hidden" {
             return Err(attr_error(
                 node,
                 name,
-                attribute.value(),
+                value,
                 "hidden attributes are not supported; use v-if or v-show",
             ));
         }
@@ -205,7 +199,7 @@ pub(crate) fn reject_hidden_attrs(
 }
 
 pub(crate) fn parse_bool_or_condition_attr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<(bool, Option<DeclarativeConditionExpr>), DeclarativeUiAssetLoadError> {
@@ -244,7 +238,7 @@ pub(crate) fn parse_bool_or_condition_attr(
 }
 
 pub(crate) fn reject_legacy_attrs(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     names: &[&str],
 ) -> Result<(), DeclarativeUiAssetLoadError> {
     for name in names {
@@ -257,13 +251,12 @@ pub(crate) fn reject_legacy_attrs(
             ));
         }
     }
-    for attribute in node.attributes() {
-        let name = attribute.name();
+    for (name, value) in node.attributes() {
         if name.starts_with("bind:") || name.starts_with("on:") || name.starts_with("on-") {
             return Err(attr_error(
                 node,
                 name,
-                attribute.value(),
+                value,
                 "legacy DSL attribute syntax is not supported",
             ));
         }
@@ -271,12 +264,12 @@ pub(crate) fn reject_legacy_attrs(
     Ok(())
 }
 
-pub(crate) fn reject_style_attrs(node: XmlNode<'_, '_>) -> Result<(), DeclarativeUiAssetLoadError> {
+pub(crate) fn reject_style_attrs(node: SourceNode<'_>) -> Result<(), DeclarativeUiAssetLoadError> {
     reject_style_attrs_except(node, &[])
 }
 
 pub(crate) fn reject_style_attrs_except(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     allowed_names: &[&str],
 ) -> Result<(), DeclarativeUiAssetLoadError> {
     if let Some(value) = attr(node, "style") {
@@ -355,32 +348,26 @@ pub(crate) fn reject_style_attrs_except(
 }
 
 pub(crate) fn required_attr<'a>(
-    node: XmlNode<'a, 'a>,
+    node: SourceNode<'a>,
     name: &str,
 ) -> Result<&'a str, DeclarativeUiAssetLoadError> {
     attr(node, name).ok_or_else(|| {
         dsl_error(
             node,
-            format!("<{}> requires {name:?} attribute", node.tag_name().name()),
+            format!("<{}> requires {name:?} attribute", node.tag()),
         )
     })
 }
 
 pub(crate) fn dsl_error(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     message: impl Into<String>,
 ) -> DeclarativeUiAssetLoadError {
-    let pos = node.document().text_pos_at(node.range().start);
-    DeclarativeUiAssetLoadError::InvalidDsl(format!(
-        "{} at {}:{}",
-        message.into(),
-        pos.row,
-        pos.col
-    ))
+    DeclarativeUiAssetLoadError::InvalidDsl(format!("{} at {}", message.into(), node.location()))
 }
 
 pub(crate) fn attr_error(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     value: &str,
     message: &str,
@@ -391,7 +378,7 @@ pub(crate) fn attr_error(
             "invalid {}=\"{}\" on <{}>: {}",
             name,
             value,
-            node.tag_name().name(),
+            node.tag(),
             message
         ),
     )

@@ -91,7 +91,10 @@ pub(crate) fn dispatch_input_actions(
             input.entity,
             DeclarativeEventKind::Change,
             || DeclarativeEventData::Change {
-                value: input.value.clone(),
+                value: match &input.runtime_value {
+                    beuvy_runtime::input::InputRuntimeValue::Bool(checked) => checked.to_string(),
+                    _ => input.value.clone(),
+                },
             },
             &bindings,
             &mut actions,
@@ -101,22 +104,36 @@ pub(crate) fn dispatch_input_actions(
 
 pub(crate) fn dispatch_select_change_actions(
     select_changes: Option<MessageReader<SelectValueChangedMessage>>,
+    date_changes: Option<MessageReader<crate::DatePickerValueChangedMessage>>,
+    time_changes: Option<MessageReader<crate::TimePickerValueChangedMessage>>,
     bindings: Query<(&DeclarativeNodeId, &DeclarativeEventBindings)>,
     mut actions: MessageWriter<DeclarativeActionMessage>,
 ) {
-    let Some(mut select_changes) = select_changes else {
-        return;
-    };
-    for select in select_changes.read() {
+    let mut dispatch = |entity, value: String| {
         write_bound_actions(
-            select.entity,
+            entity,
             DeclarativeEventKind::Change,
             || DeclarativeEventData::Change {
-                value: select.value.clone(),
+                value: value.clone(),
             },
             &bindings,
             &mut actions,
         );
+    };
+    if let Some(mut changes) = select_changes {
+        for change in changes.read() {
+            dispatch(change.entity, change.value.clone());
+        }
+    }
+    if let Some(mut changes) = date_changes {
+        for change in changes.read() {
+            dispatch(change.entity, change.value.to_iso());
+        }
+    }
+    if let Some(mut changes) = time_changes {
+        for change in changes.read() {
+            dispatch(change.entity, change.value.to_iso());
+        }
     }
 }
 

@@ -86,7 +86,7 @@ pub fn spawn_declarative_ui_tree_collect_slots_in_world(
     (root, slots.into_iter().collect())
 }
 
-fn spawn_declarative_ui_tree_inner(
+pub(super) fn spawn_declarative_ui_tree_inner(
     parent: &mut ChildSpawnerCommands,
     asset: &DeclarativeUiAsset,
     node: &DeclarativeUiNode,
@@ -197,50 +197,21 @@ fn spawn_declarative_child_nodes(
     is_root: bool,
     supports_runtime_conditional_subtree_rebuild: bool,
 ) {
-    let mut previous_branch_matched = None;
-    for child in children {
-        match child {
-            DeclarativeUiNode::Template {
-                for_each, children, ..
-            } => {
-                previous_branch_matched = None;
-                for (index, item) in context
-                    .template_items(&for_each.source)
-                    .iter()
-                    .cloned()
-                    .enumerate()
-                {
-                    spawn_declarative_child_nodes(
-                        parent,
-                        asset,
-                        children,
-                        context.with_template_iteration(
-                            item,
-                            &for_each.item_alias,
-                            for_each.index_alias.as_deref(),
-                            index,
-                        ),
-                        slots.as_deref_mut(),
-                        false,
-                        false,
-                    );
-                }
-            }
-            _ => {
-                if !child_matches_conditional_chain(child, &context, &mut previous_branch_matched) {
-                    continue;
-                }
-                spawn_declarative_ui_tree_inner(
-                    parent,
-                    asset,
-                    child,
-                    context.clone(),
-                    slots.as_deref_mut(),
-                    is_root,
-                    supports_runtime_conditional_subtree_rebuild,
-                );
-            }
-        }
+    let lists =
+        super::keyed::expand_children(asset, children, context, |child, context, repeated| {
+            spawn_declarative_ui_tree_inner(
+                parent,
+                asset,
+                child,
+                context,
+                slots.as_deref_mut(),
+                is_root && !repeated,
+                supports_runtime_conditional_subtree_rebuild && !repeated,
+            )
+        });
+    if let Some(lists) = lists {
+        let id = parent.target_entity();
+        parent.commands().entity(id).insert(lists);
     }
 }
 
@@ -253,50 +224,26 @@ pub(crate) fn spawn_declarative_child_nodes_in_world(
     is_root: bool,
     supports_runtime_conditional_subtree_rebuild: bool,
 ) {
-    let mut previous_branch_matched = None;
-    for child in children {
-        match child {
-            DeclarativeUiNode::Template {
-                for_each, children, ..
-            } => {
-                previous_branch_matched = None;
-                for (index, item) in context
-                    .template_items(&for_each.source)
-                    .iter()
-                    .cloned()
-                    .enumerate()
-                {
-                    spawn_declarative_child_nodes_in_world(
-                        parent,
-                        asset,
-                        children,
-                        context.with_template_iteration(
-                            item,
-                            &for_each.item_alias,
-                            for_each.index_alias.as_deref(),
-                            index,
-                        ),
-                        slots.as_deref_mut(),
-                        false,
-                        false,
-                    );
-                }
-            }
-            _ => {
-                if !child_matches_conditional_chain(child, &context, &mut previous_branch_matched) {
-                    continue;
-                }
-                spawn_declarative_ui_tree_inner_in_world(
-                    parent,
-                    asset,
-                    child,
-                    context.clone(),
-                    slots.as_deref_mut(),
-                    is_root,
-                    supports_runtime_conditional_subtree_rebuild,
-                );
-            }
-        }
+    let lists =
+        super::keyed::expand_children(asset, children, context, |child, context, repeated| {
+            spawn_declarative_ui_tree_inner_in_world(
+                parent,
+                asset,
+                child,
+                context,
+                slots.as_deref_mut(),
+                is_root && !repeated,
+                supports_runtime_conditional_subtree_rebuild && !repeated,
+            )
+        });
+    let id = parent.target_entity();
+    if let Some(lists) = lists {
+        parent.world_mut().entity_mut(id).insert(lists);
+    } else if parent.world().get::<super::keyed::KeyedLists>(id).is_some() {
+        parent
+            .world_mut()
+            .entity_mut(id)
+            .remove::<super::keyed::KeyedLists>();
     }
 }
 
@@ -955,7 +902,7 @@ fn node_matches_condition(node: &DeclarativeUiNode, context: &DeclarativeUiBuild
     }
 }
 
-fn child_matches_conditional_chain(
+pub(super) fn child_matches_conditional_chain(
     node: &DeclarativeUiNode,
     context: &DeclarativeUiBuildContext,
     previous_branch_matched: &mut Option<bool>,

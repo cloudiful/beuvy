@@ -5,7 +5,7 @@ use crate::parser::runtime_expr::parse_runtime_block;
 const UNSUPPORTED_SCRIPT_MESSAGE: &str = "script setup supports imports, type/interface declarations, defineProps<T>(), literal let/const state, and const computed locals";
 
 pub(super) fn parse_root_script(
-    root: XmlNode<'_, '_>,
+    root: SourceNode<'_>,
 ) -> Result<DeclarativeRootScript, DeclarativeUiAssetLoadError> {
     if root.has_tag_name("script") {
         return parse_script_state(root);
@@ -28,7 +28,7 @@ pub(super) fn parse_root_script(
 }
 
 fn parse_script_state(
-    script: XmlNode<'_, '_>,
+    script: SourceNode<'_>,
 ) -> Result<DeclarativeRootScript, DeclarativeUiAssetLoadError> {
     let raw = script
         .children()
@@ -38,7 +38,7 @@ fn parse_script_state(
 }
 
 fn parse_legacy_script_source(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     source: &str,
 ) -> Result<DeclarativeRootScript, DeclarativeUiAssetLoadError> {
     if source.is_empty() {
@@ -84,7 +84,7 @@ fn parse_legacy_script_source(
 }
 
 fn parse_state_declaration(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw: &str,
 ) -> Result<String, DeclarativeUiAssetLoadError> {
     if raw.contains(':') {
@@ -107,7 +107,7 @@ fn parse_state_declaration(
 }
 
 pub(super) fn parse_script_source(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     source: &str,
 ) -> Result<DeclarativeRootScript, DeclarativeUiAssetLoadError> {
     let source = strip_interface_blocks(&strip_line_comments(source))
@@ -179,7 +179,7 @@ pub(super) fn parse_script_source(
 }
 
 fn parse_computed_local(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     declaration: &str,
     raw_value: &str,
 ) -> Result<DeclarativeComputedLocal, DeclarativeUiAssetLoadError> {
@@ -189,7 +189,7 @@ fn parse_computed_local(
 }
 
 fn parse_computed_body(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw_value: &str,
 ) -> Result<DeclarativeRuntimeExpr, DeclarativeUiAssetLoadError> {
     let Some(inner) = raw_value
@@ -228,7 +228,7 @@ fn parse_computed_body(
 }
 
 fn validate_root_script_names(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     assignments: &[DeclarativeStateAssignment],
     computed: &[DeclarativeComputedLocal],
 ) -> Result<(), DeclarativeUiAssetLoadError> {
@@ -366,7 +366,7 @@ fn is_define_props_assignment(statement: &str) -> bool {
 }
 
 fn parse_typed_state_declaration(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw: &str,
 ) -> Result<String, DeclarativeUiAssetLoadError> {
     let name = raw

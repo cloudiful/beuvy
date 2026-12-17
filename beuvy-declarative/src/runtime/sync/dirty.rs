@@ -420,7 +420,7 @@ pub(crate) fn clear_declarative_binding_changes(
     mut ref_rects: ResMut<DeclarativeRefRects>,
     mut dirty: ResMut<DeclarativeDirtyBindings>,
 ) {
-    values.clear_changed_paths();
+    values.bypass_change_detection().clear_changed_paths();
     ref_rects.clear_changed_refs();
     dirty.clear();
 }

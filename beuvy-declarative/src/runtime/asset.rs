@@ -52,13 +52,13 @@ macro_rules! ui_loader {
                 &self,
                 reader: &mut dyn Reader,
                 _settings: &Self::Settings,
-                _load_context: &mut LoadContext<'_>,
+                load_context: &mut LoadContext<'_>,
             ) -> Result<Self::Asset, Self::Error> {
                 let mut bytes = Vec::new();
                 reader.read_to_end(&mut bytes).await?;
                 let raw = std::str::from_utf8(&bytes)
                     .map_err(|error| DeclarativeUiAssetLoadError::InvalidUtf8(error.to_string()))?;
-                $parse(raw)
+                $parse(raw, load_context).await
             }
 
             fn extensions(&self) -> &[&str] {
@@ -69,13 +69,17 @@ macro_rules! ui_loader {
 }
 
 #[cfg(feature = "vue")]
-ui_loader!(
-    DeclarativeUiAssetLoader,
-    "vue",
-    crate::parse_declarative_ui_asset
-);
+async fn load_vue(
+    raw: &str,
+    _: &mut LoadContext<'_>,
+) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
+    crate::parse_declarative_ui_asset(raw)
+}
+
+#[cfg(feature = "vue")]
+ui_loader!(DeclarativeUiAssetLoader, "vue", load_vue);
 #[cfg(feature = "react")]
-ui_loader!(ReactUiAssetLoader, "tsx", crate::parse_react_ui_asset);
+ui_loader!(ReactUiAssetLoader, "tsx", crate::parser::load_tsx);
 
 #[derive(Debug, Clone, Default)]
 pub struct DeclarativeUiPlugin {
@@ -112,6 +116,9 @@ impl Plugin for DeclarativeUiPlugin {
             .add_message::<DeclarativeFormSubmitMessage>()
             .add_message::<DeclarativeFormResetMessage>()
             .add_observer(dispatch_wheel_actions)
+            .add_systems(PreUpdate, super::keyed::sync_keyed_lists)
+            .add_systems(Last, DeclarativeDependencyIndex::prune_despawned)
+            .add_systems(Update, super::live::sync_live_ui)
             .add_systems(
                 Update,
                 (

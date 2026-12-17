@@ -1,5 +1,6 @@
 use crate::ast::{DeclarativeSelectOption, DeclarativeTypographyStyle, DeclarativeUiNode};
 use crate::error::DeclarativeUiAssetLoadError;
+use crate::parser::SourceNode;
 use crate::parser::{
     DeclarativeStateSpec, attr, attr_error, bound_attr, dsl_error, element_children, model_attr,
     parse_binding_path_expr, parse_bool_or_condition_attr, parse_class_bindings, parse_conditional,
@@ -8,11 +9,10 @@ use crate::parser::{
     parse_utility_class_patch, parse_v_for, parse_visual_style, reject_legacy_attrs,
     reject_legacy_bind_attrs, reject_style_attrs, reject_style_attrs_except,
 };
-use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
 
 pub(crate) fn parse_declarative_select_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(node, &["text", "key", "bind-text", "bind-key", "visible"])?;
@@ -71,7 +71,7 @@ pub(crate) fn parse_declarative_select_node(
 }
 
 fn parse_select_value(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<(String, Option<String>, Option<String>), DeclarativeUiAssetLoadError> {
     let value_attr = attr(node, "value").unwrap_or_default();
     let value_binding = bound_attr(node, "value")
@@ -95,7 +95,7 @@ fn parse_select_value(
 }
 
 fn parse_select_options(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<Vec<DeclarativeSelectOption>, DeclarativeUiAssetLoadError> {
     let mut options = Vec::new();
@@ -123,7 +123,7 @@ fn parse_select_options(
 }
 
 fn parse_select_option(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeSelectOption, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(node, &["visible", "text", "key", "bind-text", "bind-key"])?;
@@ -162,7 +162,7 @@ fn parse_select_option(
 }
 
 fn parse_option_value(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<(Option<String>, Option<String>), DeclarativeUiAssetLoadError> {
     let value_attr = attr(node, "value").unwrap_or_default();
     if let Some(expr) = bound_attr(node, "value") {
@@ -251,7 +251,7 @@ mod tests {
 }
 
 fn parse_native_bool_attr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
 ) -> Result<bool, DeclarativeUiAssetLoadError> {
     let Some(raw) = attr(node, name) else {

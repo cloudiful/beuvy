@@ -1,3 +1,5 @@
+import { GearButton } from './GearButton.tsx';
+
 export default function Inventory() {
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-[#f1f5f9]">
@@ -5,9 +7,7 @@ export default function Inventory() {
         <span>Player: {player.name}</span>
         <input type="text" placeholder="Player name" value={player.name} onInput={() => rename()} />
         {items.map(item => (
-          <button key={item.id} className="button-root w-[200px]" onClick={() => equip(item.name)}>
-            Equip {item.name}
-          </button>
+          <GearButton key={item.id} name={item.name} />
         ))}
         <span>Equipped: {ui.gear}</span>
       </div>

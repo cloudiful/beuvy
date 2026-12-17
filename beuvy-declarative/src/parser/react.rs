@@ -1,4 +1,4 @@
-use super::{Document, build_asset, is_identifier_path};
+use super::{SourceNode, build_asset, is_identifier_path, source::Element};
 use crate::{DeclarativeUiAsset, DeclarativeUiAssetLoadError as Error};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::*;
@@ -11,72 +11,27 @@ macro_rules! invalid {
     };
 }
 
+mod attributes;
+mod component;
+mod imports;
+mod markup;
+use component::Scope;
+pub(crate) use imports::load_tsx;
+use markup::Markup;
+
+const MAX_TSX_BYTES: usize = 4 * 1024 * 1024;
+
 pub fn parse_react_ui_asset(source: &str) -> Result<DeclarativeUiAsset, Error> {
+    if source.len() > MAX_TSX_BYTES {
+        return Err(Error::InvalidDsl("oversized TSX page".into()));
+    }
     let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, source, SourceType::tsx())
-        .with_options(ParseOptions {
-            preserve_parens: false,
-            ..Default::default()
-        })
-        .parse();
-    if let Some(error) = parsed.diagnostics.first() {
-        return Err(Error::InvalidDsl(format!("TSX: {error}")));
-    }
-    let program = parsed.program;
-    if program.hashbang.is_some() || !program.directives.is_empty() {
-        return Err(invalid!(&program, "directives are not supported"));
-    }
-    let expression = match program.body.as_slice() {
-        [Statement::ExpressionStatement(statement)] => &statement.expression,
-        [Statement::ExportDefaultDeclaration(export)] => {
-            let ExportDefaultDeclarationKind::FunctionDeclaration(function) = &export.declaration
-            else {
-                return Err(invalid!(export, "expected a default function"));
-            };
-            if function.r#async
-                || function.generator
-                || function.declare
-                || function.this_param.is_some()
-                || function.type_parameters.is_some()
-                || function.return_type.is_some()
-                || !function.params.items.is_empty()
-                || function.params.rest.is_some()
-            {
-                return Err(invalid!(
-                    function,
-                    "expected a synchronous component without parameters"
-                ));
-            }
-            let Some(body) = &function.body else {
-                return Err(invalid!(function, "missing component body"));
-            };
-            let [Statement::ReturnStatement(ret)] = body.statements.as_slice() else {
-                return Err(invalid!(
-                    body,
-                    "only a single JSX return is supported; keep logic in Rust"
-                ));
-            };
-            if !body.directives.is_empty() {
-                return Err(invalid!(body, "directives are not supported"));
-            }
-            ret.argument
-                .as_ref()
-                .ok_or_else(|| invalid!(ret, "missing JSX element"))?
-        }
-        _ => {
-            return Err(invalid!(
-                &program,
-                "expected one JSX element or default function"
-            ));
-        }
-    };
-    let Expression::JSXElement(root) = expression else {
-        return Err(invalid!(expression, "expected one JSX element"));
-    };
-    let mut markup = String::new();
-    element(root, Placement::Plain, &mut markup)?;
-    let document = Document::parse(&markup)?;
-    build_asset(document.root_element(), Default::default())
+    let program = imports::parse(&allocator, source)?;
+    finish(component::lower(&program)?)
+}
+
+fn finish(markup: Markup) -> Result<DeclarativeUiAsset, Error> {
+    build_asset(SourceNode::Tsx(markup.root()), Default::default())
 }
 
 fn binding(expr: &Expression<'_>) -> Result<String, Error> {
@@ -106,7 +61,7 @@ fn binding(expr: &Expression<'_>) -> Result<String, Error> {
     Ok(path)
 }
 
-fn action(expr: &JSXExpression<'_>) -> Result<String, Error> {
+fn action(expr: &JSXExpression<'_>, scope: &Scope<'_>) -> Result<String, Error> {
     let JSXExpression::ArrowFunctionExpression(handler) = expr else {
         return Err(invalid!(expr, "expected () => registeredAction(binding)"));
     };
@@ -130,24 +85,22 @@ fn action(expr: &JSXExpression<'_>) -> Result<String, Error> {
             "expected () => registeredAction(binding)"
         ));
     }
-    let args = call
-        .arguments
-        .iter()
-        .map(|arg| {
-            binding(
-                arg.as_expression()
-                    .ok_or_else(|| invalid!(arg, "spread is not supported"))?,
-            )
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(format!("{}({})", name.name, args.join(",")))
-}
-
-fn escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    let mut result = format!("{}(", name.name);
+    for (index, arg) in call.arguments.iter().enumerate() {
+        let path = scope.resolve(
+            arg.as_expression()
+                .ok_or_else(|| invalid!(arg, "spread is not supported"))?,
+        )?;
+        if result.len() + path.len() > MAX_TSX_BYTES {
+            return Err(invalid!(arg, "oversized action arguments"));
+        }
+        if index != 0 {
+            result.push(',');
+        }
+        result.push_str(&path);
+    }
+    result.push(')');
+    Ok(result)
 }
 
 fn alias<'a>(param: &'a FormalParameter<'_>) -> Result<&'a str, Error> {
@@ -172,7 +125,12 @@ fn alias<'a>(param: &'a FormalParameter<'_>) -> Result<&'a str, Error> {
     Ok(id.name.as_str())
 }
 
-fn map_items(call: &CallExpression<'_>, out: &mut String) -> Result<(), Error> {
+fn map_items(
+    call: &CallExpression<'_>,
+    parent: &str,
+    scope: &Scope<'_>,
+    out: &mut Markup,
+) -> Result<(), Error> {
     let Expression::StaticMemberExpression(method) = &call.callee else {
         return Err(invalid!(call, "only binding.map(...) may create elements"));
     };
@@ -182,6 +140,9 @@ fn map_items(call: &CallExpression<'_>, out: &mut String) -> Result<(), Error> {
         || call.type_arguments.is_some()
     {
         return Err(invalid!(call, "expected binding.map(...)"));
+    }
+    if !scope.is_page() {
+        return Err(invalid!(call, "map is only supported in the page"));
     }
     let source = binding(&method.object)?;
     let [Argument::ArrowFunctionExpression(callback)] = call.arguments.as_slice() else {
@@ -209,7 +170,7 @@ fn map_items(call: &CallExpression<'_>, out: &mut String) -> Result<(), Error> {
         ));
     };
     let aliases = index.map_or_else(|| item.to_owned(), |i| format!("({item}, {i})"));
-    out.push_str(&format!("<template v-for=\"{aliases} in {source}\""));
+    let repeat = format!("{aliases} in {source}");
     let mut key = None;
     for attr in &row.opening_element.attributes {
         if let JSXAttributeItem::Attribute(attr) = attr
@@ -219,7 +180,7 @@ fn map_items(call: &CallExpression<'_>, out: &mut String) -> Result<(), Error> {
             let Some(JSXAttributeValue::ExpressionContainer(value)) = &attr.value else {
                 return Err(invalid!(attr, "expected key={item.id} or key={index}"));
             };
-            key = Some(bound_value(value)?);
+            key = Some(bound_value(value, scope)?);
         }
     }
     let key = key.ok_or_else(|| invalid!(row, "map requires a key on the returned element"))?;
@@ -229,14 +190,25 @@ fn map_items(call: &CallExpression<'_>, out: &mut String) -> Result<(), Error> {
             "key must reference the current item or index"
         ));
     }
-    out.push_str(&format!(" v-bind-key=\"{key}\">"));
-    element(row, Placement::Row, out)?;
-    out.push_str("</template>");
+    if parent == "select" {
+        element(
+            row,
+            Placement::SelectOption(Some((repeat, key))),
+            scope,
+            out,
+        )?;
+    } else {
+        out.open("template", call.span.start)?;
+        out.attr("v-for", repeat)?;
+        out.attr("v-bind-key", key)?;
+        element(row, Placement::Row, scope, out)?;
+        out.close();
+    }
     Ok(())
 }
 
-fn bound_value(value: &JSXExpressionContainer<'_>) -> Result<String, Error> {
-    binding(
+fn bound_value(value: &JSXExpressionContainer<'_>, scope: &Scope<'_>) -> Result<String, Error> {
+    scope.resolve(
         value
             .expression
             .as_expression()
@@ -248,10 +220,24 @@ enum Placement {
     Plain,
     Conditional(String),
     Row,
+    SelectOption(Option<(String, String)>),
 }
 
-fn element(node: &JSXElement<'_>, placement: Placement, out: &mut String) -> Result<(), Error> {
+fn element(
+    node: &JSXElement<'_>,
+    placement: Placement,
+    scope: &Scope<'_>,
+    out: &mut Markup,
+) -> Result<(), Error> {
     let open = &node.opening_element;
+    if matches!(placement, Placement::SelectOption(_))
+        && !matches!(&open.name, JSXElementName::Identifier(id) if id.name == "option")
+    {
+        return Err(invalid!(open, "select only accepts option elements"));
+    }
+    if let JSXElementName::IdentifierReference(id) = &open.name {
+        return scope.expand(node, id.name.as_str(), placement, out);
+    }
     let JSXElementName::Identifier(id) = &open.name else {
         return Err(invalid!(open, "only built-in elements are supported"));
     };
@@ -259,73 +245,68 @@ fn element(node: &JSXElement<'_>, placement: Placement, out: &mut String) -> Res
     if open.type_arguments.is_some()
         || !matches!(
             tag,
-            "div" | "span" | "p" | "button" | "text" | "img" | "input"
+            "div"
+                | "span"
+                | "p"
+                | "button"
+                | "text"
+                | "img"
+                | "input"
+                | "textarea"
+                | "select"
+                | "option"
         )
     {
         return Err(invalid!(open, "unsupported TSX element"));
     }
     let tag = if tag == "text" { "span" } else { tag };
-    out.push_str(&format!("<{tag}"));
+    out.open(tag, open.span.start)?;
     if let Placement::Conditional(path) = &placement {
-        out.push_str(&format!(" v-if=\"{path}\""));
+        out.attr("v-if", path.clone())?;
     }
-    let mut keys = std::collections::BTreeSet::new();
-    for item in &open.attributes {
-        let JSXAttributeItem::Attribute(attr) = item else {
-            return Err(invalid!(item, "spread is not supported"));
-        };
-        let JSXAttributeName::Identifier(key) = &attr.name else {
-            return Err(invalid!(attr, "expected a plain attribute"));
-        };
-        if !keys.insert(key.name.as_str()) {
-            return Err(invalid!(key, "duplicate attribute"));
-        }
-        let key = key.name.as_str();
-        let (key, value) = match &attr.value {
-            _ if key == "key" && matches!(placement, Placement::Row) => continue,
-            Some(JSXAttributeValue::StringLiteral(s)) => {
-                let value = s
-                    .value
-                    .as_str()
-                    .ok_or_else(|| invalid!(s, "invalid string"))?;
-                let name = match (tag, key) {
-                    (_, "className") => "class",
-                    ("img", "alt" | "src") | ("input", "name" | "placeholder" | "value") => key,
-                    ("input", "type") if value == "text" => key,
-                    _ => return Err(invalid!(attr, "unsupported static attribute or value")),
-                };
-                (name, value.to_owned())
-            }
-            None if key == "disabled" && matches!(tag, "button" | "input") => {
-                (key, "true".to_owned())
-            }
-            Some(JSXAttributeValue::ExpressionContainer(c)) => match (tag, key) {
-                ("button", "onClick") => ("v-on-click", action(&c.expression)?),
-                ("input", "onInput") => ("v-on-input", action(&c.expression)?),
-                ("input", "onChange") => ("v-on-change", action(&c.expression)?),
-                ("button" | "input", "disabled") => ("v-bind-disabled", bound_value(c)?),
-                ("input", "value") => ("v-bind-value", bound_value(c)?),
-                ("img", "src") => ("v-bind-src", bound_value(c)?),
-                ("img", "alt") => ("v-bind-alt", bound_value(c)?),
-                _ => return Err(invalid!(attr, "unsupported bound attribute")),
-            },
-            _ => return Err(invalid!(attr, "unsupported attribute or value")),
-        };
-        out.push_str(&format!(" {key}=\"{}\"", escape(&value)));
+    if let Placement::SelectOption(Some((repeat, key))) = &placement {
+        out.attr("v-for", repeat.clone())?;
+        out.attr("v-bind-key", key.clone())?;
     }
-    out.push('>');
+    attributes::write_attributes(open, tag, &placement, scope, out)?;
     for child in &node.children {
-        if matches!(tag, "img" | "input") {
-            return Err(invalid!(child, "images and inputs cannot have children"));
+        if matches!(tag, "img" | "input" | "textarea") {
+            return Err(invalid!(
+                child,
+                "images and input fields cannot have children"
+            ));
+        }
+        if tag == "select" {
+            match child {
+                JSXChild::Text(t) if t.value.trim().is_empty() => (),
+                JSXChild::Element(option) => {
+                    element(option, Placement::SelectOption(None), scope, out)?
+                }
+                JSXChild::ExpressionContainer(c) => {
+                    let JSXExpression::CallExpression(call) = &c.expression else {
+                        return Err(invalid!(c, "expected a mapped list of options"));
+                    };
+                    map_items(call, tag, scope, out)?;
+                }
+                _ => {
+                    return Err(invalid!(
+                        child,
+                        "expected an option or a mapped list of options"
+                    ));
+                }
+            }
+            continue;
         }
         match child {
             JSXChild::Text(text) => {
                 if text.value.contains(['{', '}']) {
                     return Err(invalid!(text, "unexpected brace"));
                 }
-                out.push_str(&escape(&text.value));
+                out.text(&text.value)?;
             }
-            JSXChild::Element(child) if tag == "div" => element(child, Placement::Plain, out)?,
+            JSXChild::Element(child) if tag == "div" => {
+                element(child, Placement::Plain, scope, out)?
+            }
             JSXChild::ExpressionContainer(c) => {
                 let expr = c
                     .expression
@@ -336,13 +317,18 @@ fn element(node: &JSXElement<'_>, placement: Placement, out: &mut String) -> Res
                     && logical.operator.is_and()
                     && let Expression::JSXElement(child) = &logical.right
                 {
-                    element(child, Placement::Conditional(binding(&logical.left)?), out)?;
+                    element(
+                        child,
+                        Placement::Conditional(scope.resolve(&logical.left)?),
+                        scope,
+                        out,
+                    )?;
                 } else if let Expression::CallExpression(call) = expr
                     && tag == "div"
                 {
-                    map_items(call, out)?;
+                    map_items(call, tag, scope, out)?;
                 } else {
-                    out.push_str(&format!("{{{{ {} }}}}", binding(expr)?));
+                    out.text(&format!("{{{{ {} }}}}", scope.resolve(expr)?))?;
                 }
             }
             _ => {
@@ -353,6 +339,6 @@ fn element(node: &JSXElement<'_>, placement: Placement, out: &mut String) -> Res
             }
         }
     }
-    out.push_str(&format!("</{tag}>"));
+    out.close();
     Ok(())
 }
