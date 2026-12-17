@@ -116,9 +116,11 @@ impl Plugin for DeclarativeUiPlugin {
             .add_message::<DeclarativeFormSubmitMessage>()
             .add_message::<DeclarativeFormResetMessage>()
             .add_observer(dispatch_wheel_actions)
-            .add_systems(PreUpdate, super::keyed::sync_keyed_lists)
+            .add_systems(
+                PreUpdate,
+                (super::live::sync_live_ui, super::keyed::sync_keyed_lists).chain(),
+            )
             .add_systems(Last, DeclarativeDependencyIndex::prune_despawned)
-            .add_systems(Update, super::live::sync_live_ui)
             .add_systems(
                 Update,
                 (
@@ -158,7 +160,9 @@ impl Plugin for DeclarativeUiPlugin {
                     sync_beuvy_style_source.after(collect_declarative_dirty_bindings),
                     sync_fieldset_disabled_states.after(sync_beuvy_style_source),
                     sync_declarative_visibility.after(sync_fieldset_disabled_states),
-                    sync_declarative_text_bindings.after(sync_declarative_visibility),
+                    sync_declarative_text_bindings
+                        .after(sync_declarative_visibility)
+                        .after(beuvy_runtime::text::TextBuild),
                     sync_declarative_button_text_bindings.after(sync_declarative_text_bindings),
                     sync_declarative_link_text_bindings
                         .after(sync_declarative_button_text_bindings),

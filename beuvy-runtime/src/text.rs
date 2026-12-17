@@ -12,10 +12,19 @@ use bevy_localization::{Localization, TextKey};
 /// Materializes [`AddText`] components and keeps localized text in sync.
 pub struct TextPlugin;
 
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TextBuild;
+
 impl Plugin for TextPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, build::setup)
-            .add_systems(Update, build::add_text)
+            .add_systems(
+                Update,
+                build::add_text
+                    .in_set(TextBuild)
+                    .after(crate::input::InputSet::Build)
+                    .after(crate::button::ButtonSet::Build),
+            )
             .add_systems(
                 PostUpdate,
                 (
