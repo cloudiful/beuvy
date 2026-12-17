@@ -1,0 +1,20 @@
+{
+  "commit": "084930c0b006b3403938fc2d751e81f6af7ca9e8",
+  "scenarios": {
+    "initial": {
+      "vue_tsx_percent": 0.221
+    },
+    "date-open": {
+      "vue_tsx_percent": 0.221
+    },
+    "date-select": {
+      "vue_tsx_percent": 0.221
+    },
+    "time-open": {
+      "vue_tsx_percent": 0.221
+    },
+    "disabled": {
+      "vue_tsx_percent": 0.221
+    }
+  }
+}
