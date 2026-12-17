@@ -4,12 +4,6 @@ use crate::parser::runtime_expr::parse_runtime_block;
 
 const UNSUPPORTED_SCRIPT_MESSAGE: &str = "script setup supports imports, type/interface declarations, defineProps<T>(), literal let/const state, and const computed locals";
 
-#[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct DeclarativeRootScript {
-    pub(crate) state: Vec<DeclarativeStateAssignment>,
-    pub(crate) computed: Vec<DeclarativeComputedLocal>,
-}
-
 pub(super) fn parse_root_script(
     root: XmlNode<'_, '_>,
 ) -> Result<DeclarativeRootScript, DeclarativeUiAssetLoadError> {
@@ -400,37 +394,4 @@ fn infer_script_type(value: &DeclarativeLiteral) -> DeclarativeScriptType {
         DeclarativeLiteral::Number(DeclarativeNumber::F32(_)) => DeclarativeScriptType::F32,
         DeclarativeLiteral::Number(DeclarativeNumber::F64(_)) => DeclarativeScriptType::F64,
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct DeclarativeStateSpec {
-    pub(crate) mutable: bool,
-    pub(crate) type_hint: DeclarativeScriptType,
-}
-
-pub(super) fn parse_state_name(
-    node: XmlNode<'_, '_>,
-    attr_name: &str,
-    raw: &str,
-) -> Result<String, DeclarativeUiAssetLoadError> {
-    if is_identifier(raw) {
-        Ok(raw.to_string())
-    } else {
-        Err(attr_error(node, attr_name, raw, "expected identifier"))
-    }
-}
-
-pub(super) fn is_identifier(raw: &str) -> bool {
-    let mut chars = raw.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    if !(first.is_ascii_alphabetic() || first == '_') {
-        return false;
-    }
-    chars.all(|char| char.is_ascii_alphanumeric() || char == '_')
-}
-
-pub(super) fn is_identifier_path(raw: &str) -> bool {
-    raw.split('.').all(is_identifier)
 }

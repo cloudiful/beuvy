@@ -113,13 +113,17 @@ fn params_literal(action: &UiActionSpec) -> String {
     format!("{{ {inner} }}")
 }
 
-fn action_helper(action: &UiActionSpec) -> String {
-    let args = action
+fn action_args(action: &UiActionSpec) -> String {
+    action
         .params
         .iter()
         .map(|param| format!("{}: {}", param.name, ts_type(&param.ty)))
         .collect::<Vec<_>>()
-        .join(", ");
+        .join(", ")
+}
+
+fn action_helper(action: &UiActionSpec) -> String {
+    let args = action_args(action);
     let params = action
         .params
         .iter()
@@ -131,6 +135,67 @@ fn action_helper(action: &UiActionSpec) -> String {
         action.ts_name,
         json_string(&action.id)
     )
+}
+
+pub(crate) fn tsx_d_ts(schema: &UiSchema) -> Result<String, CodegenError> {
+    let mut output = String::from(
+        r#"declare namespace JSX {
+  interface Element { readonly element: unique symbol }
+  interface ElementChildrenAttribute { children: unknown }
+  interface Action { readonly action: unique symbol }
+  interface Base { className?: string; key?: string | number }
+  type Text = string | number | boolean | undefined;
+  type Label = Base & { children?: Text | Text[] };
+  type Child = Text | Element | Element[];
+  interface IntrinsicElements {
+    div: Base & { children?: Child | Child[] };
+    span: Label;
+    p: Label;
+    text: Label;
+    button: Label & { disabled?: boolean; onClick?: () => Action };
+    img: Base & { src: string; alt?: string; children?: never };
+    input: Base & {
+      type?: "text";
+      name?: string;
+      placeholder?: string;
+      value?: string;
+      disabled?: boolean;
+      onInput?: () => Action;
+      onChange?: () => Action;
+      children?: never;
+    };
+  }
+}
+"#,
+    );
+    let mut bindings = BTreeMap::new();
+    for page in &schema.pages {
+        let UiType::Object(fields) = &page.props else {
+            return Err(CodegenError::InvalidSchema {
+                message: format!("TSX bindings for `{}` must be an object", page.asset_path),
+            });
+        };
+        for field in fields {
+            if let Some(previous) = bindings.insert(&field.name, &field.ty)
+                && previous != &field.ty
+            {
+                return Err(CodegenError::InvalidSchema {
+                    message: format!("conflicting TSX binding `{}`", field.name),
+                });
+            }
+        }
+    }
+    for (name, ty) in bindings {
+        output.push_str(&format!("declare const {name}: {};\n", ts_type(ty)));
+    }
+    for action in &schema.actions {
+        output.push_str(&format!(
+            "declare function {}({}): JSX.Action;\n",
+            action.ts_name,
+            action_args(action)
+        ));
+    }
+    Ok(output)
 }
 
 fn types_ts(schema: &UiSchema) -> String {

@@ -30,7 +30,7 @@ pub use beuvy_runtime::{
     trigger_label_entity, utility,
 };
 
-#[cfg(feature = "declarative")]
+#[cfg(feature = "declarative-core")]
 pub use beuvy_declarative::*;
 
 /// Semantic UI automation plus the optional BRP/HTTP debug transport.

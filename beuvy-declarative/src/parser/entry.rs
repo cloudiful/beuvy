@@ -29,27 +29,7 @@ pub fn parse_declarative_ui_asset(
             .transpose()?
             .unwrap_or_default()
     };
-    let state_specs = root_script
-        .state
-        .iter()
-        .map(|assignment| {
-            (
-                assignment.name.clone(),
-                DeclarativeStateSpec {
-                    mutable: assignment.mutable,
-                    type_hint: assignment.type_hint,
-                },
-            )
-        })
-        .collect();
-
-    let mut asset = DeclarativeUiAsset {
-        root_state: root_script.state,
-        root_computed: root_script.computed,
-        root: parse_node(template_root, &state_specs)?,
-    };
-    assign_node_ids(&mut asset.root, "0");
-    Ok(asset)
+    build_asset(template_root, root_script)
 }
 
 fn looks_like_sfc(raw: &str) -> bool {
@@ -115,36 +95,7 @@ fn parse_legacy_fragment(
     let document = Document::parse(normalized)?;
     let root = document.root_element();
     let root_script = parse_root_script(root)?;
-    let state_specs = root_script
-        .state
-        .iter()
-        .map(|assignment| {
-            (
-                assignment.name.clone(),
-                DeclarativeStateSpec {
-                    mutable: assignment.mutable,
-                    type_hint: assignment.type_hint,
-                },
-            )
-        })
-        .collect();
-
-    let mut asset = DeclarativeUiAsset {
-        root_state: root_script.state,
-        root_computed: root_script.computed,
-        root: parse_node(root, &state_specs)?,
-    };
-    assign_node_ids(&mut asset.root, "0");
-    Ok(asset)
-}
-
-fn assign_node_ids(node: &mut DeclarativeUiNode, path: &str) {
-    node.set_node_id(path.to_string());
-    if let Some(children) = node.children_mut() {
-        for (index, child) in children.iter_mut().enumerate() {
-            assign_node_ids(child, &format!("{path}.{index}"));
-        }
-    }
+    build_asset(root, root_script)
 }
 
 fn sfc_template_node<'a>(

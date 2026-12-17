@@ -19,14 +19,18 @@ shell loader. The `beuvy` facade crate re-exports this surface so external
     clippy::type_complexity
 )]
 
+mod actions;
 mod ast;
+#[cfg(any(feature = "vue", feature = "react", test))]
 mod basic;
 mod error;
+#[cfg(any(feature = "vue", feature = "react", test))]
 mod parser;
 mod runtime;
 mod style;
 mod value;
 
+pub use actions::{DeclarativeActionSpec, resolve_action_spec, set_action_resolver};
 pub use ast::{
     DeclarativeAlignContent, DeclarativeAlignItems, DeclarativeAlignSelf, DeclarativeBorderRadius,
     DeclarativeButtonType, DeclarativeClassBinding, DeclarativeComputedLocal,
@@ -48,9 +52,14 @@ pub use beuvy_components::{
 };
 pub use beuvy_components::{DatePickerPlugin, TimePickerPlugin};
 pub use error::DeclarativeUiAssetLoadError;
-pub use parser::{
-    DeclarativeActionSpec, parse_declarative_ui_asset, resolve_action_spec, set_action_resolver,
-};
+#[cfg(any(feature = "vue", test))]
+pub use parser::parse_declarative_ui_asset;
+#[cfg(feature = "react")]
+pub use parser::parse_react_ui_asset;
+#[cfg(feature = "vue")]
+pub use runtime::DeclarativeUiAssetLoader;
+#[cfg(feature = "react")]
+pub use runtime::ReactUiAssetLoader;
 pub use runtime::{
     DeclarativeActionMessage, DeclarativeAppliedTemplateHotReload, DeclarativeBindingDeps,
     DeclarativeBindingKind, DeclarativeCheckedBinding, DeclarativeClassBindingObserverState,
@@ -65,11 +74,10 @@ pub use runtime::{
     DeclarativeRefRects, DeclarativeResolvedRef, DeclarativeResolvedSelectOption,
     DeclarativeResolvedText, DeclarativeRootComputedLocals, DeclarativeRootUiAsset,
     DeclarativeRootViewModel, DeclarativeSelectBindingState, DeclarativeShowExpr,
-    DeclarativeTextBinding, DeclarativeUiAssetLoader, DeclarativeUiBuildContext,
-    DeclarativeUiPlugin, DeclarativeUiRuntimeValues, DeclarativeUiSlot, DeclarativeUiSlots,
-    DeclarativeValueBinding, ResolvedDeclarativeEventBinding, apply_node_style,
-    direct_conditional_chain_states, load_internal_declarative_ui_shell,
-    materialize_declarative_ui_shell_on_entity_in_world,
+    DeclarativeTextBinding, DeclarativeUiBuildContext, DeclarativeUiPlugin,
+    DeclarativeUiRuntimeValues, DeclarativeUiSlot, DeclarativeUiSlots, DeclarativeValueBinding,
+    ResolvedDeclarativeEventBinding, apply_node_style, direct_conditional_chain_states,
+    load_internal_declarative_ui_shell, materialize_declarative_ui_shell_on_entity_in_world,
     materialize_internal_declarative_ui_shell_on_entity_in_world, parse_hex_color,
     rematerialize_declarative_container_children_in_world, resolve_path, resolve_runtime_path,
     runtime_visual_styles, set_ref_resolver, spawn_declarative_ui_tree_collect_slots,

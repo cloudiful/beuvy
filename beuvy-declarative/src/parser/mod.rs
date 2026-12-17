@@ -1,3 +1,4 @@
+use crate::actions::resolve_action_spec;
 use crate::ast::*;
 use crate::basic::button::parse_declarative_button_node;
 use crate::basic::container::parse_declarative_container_node;
@@ -13,16 +14,19 @@ use beuvy_runtime::utility::{
 };
 use roxmltree::{Document, Node as XmlNode};
 use std::collections::BTreeMap;
-use std::sync::OnceLock;
 
 mod action;
 mod attr;
 mod condition;
+#[cfg(any(feature = "vue", test))]
 mod entry;
 mod node;
 mod onclick;
+#[cfg(feature = "react")]
+mod react;
 mod repeat;
 mod runtime_expr;
+#[cfg(any(feature = "vue", test))]
 mod script;
 mod style;
 mod style_binding;
@@ -35,9 +39,12 @@ pub(crate) use attr::{
     reject_style_attrs_except, required_attr,
 };
 pub(crate) use condition::{parse_condition_expr, parse_conditional};
+#[cfg(any(feature = "vue", test))]
 pub use entry::parse_declarative_ui_asset;
 pub(crate) use node::{parse_child_nodes, parse_text_content};
 pub(crate) use onclick::parse_onclick;
+#[cfg(feature = "react")]
+pub use react::parse_react_ui_asset;
 pub(crate) use style::{
     font_family_role_from_utility, font_style_from_utility, text_transform_from_utility,
 };
@@ -51,24 +58,80 @@ use condition::validate_conditional_chain;
 use node::{default_text_size_for_tag, parse_node};
 pub(crate) use repeat::parse_v_for;
 pub(crate) use runtime_expr::parse_runtime_expr;
-pub(crate) use script::DeclarativeStateSpec;
-use script::{is_identifier_path, parse_root_script, parse_script_source, parse_state_name};
+#[cfg(any(feature = "vue", test))]
+use script::{parse_root_script, parse_script_source};
 pub(crate) use style::parse_text_style;
 
-#[derive(Debug, Clone)]
-pub struct DeclarativeActionSpec {
-    pub action_id: &'static str,
-    pub param_names: Vec<&'static str>,
+#[derive(Debug, Clone, Default, PartialEq)]
+struct DeclarativeRootScript {
+    state: Vec<DeclarativeStateAssignment>,
+    computed: Vec<DeclarativeComputedLocal>,
 }
 
-pub type ResolveDeclarativeAction = fn(&str) -> Option<DeclarativeActionSpec>;
-
-static ACTION_RESOLVER: OnceLock<ResolveDeclarativeAction> = OnceLock::new();
-
-pub fn set_action_resolver(resolver: ResolveDeclarativeAction) {
-    let _ = ACTION_RESOLVER.set(resolver);
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DeclarativeStateSpec {
+    pub(crate) mutable: bool,
+    pub(crate) type_hint: DeclarativeScriptType,
 }
 
-pub fn resolve_action_spec(name: &str) -> Option<DeclarativeActionSpec> {
-    ACTION_RESOLVER.get().and_then(|resolver| resolver(name))
+fn build_asset(
+    root: XmlNode<'_, '_>,
+    script: DeclarativeRootScript,
+) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
+    let specs = script
+        .state
+        .iter()
+        .map(|state| {
+            (
+                state.name.clone(),
+                DeclarativeStateSpec {
+                    mutable: state.mutable,
+                    type_hint: state.type_hint,
+                },
+            )
+        })
+        .collect();
+    let mut root = parse_node(root, &specs)?;
+    assign_node_ids(&mut root, "0");
+    Ok(DeclarativeUiAsset {
+        root_state: script.state,
+        root_computed: script.computed,
+        root,
+    })
+}
+
+fn assign_node_ids(node: &mut DeclarativeUiNode, path: &str) {
+    node.set_node_id(path.to_string());
+    if let Some(children) = node.children_mut() {
+        for (index, child) in children.iter_mut().enumerate() {
+            assign_node_ids(child, &format!("{path}.{index}"));
+        }
+    }
+}
+
+fn parse_state_name(
+    node: XmlNode<'_, '_>,
+    attr_name: &str,
+    raw: &str,
+) -> Result<String, DeclarativeUiAssetLoadError> {
+    if is_identifier(raw) {
+        Ok(raw.to_string())
+    } else {
+        Err(attr_error(node, attr_name, raw, "expected identifier"))
+    }
+}
+
+fn is_identifier(raw: &str) -> bool {
+    let mut chars = raw.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !(first.is_ascii_alphabetic() || first == '_') {
+        return false;
+    }
+    chars.all(|char| char.is_ascii_alphanumeric() || char == '_')
+}
+
+fn is_identifier_path(raw: &str) -> bool {
+    raw.split('.').all(is_identifier)
 }

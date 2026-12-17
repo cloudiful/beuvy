@@ -1,10 +1,15 @@
 use crate::DeclarativeUiAssetLoadError;
 use beuvy_runtime::stylesheet::{
     RuntimeStyleSource, UiStyleSheet, compose_style_sheet, default_style_sheet,
-    font_size_for_tag as stylesheet_font_size_for_tag, parse_style_classes_with_sheet,
     replace_runtime_style_source,
 };
-use beuvy_runtime::utility::UtilityStylePatch;
+#[cfg(any(feature = "vue", feature = "react", test))]
+use beuvy_runtime::{
+    stylesheet::{
+        font_size_for_tag as stylesheet_font_size_for_tag, parse_style_classes_with_sheet,
+    },
+    utility::UtilityStylePatch,
+};
 use bevy::prelude::*;
 use std::fs;
 use std::sync::{Arc, OnceLock, RwLock};
@@ -58,6 +63,7 @@ pub fn style_source() -> &'static BeuvyStyleSource {
     unsafe { &*Arc::as_ptr(&snapshot) }
 }
 
+#[cfg(any(feature = "vue", feature = "react", test))]
 pub(crate) fn parse_style_classes(
     input: &str,
 ) -> Result<UtilityStylePatch, DeclarativeUiAssetLoadError> {
@@ -65,6 +71,7 @@ pub(crate) fn parse_style_classes(
     parse_style_classes_with_sheet(&sheet, input).map_err(|error| style_error(error.reason))
 }
 
+#[cfg(any(feature = "vue", feature = "react", test))]
 pub(crate) fn font_size_for_tag(tag: &str) -> f32 {
     current_style_sheet()
         .ok()

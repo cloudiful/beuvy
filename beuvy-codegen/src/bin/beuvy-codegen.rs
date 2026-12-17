@@ -8,7 +8,7 @@ use beuvy_codegen::{
     generate, write_files,
 };
 
-const USAGE: &str = "usage: beuvy-codegen init --ui-root <relative-path> [--mode <lite|full>]";
+const USAGE: &str = "usage: beuvy-codegen init --ui-root <relative-path> [--mode <lite|full|tsx>]";
 const SCAFFOLD_PACKAGE_NAME: &str = "beuvy-ui";
 const SCAFFOLD_GENERATE_COMMAND: &str = "beuvy-codegen init";
 
@@ -73,9 +73,10 @@ fn parse_args(args: &[String]) -> Result<InitArgs, CliError> {
                 mode = match value.as_str() {
                     "lite" => UiWorkspaceMode::Lite,
                     "full" => UiWorkspaceMode::Full,
+                    "tsx" => UiWorkspaceMode::Tsx,
                     other => {
                         return Err(CliError::Message(format!(
-                            "unknown mode `{other}`; expected `lite` or `full`"
+                            "unknown mode `{other}`; expected `lite`, `full` or `tsx`"
                         )));
                     }
                 };

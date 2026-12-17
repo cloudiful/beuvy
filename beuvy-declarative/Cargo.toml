@@ -1,6 +1,6 @@
 [package]
 name = "beuvy-declarative"
-description = "Declarative (Vue-style) UI authoring layer for Beuvy."
+description = "Declarative UI authoring for Beuvy with Vue-style templates and restricted TSX."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,6 +15,15 @@ beuvy-components = { workspace = true }
 beuvy-runtime = { workspace = true }
 roxmltree = { workspace = true }
 serde = { workspace = true }
+oxc_parser = { version = "0.163.0", default-features = false, optional = true }
+oxc_ast = { version = "0.163.0", default-features = false, optional = true }
+oxc_allocator = { version = "0.163.0", default-features = false, optional = true }
+oxc_span = { version = "0.163.0", default-features = false, optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+
+[features]
+default = ["vue"]
+vue = []
+react = ["dep:oxc_parser", "dep:oxc_ast", "dep:oxc_allocator", "dep:oxc_span"]

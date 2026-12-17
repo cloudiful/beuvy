@@ -16,14 +16,17 @@ exclude = ["assets/**", "target/**"]
 [features]
 default = ["runtime", "declarative"]
 runtime = ["dep:beuvy-runtime"]
-declarative = [
+declarative = ["declarative-core", "beuvy-declarative/vue"]
+vue = ["declarative"]
+react = ["declarative-core", "beuvy-declarative/react"]
+declarative-core = [
     "runtime",
     "dep:bevy",
     "dep:beuvy-components",
     "dep:beuvy-declarative",
 ]
 dsl = ["declarative"]
-vue = ["declarative"]
+
 automation = ["declarative", "beuvy-automation/automation"]
 devtools = ["automation"]
 
@@ -49,3 +52,7 @@ required-features = ["automation"]
 
 [dev-dependencies]
 beuvy-automation = { workspace = true }
+
+[[example]]
+name = "declarative_react"
+required-features = ["react"]

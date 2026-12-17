@@ -12,7 +12,11 @@ mod style;
 mod sync;
 mod text;
 
-pub use asset::{DeclarativeUiAssetLoader, DeclarativeUiPlugin};
+#[cfg(feature = "vue")]
+pub use asset::DeclarativeUiAssetLoader;
+pub use asset::DeclarativeUiPlugin;
+#[cfg(feature = "react")]
+pub use asset::ReactUiAssetLoader;
 pub use context::{DeclarativeUiBuildContext, resolve_path};
 pub use refs::set_ref_resolver;
 pub use shell::{

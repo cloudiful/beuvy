@@ -17,6 +17,7 @@ pub(crate) fn parse_runtime_expr(
     Ok(expr)
 }
 
+#[cfg(any(feature = "vue", test))]
 pub(crate) fn parse_runtime_block(
     node: XmlNode<'_, '_>,
     attr_name: &str,

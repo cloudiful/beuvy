@@ -21,7 +21,7 @@ homepage = "https://github.com/cloudiful/beuvy"
 beuvy = { version = "0.7.0", path = "beuvy-facade" }
 beuvy-automation = { version = "0.7.0", path = "beuvy-automation" }
 beuvy-components = { version = "0.7.0", path = "beuvy-components" }
-beuvy-declarative = { version = "0.7.0", path = "beuvy-declarative" }
+beuvy-declarative = { version = "0.7.0", path = "beuvy-declarative", default-features = false }
 beuvy-runtime = { version = "0.7.0", path = "beuvy-runtime" }
 bevy = { version = "0.20.1", features = ["debug"] }
 bevy_brp_extras = "0.23.0"

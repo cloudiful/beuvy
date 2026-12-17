@@ -28,37 +28,54 @@ use super::sync::{
     write_select_values_to_runtime_store, write_time_picker_values_to_runtime_store,
 };
 use crate::ast::DeclarativeUiAsset;
-use crate::error::DeclarativeUiAssetLoadError;
 use crate::style::{BeuvyStyleSource, replace_style_source};
-use bevy::asset::{AssetLoader, LoadContext, io::Reader};
 use bevy::prelude::*;
-use bevy::reflect::TypePath;
+#[cfg(any(feature = "vue", feature = "react"))]
+use {
+    crate::error::DeclarativeUiAssetLoadError,
+    bevy::asset::{AssetLoader, LoadContext, io::Reader},
+    bevy::reflect::TypePath,
+};
 
-#[derive(Default, TypePath)]
-pub struct DeclarativeUiAssetLoader;
+#[cfg(any(feature = "vue", feature = "react"))]
+macro_rules! ui_loader {
+    ($loader:ident, $extension:literal, $parse:path) => {
+        #[derive(Default, TypePath)]
+        pub struct $loader;
 
-impl AssetLoader for DeclarativeUiAssetLoader {
-    type Asset = DeclarativeUiAsset;
-    type Settings = ();
-    type Error = DeclarativeUiAssetLoadError;
+        impl AssetLoader for $loader {
+            type Asset = DeclarativeUiAsset;
+            type Settings = ();
+            type Error = DeclarativeUiAssetLoadError;
 
-    async fn load(
-        &self,
-        reader: &mut dyn Reader,
-        _settings: &Self::Settings,
-        _load_context: &mut LoadContext<'_>,
-    ) -> Result<Self::Asset, Self::Error> {
-        let mut bytes = Vec::new();
-        reader.read_to_end(&mut bytes).await?;
-        let raw = std::str::from_utf8(&bytes)
-            .map_err(|error| DeclarativeUiAssetLoadError::InvalidUtf8(error.to_string()))?;
-        crate::parse_declarative_ui_asset(raw)
-    }
+            async fn load(
+                &self,
+                reader: &mut dyn Reader,
+                _settings: &Self::Settings,
+                _load_context: &mut LoadContext<'_>,
+            ) -> Result<Self::Asset, Self::Error> {
+                let mut bytes = Vec::new();
+                reader.read_to_end(&mut bytes).await?;
+                let raw = std::str::from_utf8(&bytes)
+                    .map_err(|error| DeclarativeUiAssetLoadError::InvalidUtf8(error.to_string()))?;
+                $parse(raw)
+            }
 
-    fn extensions(&self) -> &[&str] {
-        &["vue"]
-    }
+            fn extensions(&self) -> &[&str] {
+                &[$extension]
+            }
+        }
+    };
 }
+
+#[cfg(feature = "vue")]
+ui_loader!(
+    DeclarativeUiAssetLoader,
+    "vue",
+    crate::parse_declarative_ui_asset
+);
+#[cfg(feature = "react")]
+ui_loader!(ReactUiAssetLoader, "tsx", crate::parse_react_ui_asset);
 
 #[derive(Debug, Clone, Default)]
 pub struct DeclarativeUiPlugin {
@@ -82,9 +99,12 @@ impl Plugin for DeclarativeUiPlugin {
         }
         let style_source = app.world().resource::<BeuvyStyleSource>().clone();
         replace_style_source(style_source);
-        app.init_asset::<DeclarativeUiAsset>()
-            .register_asset_loader(DeclarativeUiAssetLoader)
-            .init_resource::<DeclarativeUiRuntimeValues>()
+        app.init_asset::<DeclarativeUiAsset>();
+        #[cfg(feature = "vue")]
+        app.register_asset_loader(DeclarativeUiAssetLoader);
+        #[cfg(feature = "react")]
+        app.register_asset_loader(ReactUiAssetLoader);
+        app.init_resource::<DeclarativeUiRuntimeValues>()
             .init_resource::<DeclarativeRefRects>()
             .init_resource::<DeclarativeDependencyIndex>()
             .init_resource::<DeclarativeDirtyBindings>()

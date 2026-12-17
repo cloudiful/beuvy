@@ -1,7 +1,9 @@
 use super::RuntimeExprParser;
+#[cfg(any(feature = "vue", test))]
 use crate::ast::DeclarativeRuntimeStmt;
 use crate::parser::{DeclarativeUiAssetLoadError, attr_error};
 
+#[cfg(any(feature = "vue", test))]
 impl<'a, 'input> RuntimeExprParser<'a, 'input> {
     pub(crate) fn parse_block_statements(
         &mut self,
@@ -88,7 +90,9 @@ impl<'a, 'input> RuntimeExprParser<'a, 'input> {
         }
         Ok(statements)
     }
+}
 
+impl<'a, 'input> RuntimeExprParser<'a, 'input> {
     pub(crate) fn parse_identifier(&mut self) -> Result<String, DeclarativeUiAssetLoadError> {
         self.skip_ws();
         let start = self.index;

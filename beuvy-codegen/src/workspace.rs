@@ -13,6 +13,7 @@ pub enum UiWorkspaceMode {
     #[default]
     Lite,
     Full,
+    Tsx,
 }
 
 impl UiWorkspaceMode {
@@ -20,6 +21,7 @@ impl UiWorkspaceMode {
         match self {
             Self::Lite => "lite",
             Self::Full => "full",
+            Self::Tsx => "tsx",
         }
     }
 }
@@ -85,6 +87,10 @@ pub fn generate(
 
     files.insert(ui_root.join("package.json"), package_json(config));
     files.insert(ui_root.join("tsconfig.json"), tsconfig_json(config));
+    if config.mode == UiWorkspaceMode::Tsx {
+        files.insert(ui_root.join("src/env.d.ts"), typescript::tsx_d_ts(schema)?);
+        return Ok(GeneratedFiles { files, stale_files });
+    }
     files.insert(ui_root.join("src/env.d.ts"), typescript::env_d_ts());
     files.insert(
         ui_root.join(preflight::REQUIRE_NODE_SCRIPT_PATH),
@@ -183,6 +189,23 @@ fn package_json(config: &GeneratorConfig) -> String {
     };
     let generate_script =
         |mode: &str| json_string(&format!("{command} --mode {mode} --ui-root {ui_root}"));
+    if config.mode == UiWorkspaceMode::Tsx {
+        return format!(
+            r#"{{
+  "name": {},
+  "private": true,
+  "scripts": {{
+    "generate:ui": {},
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }},
+  "devDependencies": {{ "typescript": {} }}
+}}
+"#,
+            json_string(&config.package_name),
+            generate_script(mode),
+            json_string(&toolchain.typescript),
+        );
+    }
     format!(
         r#"{{
   "name": {},
@@ -244,6 +267,21 @@ pub(crate) fn json_string(value: &str) -> String {
 
 fn tsconfig_json(config: &GeneratorConfig) -> String {
     let mode_specific = match config.mode {
+        UiWorkspaceMode::Tsx => {
+            return r#"{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "jsx": "preserve",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/env.d.ts", "**/*.tsx"]
+}
+"#
+            .to_string();
+        }
         UiWorkspaceMode::Lite => {
             "\n    \"paths\": {\n      \"@/*\": [\"./src/*\"],\n      \"vue\": [\"./src/shims/vue-lite.ts\"]\n    }"
         }
