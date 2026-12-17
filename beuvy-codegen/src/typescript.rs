@@ -143,10 +143,27 @@ pub(crate) fn tsx_d_ts(schema: &UiSchema) -> Result<String, CodegenError> {
   interface Element { readonly element: unique symbol }
   interface ElementChildrenAttribute { children: unknown }
   interface Action { readonly action: unique symbol }
-  interface Base { className?: string; key?: string | number }
+  interface IntrinsicAttributes { key?: string | number }
+  interface Base extends IntrinsicAttributes { className?: string }
   type Text = string | number | boolean | undefined;
   type Label = Base & { children?: Text | Text[] };
   type Child = Text | Element | Element[];
+  type Field = Base & {
+    name?: string;
+    disabled?: boolean;
+    onChange?: () => Action;
+  };
+  type TextField = Field & {
+    placeholder?: string;
+    value?: string;
+    onInput?: () => Action;
+    children?: never;
+  };
+  type Toggle = Field & {
+    checked?: boolean;
+    onInput?: () => Action;
+    children?: never;
+  };
   interface IntrinsicElements {
     div: Base & { children?: Child | Child[] };
     span: Label;
@@ -154,16 +171,15 @@ pub(crate) fn tsx_d_ts(schema: &UiSchema) -> Result<String, CodegenError> {
     text: Label;
     button: Label & { disabled?: boolean; onClick?: () => Action };
     img: Base & { src: string; alt?: string; children?: never };
-    input: Base & {
-      type?: "text";
-      name?: string;
-      placeholder?: string;
-      value?: string;
-      disabled?: boolean;
-      onInput?: () => Action;
-      onChange?: () => Action;
-      children?: never;
-    };
+    input: (TextField & { type?: "text" | "password" })
+      | (Field & { type: "number" | "range"; value?: number; min?: number; max?: number; step?: number; onInput?: () => Action; children?: never })
+      | (Field & { type: "date"; value?: string; min?: string; max?: string; children?: never })
+      | (Field & { type: "time"; value?: string; min?: string; max?: string; step?: number; children?: never })
+      | (Toggle & { type: "checkbox" })
+      | (Toggle & { type: "radio"; name: string; value: string });
+    textarea: TextField & { rows?: number };
+    select: Field & { value?: string; children?: Element | (Element | Element[])[] };
+    option: IntrinsicAttributes & { disabled?: boolean; value?: string; children?: Text | Text[] };
   }
 }
 "#,

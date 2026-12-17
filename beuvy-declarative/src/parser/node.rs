@@ -6,13 +6,13 @@ use crate::basic::input::parse_declarative_textarea_node;
 use crate::basic::link::parse_declarative_link_node;
 
 pub(super) fn parse_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     reject_legacy_event_attrs(node)?;
     reject_legacy_bind_attrs(node)?;
     reject_hidden_attrs(node)?;
-    let tag_name = node.tag_name().name();
+    let tag_name = node.tag();
     if attr(node, "v-model").is_some() && !matches!(tag_name, "input" | "textarea" | "select") {
         return Err(attr_error(
             node,
@@ -21,7 +21,7 @@ pub(super) fn parse_node(
             "v-model is only supported on <input>, <textarea>, and <select>",
         ));
     }
-    let parsed = match node.tag_name().name() {
+    let parsed = match node.tag() {
         "slot" => {
             reject_style_attrs_except(node, &["style"])?;
             Ok(DeclarativeUiNode::Container {
@@ -69,11 +69,11 @@ pub(super) fn parse_node(
 }
 
 pub(crate) fn parse_child_nodes(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<Vec<DeclarativeUiNode>, DeclarativeUiAssetLoadError> {
     let mut children = Vec::new();
-    let allows_root_script = node == node.document().root_element();
+    let allows_root_script = node.is_root();
     for child in node.children() {
         if child.is_element() {
             if child.has_tag_name("script") {
@@ -98,8 +98,8 @@ pub(crate) fn parse_child_nodes(
 }
 
 fn parse_raw_text_child(
-    parent: XmlNode<'_, '_>,
-    child: XmlNode<'_, '_>,
+    parent: SourceNode<'_>,
+    child: SourceNode<'_>,
 ) -> Result<Option<DeclarativeUiNode>, DeclarativeUiAssetLoadError> {
     let Some(raw) = child.text() else {
         return Ok(None);
@@ -133,7 +133,7 @@ fn parse_raw_text_child(
 }
 
 pub(crate) fn parse_text_content(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<DeclarativeUiTextContent, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(node, &["text", "key", "bind-text", "bind-key"])?;
     if let Some(value) = attr(node, "i18n") {
@@ -144,12 +144,12 @@ pub(crate) fn parse_text_content(
             "`i18n` is no longer supported; use `{{ $t('key') }}` or `{{ $t(binding.key) }}`",
         ));
     }
-    for attribute in node.attributes() {
-        if attribute.name().starts_with("format-") {
+    for (name, value) in node.attributes() {
+        if name.starts_with("format-") {
             return Err(attr_error(
                 node,
-                attribute.name(),
-                attribute.value(),
+                name,
+                value,
                 "localized format attrs are no longer supported; use `{{ $t(...) }}` text content instead",
             ));
         }
@@ -165,7 +165,7 @@ pub(crate) fn parse_text_content(
 }
 
 pub(super) fn parse_inline_text(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<Option<DeclarativeUiTextContent>, DeclarativeUiAssetLoadError> {
     if element_children(node).next().is_some() {
         return Err(dsl_error(
@@ -197,7 +197,7 @@ pub(super) fn parse_inline_text(
 }
 
 fn parse_text_content_from_raw(
-    parent: XmlNode<'_, '_>,
+    parent: SourceNode<'_>,
     raw: &str,
 ) -> Result<Option<DeclarativeUiTextContent>, DeclarativeUiAssetLoadError> {
     let Some(text) = normalize_text_node(raw) else {
@@ -210,7 +210,7 @@ fn parse_text_content_from_raw(
 }
 
 fn parse_text_expr_content(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     expr: &str,
 ) -> Result<DeclarativeUiTextContent, DeclarativeUiAssetLoadError> {
     if let Some(translated) = parse_dollar_t_call(node, expr)? {
@@ -222,7 +222,7 @@ fn parse_text_expr_content(
 }
 
 fn parse_dollar_t_call(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw: &str,
 ) -> Result<Option<DeclarativeUiTextContent>, DeclarativeUiAssetLoadError> {
     let raw = raw.trim();
@@ -256,7 +256,7 @@ fn parse_dollar_t_call(
 }
 
 fn parse_text_segments(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw: &str,
 ) -> Result<Vec<DeclarativeUiTextSegment>, DeclarativeUiAssetLoadError> {
     let mut segments = Vec::new();

@@ -339,6 +339,25 @@ pub struct DeclarativeDependencyIndex {
 }
 
 impl DeclarativeDependencyIndex {
+    pub(super) fn prune_despawned(
+        mut removed: RemovedComponents<DeclarativeBindingDeps>,
+        mut index: ResMut<Self>,
+        bindings: Query<(), With<DeclarativeBindingDeps>>,
+    ) {
+        if removed.is_empty() {
+            return;
+        }
+        removed.clear();
+        let keep = |items: &mut HashSet<(Entity, DeclarativeBindingKind)>| {
+            items.retain(|(entity, _)| bindings.contains(*entity));
+            !items.is_empty()
+        };
+        index.runtime_paths.retain(|_, items| keep(items));
+        index.ref_paths.retain(|_, items| keep(items));
+        index.local_owners.retain(|_, items| keep(items));
+        index.root_owners.retain(|_, items| keep(items));
+    }
+
     pub fn register(
         &mut self,
         entity: Entity,

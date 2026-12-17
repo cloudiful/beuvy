@@ -2,7 +2,7 @@ use super::*;
 use crate::parser::action::parse_literal_for_type;
 
 pub(crate) fn parse_conditional(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeConditional, DeclarativeUiAssetLoadError> {
     if let Some(value) = attr(node, "v-if") {
@@ -38,7 +38,7 @@ pub(crate) fn parse_conditional(
 }
 
 pub(crate) fn parse_condition_expr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
     allow_binding_fallback: bool,
@@ -63,7 +63,7 @@ pub(crate) fn parse_condition_expr(
 }
 
 fn parse_condition_path(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     attr_name: &str,
     raw: &str,
 ) -> Result<String, DeclarativeUiAssetLoadError> {
@@ -75,7 +75,7 @@ fn parse_condition_path(
 }
 
 pub(super) fn validate_conditional_chain(
-    parent: XmlNode<'_, '_>,
+    parent: SourceNode<'_>,
     children: &[DeclarativeUiNode],
 ) -> Result<(), DeclarativeUiAssetLoadError> {
     for (index, child) in children.iter().enumerate() {

@@ -12,7 +12,6 @@ use beuvy_runtime::utility::{
     UtilityStylePatch, UtilityTransitionProperty, UtilityTransitionTiming, UtilityVal,
     UtilityVisualStylePatch,
 };
-use roxmltree::{Document, Node as XmlNode};
 use std::collections::BTreeMap;
 
 mod action;
@@ -28,8 +27,11 @@ mod repeat;
 mod runtime_expr;
 #[cfg(any(feature = "vue", test))]
 mod script;
+mod source;
 mod style;
 mod style_binding;
+
+pub(crate) use source::SourceNode;
 
 pub(crate) use attr::{
     attr, attr_error, bound_attr, dsl_error, element_children, model_attr, parse_binding_path_expr,
@@ -43,6 +45,8 @@ pub(crate) use condition::{parse_condition_expr, parse_conditional};
 pub use entry::parse_declarative_ui_asset;
 pub(crate) use node::{parse_child_nodes, parse_text_content};
 pub(crate) use onclick::parse_onclick;
+#[cfg(feature = "react")]
+pub(crate) use react::load_tsx;
 #[cfg(feature = "react")]
 pub use react::parse_react_ui_asset;
 pub(crate) use style::{
@@ -75,7 +79,7 @@ pub(crate) struct DeclarativeStateSpec {
 }
 
 fn build_asset(
-    root: XmlNode<'_, '_>,
+    root: SourceNode<'_>,
     script: DeclarativeRootScript,
 ) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
     let specs = script
@@ -110,7 +114,7 @@ fn assign_node_ids(node: &mut DeclarativeUiNode, path: &str) {
 }
 
 fn parse_state_name(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     attr_name: &str,
     raw: &str,
 ) -> Result<String, DeclarativeUiAssetLoadError> {

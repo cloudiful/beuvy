@@ -2,7 +2,7 @@ use super::action::{parse_literal, parse_literal_for_type};
 use super::*;
 
 pub(crate) fn parse_onclick(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
@@ -40,7 +40,7 @@ pub(crate) fn parse_onclick(
 }
 
 pub(crate) fn parse_dispatch_call(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
     event_label: &str,
@@ -93,7 +93,7 @@ pub(crate) fn parse_dispatch_call(
 }
 
 fn parse_call_args(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
 ) -> Result<Vec<DeclarativeValueExpr>, DeclarativeUiAssetLoadError> {
@@ -106,7 +106,7 @@ fn parse_call_args(
 }
 
 fn parse_value_expr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
 ) -> Result<DeclarativeValueExpr, DeclarativeUiAssetLoadError> {

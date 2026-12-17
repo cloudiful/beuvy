@@ -18,6 +18,7 @@ default = ["runtime", "declarative"]
 runtime = ["dep:beuvy-runtime"]
 declarative = ["declarative-core", "beuvy-declarative/vue"]
 vue = ["declarative"]
+hot-reload = ["bevy/file_watcher"]
 react = ["declarative-core", "beuvy-declarative/react"]
 declarative-core = [
     "runtime",

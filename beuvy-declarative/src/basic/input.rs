@@ -1,5 +1,6 @@
 use crate::ast::DeclarativeUiNode;
 use crate::error::DeclarativeUiAssetLoadError;
+use crate::parser::SourceNode;
 use crate::parser::{
     DeclarativeStateSpec, attr, attr_error, bound_attr, model_attr, parse_binding_path_expr,
     parse_bool_or_condition_attr, parse_class_bindings, parse_conditional, parse_event_bindings,
@@ -8,11 +9,10 @@ use crate::parser::{
     reject_legacy_attrs, reject_legacy_bind_attrs, reject_style_attrs_except,
 };
 use beuvy_runtime::input::InputType;
-use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
 
 pub(crate) fn parse_declarative_input_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(node, &["visible"])?;
@@ -125,7 +125,7 @@ pub(crate) fn parse_declarative_input_node(
 }
 
 pub(crate) fn parse_declarative_textarea_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     if matches!(
@@ -204,7 +204,7 @@ pub(crate) fn parse_declarative_textarea_node(
     })
 }
 
-fn parse_input_type(node: XmlNode<'_, '_>) -> Result<InputType, DeclarativeUiAssetLoadError> {
+fn parse_input_type(node: SourceNode<'_>) -> Result<InputType, DeclarativeUiAssetLoadError> {
     match attr(node, "type").unwrap_or("text") {
         "" | "text" => Ok(InputType::Text),
         "textarea" => Ok(InputType::Textarea),
@@ -223,7 +223,7 @@ fn parse_input_type(node: XmlNode<'_, '_>) -> Result<InputType, DeclarativeUiAss
 }
 
 fn parse_declarative_date_picker_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     let common = parse_picker_common(node, state_specs, PickerKind::Date)?;
@@ -255,7 +255,7 @@ fn parse_declarative_date_picker_node(
 }
 
 fn parse_declarative_time_picker_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     let common = parse_picker_common(node, state_specs, PickerKind::Time)?;
@@ -306,7 +306,7 @@ struct PickerCommon {
 }
 
 fn parse_picker_common(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
     kind: PickerKind,
 ) -> Result<PickerCommon, DeclarativeUiAssetLoadError> {
@@ -355,7 +355,7 @@ fn parse_picker_common(
 }
 
 fn parse_iso_bound_attr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
 ) -> Result<Option<String>, DeclarativeUiAssetLoadError> {
     let raw = attr(node, name).unwrap_or_default();
@@ -366,7 +366,7 @@ fn parse_iso_bound_attr(
 }
 
 fn validate_date_bounds(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     min: Option<&str>,
     max: Option<&str>,
 ) -> Result<(), DeclarativeUiAssetLoadError> {
@@ -396,7 +396,7 @@ fn validate_date_bounds(
 }
 
 fn validate_time_bounds(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     min: Option<&str>,
     max: Option<&str>,
 ) -> Result<(), DeclarativeUiAssetLoadError> {
@@ -425,7 +425,7 @@ fn validate_time_bounds(
     Ok(())
 }
 
-fn parse_time_step_attr(node: XmlNode<'_, '_>) -> Result<Option<f32>, DeclarativeUiAssetLoadError> {
+fn parse_time_step_attr(node: SourceNode<'_>) -> Result<Option<f32>, DeclarativeUiAssetLoadError> {
     let Some(raw) = attr(node, "step") else {
         return Ok(None);
     };
@@ -447,7 +447,7 @@ fn parse_time_step_attr(node: XmlNode<'_, '_>) -> Result<Option<f32>, Declarativ
 }
 
 fn parse_checked_attr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<(bool, Option<String>), DeclarativeUiAssetLoadError> {
     if let Some(raw) = bound_attr(node, "checked") {
@@ -470,7 +470,7 @@ fn parse_checked_attr(
 }
 
 fn parse_f32_attr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
 ) -> Result<Option<f32>, DeclarativeUiAssetLoadError> {
     let raw = attr(node, name).unwrap_or_default();

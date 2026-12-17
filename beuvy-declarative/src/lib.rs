@@ -76,7 +76,7 @@ pub use runtime::{
     DeclarativeRootViewModel, DeclarativeSelectBindingState, DeclarativeShowExpr,
     DeclarativeTextBinding, DeclarativeUiBuildContext, DeclarativeUiPlugin,
     DeclarativeUiRuntimeValues, DeclarativeUiSlot, DeclarativeUiSlots, DeclarativeValueBinding,
-    ResolvedDeclarativeEventBinding, apply_node_style, direct_conditional_chain_states,
+    LiveUi, ResolvedDeclarativeEventBinding, apply_node_style, direct_conditional_chain_states,
     load_internal_declarative_ui_shell, materialize_declarative_ui_shell_on_entity_in_world,
     materialize_internal_declarative_ui_shell_on_entity_in_world, parse_hex_color,
     rematerialize_declarative_container_children_in_world, resolve_path, resolve_runtime_path,

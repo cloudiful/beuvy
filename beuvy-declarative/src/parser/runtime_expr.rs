@@ -7,7 +7,7 @@ mod parser_core;
 pub(crate) use parser_core::RuntimeExprParser;
 
 pub(crate) fn parse_runtime_expr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     attr_name: &str,
     raw: &str,
 ) -> Result<DeclarativeRuntimeExpr, DeclarativeUiAssetLoadError> {
@@ -19,7 +19,7 @@ pub(crate) fn parse_runtime_expr(
 
 #[cfg(any(feature = "vue", test))]
 pub(crate) fn parse_runtime_block(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     attr_name: &str,
     raw: &str,
 ) -> Result<DeclarativeRuntimeExpr, DeclarativeUiAssetLoadError> {

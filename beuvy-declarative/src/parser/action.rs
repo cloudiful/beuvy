@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) fn parse_literal(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
 ) -> Result<DeclarativeLiteral, DeclarativeUiAssetLoadError> {
@@ -31,7 +31,7 @@ pub(super) fn parse_literal(
 }
 
 pub(super) fn parse_literal_for_type(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
     expected: DeclarativeScriptType,
@@ -65,7 +65,7 @@ pub(super) fn parse_literal_for_type(
 }
 
 pub(super) fn parse_string_literal(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     name: &str,
     raw: &str,
 ) -> Result<String, DeclarativeUiAssetLoadError> {

@@ -1,5 +1,6 @@
 use crate::ast::{DeclarativeContainerKind, DeclarativeUiNode};
 use crate::error::DeclarativeUiAssetLoadError;
+use crate::parser::SourceNode;
 use crate::parser::{
     DeclarativeStateSpec, attr, attr_error, dsl_error, parse_bool_or_condition_attr,
     parse_child_nodes, parse_class_bindings, parse_conditional, parse_event_bindings,
@@ -7,18 +8,17 @@ use crate::parser::{
     parse_state_visual_styles, parse_visual_style, reject_legacy_attrs, reject_legacy_bind_attrs,
     reject_style_attrs_except,
 };
-use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
 
 pub(crate) fn parse_declarative_container_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(node, &["visible"])?;
     reject_legacy_bind_attrs(node)?;
     reject_style_attrs_except(node, &["style"])?;
 
-    let kind = match node.tag_name().name() {
+    let kind = match node.tag() {
         "form" => DeclarativeContainerKind::Form,
         "fieldset" => DeclarativeContainerKind::Fieldset,
         "label" => DeclarativeContainerKind::Label,

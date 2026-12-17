@@ -1,7 +1,7 @@
 use super::*;
 
 pub(crate) fn parse_v_for(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<DeclarativeForEach, DeclarativeUiAssetLoadError> {
     let raw = required_attr(node, "v-for")?.trim();
     let Some((aliases_raw, source_raw)) = raw.split_once(" in ") else {
@@ -60,7 +60,7 @@ mod tests {
 }
 
 fn parse_v_for_aliases(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw: &str,
 ) -> Result<(String, Option<String>), DeclarativeUiAssetLoadError> {
     if let Some(inner) = raw

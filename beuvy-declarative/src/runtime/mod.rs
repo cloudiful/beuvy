@@ -3,6 +3,8 @@ mod bindings;
 mod context;
 mod controls;
 mod grid;
+mod keyed;
+mod live;
 mod refs;
 mod semantic;
 mod shell;
@@ -18,6 +20,7 @@ pub use asset::DeclarativeUiPlugin;
 #[cfg(feature = "react")]
 pub use asset::ReactUiAssetLoader;
 pub use context::{DeclarativeUiBuildContext, resolve_path};
+pub use live::LiveUi;
 pub use refs::set_ref_resolver;
 pub use shell::{
     load_internal_declarative_ui_shell, materialize_declarative_ui_shell_on_entity_in_world,

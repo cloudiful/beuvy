@@ -50,43 +50,25 @@ pub(crate) fn sync_declarative_field_values(
         else {
             continue;
         };
-        if matches!(field.input_type, InputType::Checkbox) {
-            let binding_path = checked_binding
-                .map(|binding| binding.0.as_str())
-                .unwrap_or(&binding.0);
-            if let Some(next_checked) = resolve_runtime_path(
+        if matches!(field.input_type, InputType::Checkbox | InputType::Radio) {
+            let path = checked_binding.map_or(&binding.0, |checked| &checked.0);
+            if let Some(value) = resolve_runtime_path(
                 entity,
-                binding_path,
+                path,
                 &parents,
                 &local_states,
                 &computed,
                 &roots,
                 &values,
                 &ref_rects,
-            )
-            .and_then(|value| value.bool())
-            {
-                field.checked = next_checked;
-            }
-            continue;
-        }
-        if matches!(field.input_type, InputType::Radio) {
-            let binding_path = checked_binding
-                .map(|binding| binding.0.as_str())
-                .unwrap_or(&binding.0);
-            if let Some(next_value) = resolve_runtime_path(
-                entity,
-                binding_path,
-                &parents,
-                &local_states,
-                &computed,
-                &roots,
-                &values,
-                &ref_rects,
-            )
-            .and_then(|value| value.text().map(str::to_string))
-            {
-                field.checked = field.value() == next_value;
+            ) {
+                if field.input_type == InputType::Radio
+                    && let Some(selected) = value.text()
+                {
+                    field.checked = field.value() == selected;
+                } else if let Some(checked) = value.bool() {
+                    field.checked = checked;
+                }
             }
             continue;
         }
@@ -112,23 +94,7 @@ pub(crate) fn sync_declarative_field_values(
         }) else {
             continue;
         };
-        match field.input_type {
-            InputType::Checkbox => {
-                let next = value == "true";
-                if field.checked != next {
-                    field.checked = next;
-                }
-            }
-            InputType::Radio => {
-                let next = field.value() == value;
-                if field.checked != next {
-                    field.checked = next;
-                }
-            }
-            _ => {
-                set_input_value(&mut commands, &font_resource, &mut field, disabled, value);
-            }
-        }
+        set_input_value(&mut commands, &font_resource, &mut field, disabled, value);
     }
 
     for entity in dirty.entities(DeclarativeBindingKind::FieldValue) {
@@ -152,13 +118,10 @@ pub(crate) fn sync_declarative_field_values(
             continue;
         }
         select.value = value;
-        if let (Some(localization), Some(label_entity)) = (
-            localization.as_deref(),
-            trigger_label_entity(&button_labels, &select),
-        ) {
+        if let Some(label_entity) = trigger_label_entity(&button_labels, &select) {
             sync_select_label(
                 &mut commands,
-                Some(localization),
+                localization.as_deref(),
                 label_entity,
                 selected_option(&select),
                 &select.value,

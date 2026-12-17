@@ -13,7 +13,7 @@ bevy = { workspace = true }
 bevy-localization = { workspace = true }
 beuvy-components = { workspace = true }
 beuvy-runtime = { workspace = true }
-roxmltree = { workspace = true }
+roxmltree = { workspace = true, optional = true }
 serde = { workspace = true }
 oxc_parser = { version = "0.163.0", default-features = false, optional = true }
 oxc_ast = { version = "0.163.0", default-features = false, optional = true }
@@ -22,8 +22,9 @@ oxc_span = { version = "0.163.0", default-features = false, optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+roxmltree = { workspace = true }
 
 [features]
 default = ["vue"]
-vue = []
+vue = ["dep:roxmltree"]
 react = ["dep:oxc_parser", "dep:oxc_ast", "dep:oxc_allocator", "dep:oxc_span"]

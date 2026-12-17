@@ -5,11 +5,11 @@ use crate::parser::{
     parse_ref_binding, parse_show_attr, parse_text_content, parse_text_style,
     reject_legacy_attrs, reject_legacy_bind_attrs, reject_style_attrs,
 };
-use roxmltree::Node as XmlNode;
+use crate::parser::SourceNode;
 use std::collections::BTreeMap;
 
 pub(crate) fn parse_declarative_label_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(node, &["visible"])?;

@@ -5,6 +5,7 @@ use std::fmt::{Display, Formatter};
 pub enum DeclarativeUiAssetLoadError {
     Io(std::io::Error),
     InvalidUtf8(String),
+    #[cfg(any(feature = "vue", test))]
     Xml(roxmltree::Error),
     InvalidDsl(String),
 }
@@ -19,6 +20,7 @@ impl Display for DeclarativeUiAssetLoadError {
                     "failed to decode declarative ui asset as utf-8: {error}"
                 )
             }
+            #[cfg(any(feature = "vue", test))]
             Self::Xml(error) => write!(formatter, "failed to parse declarative ui XML: {error}"),
             Self::InvalidDsl(error) => write!(formatter, "invalid declarative ui asset: {error}"),
         }
@@ -33,6 +35,7 @@ impl From<std::io::Error> for DeclarativeUiAssetLoadError {
     }
 }
 
+#[cfg(any(feature = "vue", test))]
 impl From<roxmltree::Error> for DeclarativeUiAssetLoadError {
     fn from(error: roxmltree::Error) -> Self {
         Self::Xml(error)

@@ -4,7 +4,7 @@ use crate::ast::DeclarativeRuntimeStmt;
 use crate::parser::{DeclarativeUiAssetLoadError, attr_error};
 
 #[cfg(any(feature = "vue", test))]
-impl<'a, 'input> RuntimeExprParser<'a, 'input> {
+impl<'a> RuntimeExprParser<'a> {
     pub(crate) fn parse_block_statements(
         &mut self,
     ) -> Result<Vec<DeclarativeRuntimeStmt>, DeclarativeUiAssetLoadError> {
@@ -92,7 +92,7 @@ impl<'a, 'input> RuntimeExprParser<'a, 'input> {
     }
 }
 
-impl<'a, 'input> RuntimeExprParser<'a, 'input> {
+impl<'a> RuntimeExprParser<'a> {
     pub(crate) fn parse_identifier(&mut self) -> Result<String, DeclarativeUiAssetLoadError> {
         self.skip_ws();
         let start = self.index;

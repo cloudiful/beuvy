@@ -1,15 +1,15 @@
 use crate::ast::{DeclarativeTextKind, DeclarativeUiNode};
 use crate::error::DeclarativeUiAssetLoadError;
+use crate::parser::SourceNode;
 use crate::parser::{
     DeclarativeStateSpec, attr, parse_class_bindings, parse_conditional, parse_ref_binding,
     parse_show_attr, parse_state_visual_styles, parse_text_content, parse_text_style,
     parse_visual_style, reject_style_attrs,
 };
-use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
 
 pub(crate) fn parse_declarative_text_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     tag: &str,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {

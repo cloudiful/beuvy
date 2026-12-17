@@ -1,7 +1,7 @@
 use super::*;
 
 pub(crate) fn parse_node_style_binding(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<Option<DeclarativeNodeStyleBinding>, DeclarativeUiAssetLoadError> {
     let Some(raw) = bound_attr(node, "style") else {
         return Ok(None);
@@ -99,7 +99,7 @@ fn split_style_binding_entry(raw: &str) -> Option<(&str, &str)> {
 }
 
 fn parse_style_binding_name(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw: &str,
 ) -> Result<&'static str, DeclarativeUiAssetLoadError> {
     let unquoted = if (raw.starts_with('"') && raw.ends_with('"'))
@@ -123,7 +123,7 @@ fn parse_style_binding_name(
 }
 
 fn reject_invalid_style_runtime_expr(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     raw: &str,
     expr: &DeclarativeRuntimeExpr,
 ) -> Result<(), DeclarativeUiAssetLoadError> {

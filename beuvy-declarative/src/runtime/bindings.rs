@@ -145,7 +145,7 @@ pub(crate) fn apply_common_bindings_to_entity(
     if let Some(expr) = disabled_expr {
         entity.insert_component(DeclarativeDisabledExpr(expr.clone()));
     }
-    if let Some(path) = model_binding.or(value_binding) {
+    if let Some(path) = model_binding.or(checked_binding).or(value_binding) {
         entity.insert_component(DeclarativeValueBinding(path.to_string()));
     }
     if model_binding.is_some() {

@@ -2,19 +2,19 @@ use super::{expr_binding_path, parse_runtime_number};
 use crate::ast::{
     DeclarativeBinaryOp, DeclarativeLiteral, DeclarativeNumber, DeclarativeRuntimeExpr,
 };
+use crate::parser::SourceNode;
 use crate::parser::{DeclarativeUiAssetLoadError, attr_error};
-use roxmltree::Node as XmlNode;
 
-pub(crate) struct RuntimeExprParser<'a, 'input> {
-    pub(crate) node: XmlNode<'a, 'input>,
+pub(crate) struct RuntimeExprParser<'a> {
+    pub(crate) node: SourceNode<'a>,
     pub(crate) attr_name: &'a str,
     pub(crate) raw: &'a str,
     pub(crate) chars: Vec<char>,
     pub(crate) index: usize,
 }
 
-impl<'a, 'input> RuntimeExprParser<'a, 'input> {
-    pub(crate) fn new(node: XmlNode<'a, 'input>, attr_name: &'a str, raw: &'a str) -> Self {
+impl<'a> RuntimeExprParser<'a> {
+    pub(crate) fn new(node: SourceNode<'a>, attr_name: &'a str, raw: &'a str) -> Self {
         Self {
             node,
             attr_name,

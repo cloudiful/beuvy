@@ -1,4 +1,5 @@
 use super::*;
+use roxmltree::Document;
 
 pub fn parse_declarative_ui_asset(
     raw: &str,
@@ -16,7 +17,7 @@ pub fn parse_declarative_ui_asset(
     let normalized = normalize_bare_boolean_attrs(&normalized);
     let wrapped = format!("<sfc-root>{normalized}</sfc-root>");
     let document = Document::parse(&wrapped)?;
-    let root = document.root_element();
+    let root = SourceNode::Vue(document.root_element());
     let template = sfc_template_node(root)?;
     let template_root = sfc_template_root_node(template)?;
     let script_node = sfc_script_node(root)?;
@@ -93,14 +94,14 @@ fn parse_legacy_fragment(
     normalized: &str,
 ) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
     let document = Document::parse(normalized)?;
-    let root = document.root_element();
+    let root = SourceNode::Vue(document.root_element());
     let root_script = parse_root_script(root)?;
     build_asset(root, root_script)
 }
 
 fn sfc_template_node<'a>(
-    root: XmlNode<'a, 'a>,
-) -> Result<XmlNode<'a, 'a>, DeclarativeUiAssetLoadError> {
+    root: SourceNode<'a>,
+) -> Result<SourceNode<'a>, DeclarativeUiAssetLoadError> {
     for child in element_children(root) {
         if !child.has_tag_name("template")
             && !child.has_tag_name("script")
@@ -122,8 +123,8 @@ fn sfc_template_node<'a>(
 }
 
 fn sfc_script_node<'a>(
-    root: XmlNode<'a, 'a>,
-) -> Result<Option<XmlNode<'a, 'a>>, DeclarativeUiAssetLoadError> {
+    root: SourceNode<'a>,
+) -> Result<Option<SourceNode<'a>>, DeclarativeUiAssetLoadError> {
     let scripts = element_children(root)
         .filter(|child| child.has_tag_name("script"))
         .collect::<Vec<_>>();
@@ -137,8 +138,8 @@ fn sfc_script_node<'a>(
 }
 
 fn sfc_template_root_node<'a>(
-    template: XmlNode<'a, 'a>,
-) -> Result<XmlNode<'a, 'a>, DeclarativeUiAssetLoadError> {
+    template: SourceNode<'a>,
+) -> Result<SourceNode<'a>, DeclarativeUiAssetLoadError> {
     let roots = element_children(template).collect::<Vec<_>>();
     if roots.len() != 1 {
         return Err(dsl_error(

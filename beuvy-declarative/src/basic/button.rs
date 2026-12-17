@@ -3,6 +3,7 @@ use crate::ast::{
     DeclarativeTypographyStyle, DeclarativeUiNode,
 };
 use crate::error::DeclarativeUiAssetLoadError;
+use crate::parser::SourceNode;
 use crate::parser::{
     DeclarativeStateSpec, attr, attr_error, parse_bool_or_condition_attr, parse_class_bindings,
     parse_conditional, parse_event_bindings, parse_node_style, parse_node_style_binding,
@@ -10,11 +11,10 @@ use crate::parser::{
     parse_text_content, parse_utility_class_patch, parse_visual_style, reject_legacy_attrs,
     reject_legacy_bind_attrs, reject_legacy_event_attrs, reject_style_attrs_except,
 };
-use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
 
 pub(crate) fn parse_declarative_button_node(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
     reject_legacy_attrs(
@@ -75,7 +75,7 @@ pub(crate) fn parse_declarative_button_node(
 }
 
 fn parse_button_type(
-    node: XmlNode<'_, '_>,
+    node: SourceNode<'_>,
 ) -> Result<DeclarativeButtonType, DeclarativeUiAssetLoadError> {
     match attr(node, "type").unwrap_or("button") {
         "" | "button" => Ok(DeclarativeButtonType::Button),
