@@ -1,20 +1,30 @@
 {
-  "commit": "084930c0b006b3403938fc2d751e81f6af7ca9e8",
+  "commit": "7728a7a7feb3ec86ea637c7e4fd9525d59c9d88e",
   "scenarios": {
     "initial": {
-      "vue_tsx_percent": 0.221
+      "vue_tsx_percent": 0.221,
+      "vue_changed_percent": 0.0,
+      "tsx_changed_percent": 0.0
     },
     "date-open": {
-      "vue_tsx_percent": 0.221
+      "vue_tsx_percent": 0.221,
+      "vue_changed_percent": 0.0,
+      "tsx_changed_percent": 0.0
     },
     "date-select": {
-      "vue_tsx_percent": 0.221
+      "vue_tsx_percent": 0.221,
+      "vue_changed_percent": 0.0,
+      "tsx_changed_percent": 0.0
     },
     "time-open": {
-      "vue_tsx_percent": 0.221
+      "vue_tsx_percent": 0.221,
+      "vue_changed_percent": 0.0,
+      "tsx_changed_percent": 0.0
     },
     "disabled": {
-      "vue_tsx_percent": 0.221
+      "vue_tsx_percent": 0.221,
+      "vue_changed_percent": 0.0,
+      "tsx_changed_percent": 0.0
     }
   }
 }
