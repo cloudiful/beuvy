@@ -4,25 +4,26 @@
 
 [简体中文](README.zh-CN.md) · Beuvy **0.8** · Bevy **0.20.1** · Rust **1.98+** · [Apache-2.0](LICENSE)
 
-| [TSX · Inventory](beuvy-facade/examples/declarative_react_page.tsx) | [Vue · Controls and date picker](beuvy-facade/examples/declarative_vue_page.vue) |
+| [TSX · Controls and date picker](beuvy-facade/examples/react_controls.tsx) | [Vue · Controls and date picker](beuvy-facade/examples/declarative_vue_page.vue) |
 | --- | --- |
-| ![Native inventory with a player name and two equipment buttons](assets/tsx-inventory.png) | ![Native form with the calendar open](assets/vue-controls.png) |
+| ![TSX form with the calendar open](assets/tsx-controls.png) | ![Vue form with the calendar open](assets/vue-controls.png) |
 
 ## Run the examples
 
-From the repository root, pick either example:
+Run either version from the repository root. Switch languages, pick a date and time, and open the inventory. Both use the same Rust data and native Bevy controls.
+
+```sh
+# TSX
+cargo run -p beuvy --example react_controls --no-default-features --features react
+# Vue
+cargo run -p beuvy --example declarative_vue
+```
+
+For component hot reload, run the [equipment demo](beuvy-facade/examples/declarative_react_page.tsx) and edit [GearButton.tsx](beuvy-facade/examples/GearButton.tsx) while the window is open:
 
 ```sh
 cargo run -p beuvy --example declarative_react --no-default-features --features react,hot-reload
 ```
-
-Rename the player or equip an item. Edit [GearButton.tsx](beuvy-facade/examples/GearButton.tsx) while the window is open to see the imported component reload.
-
-```sh
-cargo run -p beuvy --example declarative_vue
-```
-
-Switch languages, try the date and time pickers, or open the inventory. Both examples use the font in `assets/fonts/`.
 
 ## One action, two syntaxes
 
@@ -59,12 +60,12 @@ The [complete Rust example](beuvy-facade/examples/declarative_react.rs) loads a 
 
 ## Add to a game
 
-Add Beuvy directly from GitHub in your game's `Cargo.toml`. Cargo records the exact commit in `Cargo.lock`.
+Add this to your game's `Cargo.toml`. The pinned GitHub revision includes the TSX tables and conditional styles shown above.
 
 ```toml
 [dependencies]
 bevy = "0.20.1"
-beuvy = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1", features = ["react"] }
+beuvy = { git = "https://github.com/cloudiful/beuvy.git", rev = "d04ea40462519fb0cb5f7ecfa1e0a3e046497e0e", features = ["react"] }
 ```
 
 | What you need | Cargo features |

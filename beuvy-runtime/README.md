@@ -54,14 +54,14 @@ fn spawn_popup(commands: &mut Commands, anchor: Entity) -> Entity {
 ```toml
 [dependencies]
 bevy = "0.20.1"
-beuvy-runtime = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1" }
+beuvy-runtime = { git = "https://github.com/cloudiful/beuvy.git", rev = "d04ea40462519fb0cb5f7ecfa1e0a3e046497e0e" }
 ```
 
 Via the facade crate:
 
 ```toml
 [dependencies]
-beuvy = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1", default-features = false, features = ["runtime"] }
+beuvy = { git = "https://github.com/cloudiful/beuvy.git", rev = "d04ea40462519fb0cb5f7ecfa1e0a3e046497e0e", default-features = false, features = ["runtime"] }
 ```
 
 ## Usage

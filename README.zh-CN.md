@@ -4,25 +4,26 @@
 
 [English](README.md) · Beuvy **0.8** · Bevy **0.20.1** · Rust **1.98+** · [Apache-2.0](LICENSE)
 
-| [TSX · 装备背包](beuvy-facade/examples/declarative_react_page.tsx) | [Vue · 表单与日期选择器](beuvy-facade/examples/declarative_vue_page.vue) |
+| [TSX · 表单与日期选择器](beuvy-facade/examples/react_controls.tsx) | [Vue · 表单与日期选择器](beuvy-facade/examples/declarative_vue_page.vue) |
 | --- | --- |
-| ![原生背包界面：玩家名称和两个装备按钮](assets/tsx-inventory.png) | ![原生表单界面：展开的日历](assets/vue-controls.png) |
+| ![TSX 表单：展开的日历](assets/tsx-controls.png) | ![Vue 表单：展开的日历](assets/vue-controls.png) |
 
 ## 先跑起来
 
-在仓库根目录任选一个示例运行：
+在仓库根目录任选一种写法运行。试试切换中英文、选择日期和时间、打开库存列表。两个版本共用同一份 Rust 数据和 Bevy 原生控件。
+
+```sh
+# TSX
+cargo run -p beuvy --example react_controls --no-default-features --features react
+# Vue
+cargo run -p beuvy --example declarative_vue
+```
+
+想体验组件热重载，可以运行[装备背包示例](beuvy-facade/examples/declarative_react_page.tsx)。保持窗口打开，编辑并保存 [GearButton.tsx](beuvy-facade/examples/GearButton.tsx)：
 
 ```sh
 cargo run -p beuvy --example declarative_react --no-default-features --features react,hot-reload
 ```
-
-试试修改玩家名称或点击按钮装备物品。保持窗口打开，编辑 [GearButton.tsx](beuvy-facade/examples/GearButton.tsx)，保存后就能看到子组件热重载。
-
-```sh
-cargo run -p beuvy --example declarative_vue
-```
-
-切换中英文、选择日期和时间，或打开物品列表。两个示例都使用仓库 `assets/fonts/` 下的字体。
 
 ## 同一个操作，两种写法
 
@@ -59,12 +60,12 @@ set_action_resolver(|name| (name == "equip").then_some(DeclarativeActionSpec {
 
 ## 接入游戏
 
-在游戏项目的 `Cargo.toml` 中直接引用 GitHub 仓库。Cargo 会在 `Cargo.lock` 中记录具体的提交版本。
+把下面的依赖加到游戏项目的 `Cargo.toml`。这里固定到包含上述 TSX 表格和条件样式的 GitHub 提交。
 
 ```toml
 [dependencies]
 bevy = "0.20.1"
-beuvy = { git = "https://github.com/cloudiful/beuvy.git", tag = "v0.8.1", features = ["react"] }
+beuvy = { git = "https://github.com/cloudiful/beuvy.git", rev = "d04ea40462519fb0cb5f7ecfa1e0a3e046497e0e", features = ["react"] }
 ```
 
 | 需求 | Cargo 配置 |
