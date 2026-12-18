@@ -33,7 +33,10 @@ jobs:
             command -v "$cmd" || { echo "Missing $cmd"; exit 1; }
           done
           pkg-config --print-errors --exists alsa libudev wayland-client xkbcommon
-          python3 -c 'from PIL import Image, ImageChops'
+          python3 -c 'import sys; from PIL import Image, ImageChops, features; sys.exit(not features.check("webp"))' || {
+            echo 'Install Pillow with WebP support on the shell runner.'
+            exit 1
+          }
           rustc -V
           cargo -V
           test -s assets/fonts/NotoSansCJKsc-Regular.otf
