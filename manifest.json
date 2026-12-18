@@ -1,30 +1,227 @@
 {
-  "commit": "7728a7a7feb3ec86ea637c7e4fd9525d59c9d88e",
+  "commit": "f6d86907508fe4c3f3436d1a27a3ea50eba8c618",
   "scenarios": {
     "initial": {
-      "vue_tsx_percent": 0.221,
-      "vue_changed_percent": 0.0,
-      "tsx_changed_percent": 0.0
+      "vue_tsx_percent": 0.274,
+      "vue": {
+        "path": "vue/initial.webp",
+        "baseline": "baseline/vue/initial.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 20886
+      },
+      "tsx": {
+        "path": "tsx/initial.webp",
+        "baseline": "baseline/tsx/initial.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 20904
+      }
     },
     "date-open": {
-      "vue_tsx_percent": 0.221,
-      "vue_changed_percent": 0.0,
-      "tsx_changed_percent": 0.0
+      "vue_tsx_percent": 0.274,
+      "vue": {
+        "path": "vue/date-open.webp",
+        "baseline": "baseline/vue/date-open.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 23308
+      },
+      "tsx": {
+        "path": "tsx/date-open.webp",
+        "baseline": "baseline/tsx/date-open.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 23326
+      }
     },
     "date-select": {
-      "vue_tsx_percent": 0.221,
-      "vue_changed_percent": 0.0,
-      "tsx_changed_percent": 0.0
+      "vue_tsx_percent": 0.274,
+      "vue": {
+        "path": "vue/date-select.webp",
+        "baseline": "baseline/vue/date-select.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 23078
+      },
+      "tsx": {
+        "path": "tsx/date-select.webp",
+        "baseline": "baseline/tsx/date-select.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 23112
+      }
     },
     "time-open": {
-      "vue_tsx_percent": 0.221,
-      "vue_changed_percent": 0.0,
-      "tsx_changed_percent": 0.0
+      "vue_tsx_percent": 0.274,
+      "vue": {
+        "path": "vue/time-open.webp",
+        "baseline": "baseline/vue/time-open.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 22472
+      },
+      "tsx": {
+        "path": "tsx/time-open.webp",
+        "baseline": "baseline/tsx/time-open.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 22420
+      }
     },
     "disabled": {
-      "vue_tsx_percent": 0.221,
-      "vue_changed_percent": 0.0,
-      "tsx_changed_percent": 0.0
+      "vue_tsx_percent": 0.274,
+      "vue": {
+        "path": "vue/disabled.webp",
+        "baseline": "baseline/vue/disabled.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 20886
+      },
+      "tsx": {
+        "path": "tsx/disabled.webp",
+        "baseline": "baseline/tsx/disabled.webp",
+        "crop": [
+          128,
+          0,
+          1152,
+          540
+        ],
+        "legacy_crop_changed_percent": 0.0,
+        "width": 1024,
+        "height": 540,
+        "bytes": 20904
+      }
     }
-  }
+  },
+  "examples": [
+    {
+      "path": "vue/focus_overlay.webp",
+      "baseline": "baseline/vue/focus_overlay.webp",
+      "crop": [
+        417,
+        340,
+        852,
+        538
+      ],
+      "width": 435,
+      "height": 198,
+      "bytes": 6014
+    },
+    {
+      "path": "tsx/focus_overlay.webp",
+      "baseline": "baseline/tsx/focus_overlay.webp",
+      "crop": [
+        417,
+        340,
+        852,
+        538
+      ],
+      "width": 435,
+      "height": 198,
+      "bytes": 6022
+    },
+    {
+      "path": "vue/component_gallery.webp",
+      "baseline": "baseline/vue/component_gallery.webp",
+      "crop": [
+        128,
+        150,
+        1152,
+        716
+      ],
+      "width": 1024,
+      "height": 566,
+      "bytes": 27844
+    },
+    {
+      "path": "tsx/component_gallery.webp",
+      "baseline": "baseline/tsx/component_gallery.webp",
+      "crop": [
+        128,
+        150,
+        1152,
+        716
+      ],
+      "width": 1024,
+      "height": 566,
+      "bytes": 27858
+    },
+    {
+      "path": "native_hud.webp",
+      "baseline": "baseline/native_hud.webp",
+      "crop": [
+        196,
+        186,
+        1084,
+        675
+      ],
+      "width": 888,
+      "height": 489,
+      "bytes": 12574
+    }
+  ]
 }
