@@ -203,25 +203,20 @@ pub(crate) fn clear_input_focus_on_foreign_click(
     font_resource: Res<FontResource>,
     mut value_changed: MessageWriter<InputValueChangedMessage>,
 ) {
-    let Some(active) = input_focus.get().filter(|entity| fields.contains(*entity)) else {
+    let Some(click) = pointer_clicks.read().last() else {
         return;
     };
-
-    for click in pointer_clicks.read() {
-        if click.entity == active {
-            return;
-        }
-        if let Ok((mut field, disabled)) = fields.get_mut(active) {
-            if super::commit_numeric_field(active, &mut field, &mut value_changed) {
-                crate::input::text::update_input_text(
-                    &mut commands,
-                    &font_resource,
-                    &field,
-                    disabled,
-                );
-            }
-        }
-        clear_input_focus(&mut input_focus);
-        break;
+    let Some(active) = input_focus.get() else {
+        return;
+    };
+    let Ok((mut field, disabled)) = fields.get_mut(active) else {
+        return;
+    };
+    if click.entity == active {
+        return;
     }
+    if super::commit_numeric_field(active, &mut field, &mut value_changed) {
+        crate::input::text::update_input_text(&mut commands, &font_resource, &field, disabled);
+    }
+    clear_input_focus(&mut input_focus);
 }

@@ -3,7 +3,6 @@ use super::model::{
     SelectOptionButton, SelectOptionIndicator, SelectOptionState, SelectOwnedBy, SelectPanel,
     SelectTrigger,
 };
-use super::systems::{select_option_click, select_trigger_click};
 use crate::build_pending::UiBuildPending;
 use crate::button::AddButton;
 use crate::popup::PopupPanel;
@@ -47,7 +46,7 @@ pub(crate) fn add_select(mut commands: Commands, query: Query<(Entity, &AddSelec
                 let chevron_glyph = spawn_select_chevron_glyph(&mut entity_commands, &add_select);
                 let panel = spawn_select_panel(&mut entity_commands, &add_select, trigger);
 
-                entity_commands.add_child(trigger);
+                entity_commands.add_children(&[trigger, panel]);
                 entity_commands.world_scope(|world| {
                     world.entity_mut(trigger).add_child(chevron);
                 });
@@ -140,7 +139,6 @@ fn spawn_select_trigger(
                     ..default()
                 },
             ))
-            .observe(select_trigger_click)
             .id()
     })
 }
@@ -227,6 +225,7 @@ fn spawn_select_panel(
         node.scrollbar_width = scrollbar_width();
         let mut entity = world.spawn((
             SelectPanel,
+            crate::overlay::DismissiblePopup,
             PopupPanel::new(trigger),
             node,
             ScrollPosition::default(),
@@ -275,7 +274,6 @@ fn spawn_select_option(
                     ..default()
                 },
             ))
-            .observe(select_option_click)
             .id()
     });
 

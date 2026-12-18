@@ -13,6 +13,7 @@ mod state;
 mod style;
 mod sync;
 mod text;
+pub(crate) mod virtual_view;
 
 #[cfg(feature = "vue")]
 pub use asset::DeclarativeUiAssetLoader;

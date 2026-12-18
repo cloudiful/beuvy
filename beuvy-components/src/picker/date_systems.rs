@@ -117,6 +117,7 @@ pub fn handle_date_picker_clicks(
 /// Closes date and time pickers on clicks outside owned surfaces.
 #[allow(clippy::too_many_arguments)]
 pub fn close_date_pickers_on_foreign_click(
+    stack: Option<Res<beuvy_runtime::overlay::OverlayStack>>,
     mut commands: Commands,
     mut clicks: MessageReader<PointerClick>,
     triggers: Query<(), With<DatePickerTrigger>>,
@@ -132,7 +133,7 @@ pub fn close_date_pickers_on_foreign_click(
     mut time_pickers: Query<&mut TimePicker>,
     mut nodes: Query<&mut Node>,
 ) {
-    let Some(click) = clicks.read().next() else {
+    let Some(click) = clicks.read().last() else {
         return;
     };
     if triggers.contains(click.entity)
@@ -148,7 +149,11 @@ pub fn close_date_pickers_on_foreign_click(
         return;
     }
     for mut picker in &mut pickers {
-        if !picker.open {
+        if !picker.open
+            || stack
+                .as_deref()
+                .is_some_and(|s| !s.allows_popup_dismiss(picker.panel))
+        {
             continue;
         }
         picker.open = false;
@@ -158,7 +163,11 @@ pub fn close_date_pickers_on_foreign_click(
         sync_button_active_state(&mut commands, picker.trigger, false);
     }
     for mut picker in &mut time_pickers {
-        if !picker.open {
+        if !picker.open
+            || stack
+                .as_deref()
+                .is_some_and(|s| !s.allows_popup_dismiss(picker.panel))
+        {
             continue;
         }
         picker.open = false;
@@ -172,6 +181,7 @@ pub fn close_date_pickers_on_foreign_click(
 /// Closes date and time pickers on Escape and restores trigger focus.
 #[allow(clippy::too_many_arguments)]
 pub fn close_date_pickers_on_escape(
+    stack: Option<Res<beuvy_runtime::overlay::OverlayStack>>,
     keys: Option<Res<ButtonInput<KeyCode>>>,
     mut focus: Option<ResMut<InputFocus>>,
     mut pickers: Query<&mut DatePicker>,
@@ -179,14 +189,21 @@ pub fn close_date_pickers_on_escape(
     mut nodes: Query<&mut Node>,
     mut commands: Commands,
 ) {
-    if !keys
-        .as_deref()
-        .is_some_and(|keys| keys.just_pressed(KeyCode::Escape))
-    {
+    if !stack.as_deref().map_or_else(
+        || {
+            keys.as_deref()
+                .is_some_and(|k| k.just_pressed(KeyCode::Escape))
+        },
+        |s| s.popup_cancel_target().is_some(),
+    ) {
         return;
     }
     for mut picker in &mut pickers {
-        if !picker.open {
+        if !picker.open
+            || stack
+                .as_deref()
+                .is_some_and(|s| !s.allows_popup_dismiss(picker.panel))
+        {
             continue;
         }
         picker.open = false;
@@ -199,7 +216,11 @@ pub fn close_date_pickers_on_escape(
         }
     }
     for mut picker in &mut time_pickers {
-        if !picker.open {
+        if !picker.open
+            || stack
+                .as_deref()
+                .is_some_and(|s| !s.allows_popup_dismiss(picker.panel))
+        {
             continue;
         }
         picker.open = false;

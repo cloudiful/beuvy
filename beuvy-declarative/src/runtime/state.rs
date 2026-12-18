@@ -67,6 +67,9 @@ pub struct DeclarativeEventBindings(pub Vec<ResolvedDeclarativeEventBinding>);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum DeclarativeEventData {
+    Native {
+        name: &'static str,
+    },
     Activate,
     Input {
         value: String,
@@ -128,6 +131,7 @@ pub struct DeclarativeFieldsetState {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DeclarativeBindingKind {
+    Native,
     Visibility,
     Text,
     Select,

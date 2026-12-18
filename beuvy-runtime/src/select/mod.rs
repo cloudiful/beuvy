@@ -2,11 +2,11 @@ mod build;
 mod model;
 mod systems;
 
+pub use self::replace_select_options as replace_select_options_public;
 pub use model::{
     AddSelect, AddSelectOption, Select, SelectOptionState, SelectPanel, SelectValueChangedMessage,
     default_select_node, selected_option, sync_select_label, trigger_label_entity,
 };
-pub use self::replace_select_options as replace_select_options_public;
 
 pub fn replace_select_options(
     commands: &mut Commands,
@@ -26,8 +26,9 @@ use crate::form_item::FormItemSet;
 use bevy::prelude::*;
 use build::add_select;
 use systems::{
-    close_selects_on_foreign_click, sync_select_accessory_layout, sync_select_button_layouts,
-    sync_select_option_indicators, sync_select_semantics, sync_select_visual_state,
+    close_selects_on_foreign_click, handle_select_clicks, sync_select_accessory_layout,
+    sync_select_button_layouts, sync_select_option_indicators, sync_select_semantics,
+    sync_select_visual_state,
 };
 
 pub struct SelectPlugin;
@@ -38,14 +39,16 @@ impl Plugin for SelectPlugin {
             app.add_plugins(crate::popup::PopupPlugin);
         }
         app.add_message::<PointerClick>()
+            .add_message::<crate::button::ButtonClickMessage>()
             .add_message::<SelectValueChangedMessage>()
             .add_systems(Update, add_select.after(FormItemSet::Build))
             .add_systems(
                 Update,
                 (
                     close_selects_on_foreign_click,
-                    sync_select_visual_state,
-                    sync_select_semantics,
+                    handle_select_clicks.after(close_selects_on_foreign_click),
+                    sync_select_visual_state.after(handle_select_clicks),
+                    sync_select_semantics.after(handle_select_clicks),
                     sync_select_button_layouts,
                     sync_select_accessory_layout,
                     sync_select_option_indicators,

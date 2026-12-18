@@ -118,6 +118,7 @@ pub(crate) fn parse_declarative_container_node(
         node: node_style,
         style_binding: parse_node_style_binding(node)?,
         outlet: attr(node, "slot").map(str::to_string),
+        native: None,
         conditional: parse_conditional(node, state_specs)?,
         show_expr: parse_show_attr(node, state_specs)?,
         disabled,

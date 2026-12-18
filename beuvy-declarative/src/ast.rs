@@ -26,6 +26,7 @@ pub enum DeclarativeUiNode {
         node: DeclarativeNodeStyle,
         style_binding: Option<DeclarativeNodeStyleBinding>,
         outlet: Option<String>,
+        native: Option<Box<crate::NativeBinding>>,
         conditional: DeclarativeConditional,
         show_expr: Option<DeclarativeConditionExpr>,
         disabled: bool,
@@ -208,6 +209,8 @@ pub enum DeclarativeUiNode {
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum DeclarativeContainerKind {
+    #[serde(skip)]
+    NativeSlot(&'static str),
     #[default]
     Generic,
     Form,
@@ -756,6 +759,7 @@ pub enum DeclarativeOverflowAxis {
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum DeclarativeEventKind {
+    Native,
     Activate,
     Input,
     Change,

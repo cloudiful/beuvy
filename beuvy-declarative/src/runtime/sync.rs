@@ -2,10 +2,15 @@
 mod class;
 #[path = "sync/dirty.rs"]
 mod dirty;
+#[path = "sync/native.rs"]
+mod native;
+pub(crate) use dirty::index_native_bindings;
+pub(crate) use native::sync_native_bindings;
 #[path = "sync/disabled.rs"]
 mod disabled;
 #[path = "sync/event.rs"]
 mod event;
+pub(crate) use event::dispatch_native_actions;
 #[path = "sync/expression.rs"]
 mod expression;
 #[path = "sync/label.rs"]

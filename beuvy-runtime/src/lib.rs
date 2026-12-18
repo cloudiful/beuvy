@@ -21,6 +21,7 @@ pub mod backdrop;
 #[doc(hidden)]
 pub mod build_pending;
 pub mod button;
+pub mod drag;
 #[doc(hidden)]
 pub mod focus;
 #[doc(hidden)]
@@ -31,6 +32,8 @@ pub mod input;
 #[doc(hidden)]
 pub mod interaction_style;
 pub mod link;
+pub mod navigation;
+pub mod overlay;
 pub mod popup;
 pub mod scroll;
 pub mod select;
@@ -38,12 +41,14 @@ pub mod select;
 pub mod style;
 pub mod stylesheet;
 pub mod text;
+pub mod theme;
 mod theme_config;
+pub mod transition;
 pub mod utility;
 
 pub use button::{AddButton, ButtonType};
-pub use input::{AddInput, InputRuntimeValue, InputSubmitMessage};
 pub use image::AddImage;
+pub use input::{AddInput, InputRuntimeValue, InputSubmitMessage};
 pub use interaction_style as state_style;
 pub use link::{AddLink, LinkActivatedMessage};
 pub use popup::{
@@ -53,8 +58,8 @@ pub use popup::{
 pub use scroll::{MouseWheelScroll, scroll_container_node};
 pub use select::{AddSelect, AddSelectOption};
 pub use select::{
-    Select, SelectPanel, SelectValueChangedMessage, default_select_node, selected_option,
-    sync_select_label, trigger_label_entity, replace_select_options,
+    Select, SelectPanel, SelectValueChangedMessage, default_select_node, replace_select_options,
+    selected_option, sync_select_label, trigger_label_entity,
 };
 pub use stylesheet::{
     RuntimeStyleSource, StyleSheetError, UiStyleSheet, compose_style_sheet, default_style_sheet,
@@ -74,6 +79,19 @@ impl Plugin for UiKitPlugin {
     fn build(&self, app: &mut App) {
         if !app.is_plugin_added::<popup::PopupPlugin>() {
             app.add_plugins(popup::PopupPlugin);
+        }
+        app.init_resource::<theme::ComponentTheme>();
+        if !app.is_plugin_added::<drag::DragPlugin>() {
+            app.add_plugins(drag::DragPlugin);
+        }
+        if !app.is_plugin_added::<transition::TransitionPlugin>() {
+            app.add_plugins(transition::TransitionPlugin);
+        }
+        if !app.is_plugin_added::<overlay::OverlayPlugin>() {
+            app.add_plugins(overlay::OverlayPlugin);
+        }
+        if !app.is_plugin_added::<navigation::NavigationPlugin>() {
+            app.add_plugins(navigation::NavigationPlugin);
         }
         app.add_plugins(backdrop::BackdropPlugin)
             .add_plugins(focus::FocusableUiPlugin)

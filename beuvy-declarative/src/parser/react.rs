@@ -15,6 +15,7 @@ mod attributes;
 mod component;
 mod imports;
 mod markup;
+mod native;
 use component::Scope;
 pub(crate) use imports::load_tsx;
 use markup::Markup;
@@ -22,16 +23,22 @@ use markup::Markup;
 const MAX_TSX_BYTES: usize = 4 * 1024 * 1024;
 
 pub fn parse_react_ui_asset(source: &str) -> Result<DeclarativeUiAsset, Error> {
-    if source.len() > MAX_TSX_BYTES {
-        return Err(Error::InvalidDsl("oversized TSX page".into()));
-    }
-    let allocator = Allocator::default();
-    let program = imports::parse(&allocator, source)?;
-    finish(component::lower(&program)?)
+    crate::NativeRegistry::default().parse_tsx(source)
 }
 
-fn finish(markup: Markup) -> Result<DeclarativeUiAsset, Error> {
-    build_asset(SourceNode::Tsx(markup.root()), Default::default())
+impl crate::NativeRegistry {
+    pub fn parse_tsx(&self, source: &str) -> Result<DeclarativeUiAsset, Error> {
+        if source.len() > MAX_TSX_BYTES {
+            return Err(Error::InvalidDsl("oversized TSX page".into()));
+        }
+        let allocator = Allocator::default();
+        let program = imports::parse(&allocator, source)?;
+        finish(component::lower(&program)?, self)
+    }
+}
+
+fn finish(markup: Markup, registry: &crate::NativeRegistry) -> Result<DeclarativeUiAsset, Error> {
+    build_asset(SourceNode::Tsx(markup.root(), registry), Default::default())
 }
 
 fn binding(expr: &Expression<'_>) -> Result<String, Error> {
@@ -288,6 +295,16 @@ fn element(
         out.attr("v-bind-key", key.clone())?;
     }
     attributes::write_attributes(open, tag, &placement, scope, out)?;
+    children(node, tag, container, scope, out)
+}
+
+fn children(
+    node: &JSXElement<'_>,
+    tag: &str,
+    container: bool,
+    scope: &Scope<'_>,
+    out: &mut Markup,
+) -> Result<(), Error> {
     for child in &node.children {
         if matches!(tag, "img" | "input" | "textarea") {
             return Err(invalid!(
@@ -322,6 +339,12 @@ fn element(
                     return Err(invalid!(text, "unexpected brace"));
                 }
                 out.text(&text.value)?;
+            }
+            JSXChild::Element(child)
+                if tag.starts_with(|c: char| c.is_ascii_uppercase())
+                    && matches!(&child.opening_element.name, JSXElementName::Identifier(id) if id.name == "slot") =>
+            {
+                native::slot(child, scope, out)?
             }
             JSXChild::Element(child) if container => element(child, Placement::Plain, scope, out)?,
             JSXChild::ExpressionContainer(c) => {

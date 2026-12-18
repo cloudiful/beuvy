@@ -1,106 +1,95 @@
-use crate::button::DisabledButton;
+use crate::button::{ButtonClickMessage, DisabledButton};
+use crate::overlay::OverlayStack;
 use crate::select::model::{
     Select, SelectOptionButton, SelectPanel, SelectTrigger, SelectValueChangedMessage,
 };
+use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 
 pub(crate) fn close_selects_on_foreign_click(
+    stack: Option<Res<OverlayStack>>,
+    mut focus: Option<ResMut<InputFocus>>,
     mut pointer_clicks: MessageReader<PointerClick>,
-    trigger_buttons: Query<(), With<SelectTrigger>>,
-    option_buttons: Query<(), With<SelectOptionButton>>,
-    select_entities: Query<Entity, With<Select>>,
-    mut select_states: Query<&mut Select>,
-    mut panel_nodes: Query<&mut Node, With<SelectPanel>>,
+    parents: Query<&ChildOf>,
+    mut selects: Query<&mut Select>,
+    mut panels: Query<&mut Node, With<SelectPanel>>,
 ) {
-    let Some(click) = pointer_clicks.read().next() else {
-        return;
-    };
-    if trigger_buttons.contains(click.entity) || option_buttons.contains(click.entity) {
+    let click = pointer_clicks.read().last().map(|click| click.entity);
+    let cancel = stack.as_deref().and_then(OverlayStack::popup_cancel_target);
+    if click.is_none() && cancel.is_none() {
         return;
     }
-
-    for entity in &select_entities {
-        set_select_open(&mut select_states, &mut panel_nodes, entity, false);
+    for mut select in &mut selects {
+        if !select.open
+            || stack
+                .as_deref()
+                .is_some_and(|s| !s.allows_popup_dismiss(select.panel))
+        {
+            continue;
+        }
+        if cancel == Some(select.panel) {
+            if let Some(focus) = focus.as_deref_mut() {
+                focus.set(select.trigger, FocusCause::Navigated);
+            }
+        } else if click.is_none_or(|id| {
+            std::iter::once(id)
+                .chain(parents.iter_ancestors(id))
+                .any(|e| e == select.trigger || e == select.panel)
+        }) {
+            continue;
+        }
+        set_open(&mut select, &mut panels, false);
     }
 }
 
-pub(crate) fn select_trigger_click(
-    event: On<PointerClick>,
-    trigger_buttons: Query<(&SelectTrigger, Has<DisabledButton>)>,
-    select_entities: Query<Entity, With<Select>>,
-    mut select_states: Query<&mut Select>,
-    mut panel_nodes: Query<&mut Node, With<SelectPanel>>,
+pub(crate) fn handle_select_clicks(
+    mut clicks: MessageReader<ButtonClickMessage>,
+    triggers: Query<&SelectTrigger, Without<DisabledButton>>,
+    options: Query<&SelectOptionButton, Without<DisabledButton>>,
+    mut selects: Query<&mut Select>,
+    mut panels: Query<&mut Node, With<SelectPanel>>,
+    mut changes: MessageWriter<SelectValueChangedMessage>,
+    mut focus: Option<ResMut<InputFocus>>,
 ) {
-    let Ok((trigger, disabled)) = trigger_buttons.get(event.entity) else {
-        return;
-    };
-    if disabled {
-        return;
-    }
-
-    let should_open = select_states
-        .get(trigger.select)
-        .map(|select| !select.open && !select.disabled)
-        .unwrap_or(false);
-
-    for entity in &select_entities {
-        set_select_open(
-            &mut select_states,
-            &mut panel_nodes,
-            entity,
-            entity == trigger.select && should_open,
-        );
-    }
-}
-
-pub(crate) fn select_option_click(
-    event: On<PointerClick>,
-    option_buttons: Query<(&SelectOptionButton, Has<DisabledButton>)>,
-    mut select_states: Query<&mut Select>,
-    mut panel_nodes: Query<&mut Node, With<SelectPanel>>,
-    mut value_changes: MessageWriter<SelectValueChangedMessage>,
-) {
-    let Ok((option, disabled)) = option_buttons.get(event.entity) else {
-        return;
-    };
-    if disabled {
-        return;
-    }
-
-    {
-        let Ok(mut select) = select_states.get_mut(option.select) else {
-            return;
-        };
-        if select.value != option.value {
-            select.value = option.value.clone();
-            value_changes.write(SelectValueChangedMessage {
-                entity: option.select,
-                name: select.name.clone(),
-                value: select.value.clone(),
-            });
+    for event in clicks.read() {
+        if let Ok(trigger) = triggers.get(event.entity) {
+            let opening = selects
+                .get(trigger.select)
+                .is_ok_and(|s| !s.open && !s.disabled);
+            for mut select in &mut selects {
+                let open = opening && select.trigger == event.entity;
+                if select.open != open {
+                    set_open(&mut select, &mut panels, open);
+                }
+            }
+        } else if let Ok(option) = options.get(event.entity) {
+            let Ok(mut select) = selects.get_mut(option.select) else {
+                continue;
+            };
+            if !select.open || select.disabled {
+                continue;
+            }
+            if select.value != option.value {
+                select.value = option.value.clone();
+                changes.write(SelectValueChangedMessage {
+                    entity: option.select,
+                    name: select.name.clone(),
+                    value: select.value.clone(),
+                });
+            }
+            if let Some(focus) = focus.as_deref_mut()
+                && focus.get() == Some(event.entity)
+            {
+                focus.set(select.trigger, FocusCause::Navigated);
+            }
+            set_open(&mut select, &mut panels, false);
         }
     }
-
-    set_select_open(&mut select_states, &mut panel_nodes, option.select, false);
 }
 
-pub(super) fn set_select_open(
-    selects: &mut Query<&mut Select>,
-    panel_nodes: &mut Query<&mut Node, With<SelectPanel>>,
-    entity: Entity,
-    open: bool,
-) {
-    let Ok(mut select) = selects.get_mut(entity) else {
-        return;
-    };
-
-    if select.open == open {
-        return;
-    }
-
+fn set_open(select: &mut Select, panels: &mut Query<&mut Node, With<SelectPanel>>, open: bool) {
     select.open = open;
-
-    if let Ok(mut panel_node) = panel_nodes.get_mut(select.panel) {
-        panel_node.display = if open { Display::Flex } else { Display::None };
+    if let Ok(mut panel) = panels.get_mut(select.panel) {
+        panel.display = if open { Display::Flex } else { Display::None };
     }
 }

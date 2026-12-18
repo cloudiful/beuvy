@@ -28,11 +28,18 @@ pub(crate) fn resolve_event_binding(
     binding: &DeclarativeEventBinding,
     context: &DeclarativeUiBuildContext,
 ) -> Option<ResolvedDeclarativeEventBinding> {
+    resolve_action_params(binding, |path| context.string(path))
+}
+
+pub(crate) fn resolve_action_params(
+    binding: &DeclarativeEventBinding,
+    resolve: impl Fn(&str) -> Option<String>,
+) -> Option<ResolvedDeclarativeEventBinding> {
     let mut params = BTreeMap::new();
     for (name, value) in &binding.params {
         let value = match value {
             DeclarativeValueExpr::Literal(value) => literal_value_string(value),
-            DeclarativeValueExpr::Binding(path) => context.string(path)?,
+            DeclarativeValueExpr::Binding(path) => resolve(path)?,
         };
         params.insert(name.clone(), value);
     }

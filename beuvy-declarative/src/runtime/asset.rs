@@ -41,7 +41,7 @@ use {
 macro_rules! ui_loader {
     ($loader:ident, $extension:literal, $parse:path) => {
         #[derive(Default, TypePath)]
-        pub struct $loader;
+        pub struct $loader(crate::NativeRegistry);
 
         impl AssetLoader for $loader {
             type Asset = DeclarativeUiAsset;
@@ -58,7 +58,7 @@ macro_rules! ui_loader {
                 reader.read_to_end(&mut bytes).await?;
                 let raw = std::str::from_utf8(&bytes)
                     .map_err(|error| DeclarativeUiAssetLoadError::InvalidUtf8(error.to_string()))?;
-                $parse(raw, load_context).await
+                $parse(raw, load_context, &self.0).await
             }
 
             fn extensions(&self) -> &[&str] {
@@ -72,8 +72,9 @@ macro_rules! ui_loader {
 async fn load_vue(
     raw: &str,
     _: &mut LoadContext<'_>,
+    registry: &crate::NativeRegistry,
 ) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
-    crate::parse_declarative_ui_asset(raw)
+    registry.parse_vue(raw)
 }
 
 #[cfg(feature = "vue")]
@@ -103,22 +104,41 @@ impl Plugin for DeclarativeUiPlugin {
         }
         let style_source = app.world().resource::<BeuvyStyleSource>().clone();
         replace_style_source(style_source);
-        app.init_asset::<DeclarativeUiAsset>();
+        crate::interaction::install(app);
+        crate::drag::install(app);
+        crate::transition::install(app);
+        crate::controls::install(app);
+        crate::floating::install(app);
+        if !app.is_plugin_added::<crate::ProgressPlugin>() {
+            app.add_plugins(crate::ProgressPlugin);
+        }
+        app.init_asset::<DeclarativeUiAsset>()
+            .init_resource::<crate::NativeRegistry>();
         #[cfg(feature = "vue")]
-        app.register_asset_loader(DeclarativeUiAssetLoader);
+        app.register_asset_loader(DeclarativeUiAssetLoader(
+            app.world().resource::<crate::NativeRegistry>().clone(),
+        ));
         #[cfg(feature = "react")]
-        app.register_asset_loader(ReactUiAssetLoader);
+        app.register_asset_loader(ReactUiAssetLoader(
+            app.world().resource::<crate::NativeRegistry>().clone(),
+        ));
         app.init_resource::<DeclarativeUiRuntimeValues>()
             .init_resource::<DeclarativeRefRects>()
             .init_resource::<DeclarativeDependencyIndex>()
             .init_resource::<DeclarativeDirtyBindings>()
+            .add_message::<crate::NativeUiEvent>()
             .add_message::<DeclarativeActionMessage>()
             .add_message::<DeclarativeFormSubmitMessage>()
             .add_message::<DeclarativeFormResetMessage>()
             .add_observer(dispatch_wheel_actions)
             .add_systems(
                 PreUpdate,
-                (super::live::sync_live_ui, super::keyed::sync_keyed_lists).chain(),
+                (
+                    super::live::sync_live_ui,
+                    super::keyed::sync_keyed_lists,
+                    super::virtual_view::sync,
+                )
+                    .chain(),
             )
             .add_systems(Last, DeclarativeDependencyIndex::prune_despawned)
             .add_systems(
@@ -151,7 +171,12 @@ impl Plugin for DeclarativeUiPlugin {
                     index_image_binding_dependencies.after(index_field_value_binding_dependencies),
                     index_link_binding_dependencies.after(index_image_binding_dependencies),
                     index_ref_binding_dependencies.after(index_link_binding_dependencies),
-                    collect_declarative_dirty_bindings.after(index_ref_binding_dependencies),
+                    super::sync::index_native_bindings.after(index_ref_binding_dependencies),
+                    collect_declarative_dirty_bindings.after(super::sync::index_native_bindings),
+                    super::sync::sync_native_bindings
+                        .in_set(crate::NativeUiSet::SyncProps)
+                        .after(collect_declarative_dirty_bindings)
+                        .before(clear_declarative_binding_changes),
                 ),
             )
             .add_systems(
@@ -184,6 +209,10 @@ impl Plugin for DeclarativeUiPlugin {
                     handle_label_clicks.after(sync_declarative_node_style_bindings),
                     handle_form_button_clicks.after(handle_label_clicks),
                     handle_form_input_submits.after(handle_form_button_clicks),
+                    super::sync::dispatch_native_actions
+                        .in_set(crate::NativeUiSet::DispatchEvents)
+                        .after(crate::NativeUiSet::SyncProps)
+                        .before(clear_declarative_binding_changes),
                     dispatch_activate_actions.after(handle_form_input_submits),
                     dispatch_input_actions.after(dispatch_activate_actions),
                     dispatch_select_change_actions.after(dispatch_input_actions),

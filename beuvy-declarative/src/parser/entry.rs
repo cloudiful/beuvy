@@ -4,11 +4,24 @@ use roxmltree::Document;
 pub fn parse_declarative_ui_asset(
     raw: &str,
 ) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
+    crate::NativeRegistry::default().parse_vue(raw)
+}
+
+impl crate::NativeRegistry {
+    pub fn parse_vue(&self, raw: &str) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
+        parse_vue(raw, self)
+    }
+}
+
+fn parse_vue(
+    raw: &str,
+    registry: &crate::NativeRegistry,
+) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
     if !looks_like_sfc(raw) {
         let normalized = normalize_vue_shorthand(raw);
         let normalized = normalize_vue_condition_attrs(&normalized);
         let normalized = normalize_bare_boolean_attrs(&normalized);
-        return parse_legacy_fragment(&normalized);
+        return parse_legacy_fragment(&normalized, registry);
     }
 
     let prepared = prepare_sfc_source(raw);
@@ -17,7 +30,7 @@ pub fn parse_declarative_ui_asset(
     let normalized = normalize_bare_boolean_attrs(&normalized);
     let wrapped = format!("<sfc-root>{normalized}</sfc-root>");
     let document = Document::parse(&wrapped)?;
-    let root = SourceNode::Vue(document.root_element());
+    let root = SourceNode::Vue(document.root_element(), registry);
     let template = sfc_template_node(root)?;
     let template_root = sfc_template_root_node(template)?;
     let script_node = sfc_script_node(root)?;
@@ -92,9 +105,10 @@ fn normalize_script_opening_tag(raw: &str) -> String {
 
 fn parse_legacy_fragment(
     normalized: &str,
+    registry: &crate::NativeRegistry,
 ) -> Result<DeclarativeUiAsset, DeclarativeUiAssetLoadError> {
     let document = Document::parse(normalized)?;
-    let root = SourceNode::Vue(document.root_element());
+    let root = SourceNode::Vue(document.root_element(), registry);
     let root_script = parse_root_script(root)?;
     build_asset(root, root_script)
 }
@@ -230,6 +244,7 @@ fn lowered_event_attr(name: &str) -> Option<String> {
         "change" => "v-on-change",
         "scroll" => "v-on-scroll",
         "wheel" => "v-on-wheel",
+        _ if is_identifier(name) => return Some(format!("v-on-{name}")),
         _ => return None,
     };
     if modifiers.is_empty() {

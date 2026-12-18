@@ -6,6 +6,8 @@ members = [
     "beuvy-declarative",
     "beuvy-facade",
     "beuvy-runtime",
+    "beuvy-schema",
+    "beuvy-game-ui",
 ]
 resolver = "2"
 
@@ -18,6 +20,8 @@ repository = "https://github.com/cloudiful/beuvy"
 homepage = "https://github.com/cloudiful/beuvy"
 
 [workspace.dependencies]
+beuvy-schema = { path = "beuvy-schema" }
+beuvy-game-ui = { path = "beuvy-game-ui" }
 beuvy = { path = "beuvy-facade" }
 beuvy-automation = { path = "beuvy-automation" }
 beuvy-components = { path = "beuvy-components" }

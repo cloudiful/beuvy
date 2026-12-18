@@ -48,6 +48,7 @@ pub fn add_time_picker(
                     world
                         .spawn((
                             TimePickerPanel { picker },
+                            beuvy_runtime::overlay::DismissiblePopup,
                             PopupPanel::new(trigger).with_max_height(TIME_PANEL_MAX_HEIGHT),
                             panel_node.clone(),
                             ScrollPosition::default(),

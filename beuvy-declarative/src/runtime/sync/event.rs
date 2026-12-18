@@ -37,6 +37,50 @@ fn write_bound_actions(
     }
 }
 
+pub(crate) fn dispatch_native_actions(
+    mut events: MessageReader<crate::NativeUiEvent>,
+    mounted: Query<(&DeclarativeNodeId, &crate::NativeBinding), With<crate::NativeProps>>,
+    parents: Query<&ChildOf>,
+    states: Query<&crate::runtime::state::DeclarativeLocalState>,
+    computed: Query<&crate::runtime::state::DeclarativeRootComputedLocals>,
+    roots: Query<&crate::runtime::state::DeclarativeRootViewModel>,
+    values: Res<crate::DeclarativeUiRuntimeValues>,
+    rects: Res<crate::runtime::state::DeclarativeRefRects>,
+    mut actions: MessageWriter<DeclarativeActionMessage>,
+) {
+    for event in events.read() {
+        let Ok((id, binding)) = mounted.get(event.entity) else {
+            continue;
+        };
+        let Some(handler) = binding.actions.get(event.name) else {
+            continue;
+        };
+        let Some(resolved) = crate::runtime::bindings::resolve_action_params(handler, |path| {
+            super::resolve_runtime_path(
+                event.entity,
+                path,
+                &parents,
+                &states,
+                &computed,
+                &roots,
+                &values,
+                &rects,
+            )
+            .and_then(super::text::ui_value_to_string)
+        }) else {
+            continue;
+        };
+        actions.write(DeclarativeActionMessage {
+            entity: event.entity,
+            node_id: id.0.clone(),
+            kind: resolved.kind,
+            action_id: resolved.action_id,
+            params: resolved.params,
+            event_data: DeclarativeEventData::Native { name: event.name },
+        });
+    }
+}
+
 pub(crate) fn dispatch_activate_actions(
     button_clicks: Option<MessageReader<ButtonClickMessage>>,
     link_activations: Option<MessageReader<LinkActivatedMessage>>,

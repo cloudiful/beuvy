@@ -266,6 +266,7 @@ fn build_spawned_node(
             node,
             style_binding,
             outlet,
+            native,
             show_expr,
             disabled,
             disabled_expr,
@@ -277,11 +278,27 @@ fn build_spawned_node(
             children,
             ..
         } => {
+            if let DeclarativeContainerKind::NativeSlot(name) = kind {
+                entity.insert_component(crate::NativeSlot(name));
+            }
+            if let Some(binding) = native {
+                entity.insert_component(binding.as_ref().clone());
+            }
             let mut style_node = merge_node_styles(default_container_node_style(*kind), node);
             if is_root {
                 style_node = with_root_scroll_defaults(style_node);
             }
             let mut node_component = apply_node_style(Node::default(), &style_node);
+            if native
+                .as_ref()
+                .is_some_and(|binding| super::virtual_view::is_virtual(binding.spec))
+                && let [template] = children.as_slice()
+            {
+                node_component = beuvy_runtime::scroll_container_node(node_component);
+                entity.insert_component(super::virtual_view::VirtualRows::new(
+                    asset, template, context,
+                ));
+            }
             if is_root && style_node.overflow_y == Some(DeclarativeOverflowAxis::Scroll) {
                 node_component.scrollbar_width = crate::style::scrollbar_width();
             }
@@ -952,6 +969,10 @@ fn outlet_name(node: &DeclarativeUiNode) -> Option<&str> {
 
 fn node_children(node: &DeclarativeUiNode) -> Option<&[DeclarativeUiNode]> {
     match node {
+        DeclarativeUiNode::Container {
+            native: Some(binding),
+            ..
+        } if super::virtual_view::is_virtual(binding.spec) => None,
         DeclarativeUiNode::Container { children, .. } => Some(children),
         _ => None,
     }

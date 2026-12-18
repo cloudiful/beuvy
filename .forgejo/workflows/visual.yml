@@ -28,6 +28,7 @@ jobs:
       - name: Check shell runner dependencies
         run: |
           set -euo pipefail
+          rm -rf -- target/visual-smoke/{gallery,previous}
           for cmd in cargo rustc cc git pkg-config bun node python3 xvfb-run Xvfb xauth vulkaninfo; do
             command -v "$cmd" || { echo "Missing $cmd"; exit 1; }
           done
@@ -44,7 +45,8 @@ jobs:
           set -euo pipefail
           cargo test --workspace --all-features
           cargo test --locked -p beuvy --example visual_picker --features react
-          cargo build --locked -p beuvy --example visual_picker --features react
+          cargo build --locked -p beuvy --features react,game-ui \
+            --example visual_picker --example focus_overlay --example native_hud --example component_gallery
       - name: Load last successful screenshots
         env:
           TOKEN: ${{ github.token }}

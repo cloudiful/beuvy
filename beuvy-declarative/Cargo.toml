@@ -10,6 +10,7 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
+beuvy-schema.workspace = true
 bevy = { workspace = true }
 bevy-localization = { workspace = true }
 beuvy-components = { workspace = true }

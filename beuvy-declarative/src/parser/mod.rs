@@ -19,6 +19,7 @@ mod attr;
 mod condition;
 #[cfg(any(feature = "vue", test))]
 mod entry;
+mod native;
 mod node;
 mod onclick;
 #[cfg(feature = "react")]

@@ -256,9 +256,12 @@ impl Scope<'_> {
             .get(name)
             .copied()
             .unwrap_or(self.module);
-        let component = self.modules[module]
-            .get(name)
-            .ok_or_else(|| invalid!(node, "unknown local component"))?;
+        let Some(component) = self.modules[module].get(name) else {
+            if self.imports[self.module].contains_key(name) {
+                return Err(invalid!(node, "unknown local component"));
+            }
+            return super::native::lower(node, name, placement, self, out);
+        };
         if self.depth >= 16 || self.expansions.get() >= 4096 {
             return Err(invalid!(node, "recursive or oversized component expansion"));
         }

@@ -120,6 +120,7 @@ fn depth(id: usize, imports: &[Bindings], depths: &mut [Option<usize>]) -> Resul
 pub(crate) async fn load_tsx(
     raw: &str,
     context: &mut LoadContext<'_>,
+    registry: &crate::NativeRegistry,
 ) -> Result<DeclarativeUiAsset, Error> {
     if raw.len() > MAX_TSX_BYTES {
         return Err(Error::InvalidDsl("oversized TSX page".into()));
@@ -151,5 +152,5 @@ pub(crate) async fn load_tsx(
         .chain(sources.iter().map(String::as_str))
         .map(|source| parse(&allocator, source))
         .collect::<Result<Vec<_>, _>>()?;
-    finish(component::lower_modules(&programs, &imports)?)
+    finish(component::lower_modules(&programs, &imports)?, registry)
 }

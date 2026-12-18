@@ -91,7 +91,10 @@ pub fn generate(
         files.insert(ui_root.join("src/env.d.ts"), typescript::tsx_d_ts(schema)?);
         return Ok(GeneratedFiles { files, stale_files });
     }
-    files.insert(ui_root.join("src/env.d.ts"), typescript::env_d_ts());
+    files.insert(
+        ui_root.join("src/env.d.ts"),
+        typescript::env_d_ts(config.mode == UiWorkspaceMode::Lite),
+    );
     files.insert(
         ui_root.join(preflight::REQUIRE_NODE_SCRIPT_PATH),
         preflight::require_node_js(),

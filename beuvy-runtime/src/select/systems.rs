@@ -7,7 +7,7 @@ mod sync;
 #[path = "systems/visual.rs"]
 mod visual;
 
-pub(crate) use open::{close_selects_on_foreign_click, select_option_click, select_trigger_click};
+pub(crate) use open::{close_selects_on_foreign_click, handle_select_clicks};
 #[allow(unused_imports)]
 pub(crate) use placement::sync_select_panel_placement;
 pub(crate) use sync::{

@@ -32,7 +32,10 @@ dsl = ["declarative"]
 automation = ["declarative", "beuvy-automation/automation"]
 devtools = ["automation"]
 
+game-ui = ["declarative-core", "dep:beuvy-game-ui"]
+
 [dependencies]
+beuvy-game-ui = { workspace = true, optional = true }
 bevy = { workspace = true, optional = true }
 beuvy-automation = { workspace = true, optional = true }
 beuvy-components = { workspace = true, optional = true }
@@ -54,6 +57,18 @@ required-features = ["automation"]
 
 [dev-dependencies]
 beuvy-automation = { workspace = true }
+
+[[example]]
+name = "component_gallery"
+required-features = ["game-ui", "declarative", "react"]
+
+[[example]]
+name = "focus_overlay"
+required-features = ["declarative", "react"]
+
+[[example]]
+name = "native_hud"
+required-features = ["game-ui", "declarative", "react"]
 
 [[example]]
 name = "react_controls"

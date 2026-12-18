@@ -364,14 +364,20 @@ fn domain_slug(domain: &str) -> String {
 }
 
 /// `src/env.d.ts` shim for `.vue` imports and Beuvy host globals.
-pub(crate) fn env_d_ts() -> String {
-    r#"declare module "*.vue" {
+pub(crate) fn env_d_ts(lite: bool) -> String {
+    let mut output = String::from(
+        r#"declare module "*.vue" {
   const component: unknown;
   export default component;
 }
 
-declare function defineProps<T>(): T;
-declare function $t(key: string): string;
+"#,
+    );
+    if lite {
+        output.push_str("declare function defineProps<T>(): T;\n");
+    }
+    output.push_str(
+        r#"declare function $t(key: string): string;
 
 interface BeuvyClientRect {
   left: number;
@@ -387,8 +393,9 @@ interface BeuvyClientRect {
 interface String {
   getBoundingClientRect(): BeuvyClientRect;
 }
-"#
-    .to_string()
+"#,
+    );
+    output
 }
 
 /// Lite-mode `vue` shim resolving `computed`/`defineProps`.

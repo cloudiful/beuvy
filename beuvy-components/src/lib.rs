@@ -28,10 +28,15 @@
 //! or declarative parser here.
 
 pub mod calendar;
+pub mod controls;
 pub mod date;
+pub mod floating;
 pub mod picker;
+pub mod progress;
 pub mod time;
 pub mod time_range;
+pub mod virtual_view;
+pub use virtual_view::{VirtualGrid, VirtualList, VirtualWindow};
 
 pub use calendar::{CalendarError, CalendarMonth, DateRange, Weekday};
 pub use date::{DateError, DateValue};
@@ -40,5 +45,6 @@ pub use picker::{
     TimePicker, TimePickerValueChangedMessage,
 };
 pub use picker::{DatePickerGrid, DatePickerHeader, DatePickerPlugin, TimePickerPlugin};
+pub use progress::{Progress, ProgressFill, ProgressPlugin, ProgressSet};
 pub use time::{TimeError, TimeValue};
 pub use time_range::{TimeRange, TimeRangeError, TimeStep, TimeStepError};

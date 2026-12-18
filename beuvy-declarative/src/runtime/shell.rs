@@ -80,6 +80,7 @@ fn materialize_declarative_ui_shell_on_entity_inner(
             node: style_node,
             style_binding,
             outlet,
+            native,
             conditional,
             show_expr,
             disabled,
@@ -94,6 +95,9 @@ fn materialize_declarative_ui_shell_on_entity_inner(
         } => {
             if !conditional_matches(conditional, &context) {
                 return;
+            }
+            if let Some(binding) = native {
+                entity.insert(binding.as_ref().clone());
             }
             entity.insert(DeclarativeNodeId(node.node_id().to_string()));
             entity.insert(DeclarativeContainerSemantic {
@@ -151,6 +155,17 @@ fn materialize_declarative_ui_shell_on_entity_inner(
                     bindings: class_bindings.clone(),
                     resolved_class: String::new(),
                 });
+            }
+            if native
+                .as_ref()
+                .is_some_and(|binding| super::virtual_view::is_virtual(binding.spec))
+                && let [template] = children.as_slice()
+            {
+                entity.get_mut::<Node>().unwrap().overflow = Overflow::scroll_y();
+                entity.insert(super::virtual_view::VirtualRows::new(
+                    asset, template, &context,
+                ));
+                return;
             }
             sync_conditional_subtree_component(entity, node.node_id(), children, &context, true);
             entity.with_related_entities::<ChildOf>(|parent| {

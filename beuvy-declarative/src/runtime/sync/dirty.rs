@@ -15,6 +15,54 @@ use crate::runtime::state::{
 use bevy::prelude::*;
 use std::collections::BTreeSet;
 
+pub(crate) fn index_native_bindings(
+    mut commands: Commands,
+    mut index: ResMut<DeclarativeDependencyIndex>,
+    mut dirty: ResMut<DeclarativeDirtyBindings>,
+    parents: Query<&ChildOf>,
+    local_states: Query<(), With<DeclarativeLocalState>>,
+    roots: Query<(), With<DeclarativeRootViewModel>>,
+    query: Query<
+        (
+            Entity,
+            &crate::NativeBinding,
+            Option<&DeclarativeBindingDeps>,
+        ),
+        Changed<crate::NativeBinding>,
+    >,
+) {
+    for (entity, binding, existing) in &query {
+        let paths = binding
+            .props
+            .values()
+            .filter_map(|source| match source {
+                crate::native::PropSource::Path(path) => {
+                    Some(path.strip_prefix("props.").unwrap_or(path).to_owned())
+                }
+                _ => None,
+            })
+            .collect::<BTreeSet<_>>();
+        if paths.is_empty() {
+            if let Some(deps) = existing {
+                index.unregister(entity, DeclarativeBindingKind::Native, deps);
+            }
+            dirty.mark(DeclarativeBindingKind::Native, entity);
+        } else {
+            let deps =
+                deps_for_entity(entity, &parents, &local_states, &roots).with_runtime_paths(paths);
+            register_binding(
+                entity,
+                DeclarativeBindingKind::Native,
+                deps,
+                existing,
+                &mut commands,
+                &mut index,
+                &mut dirty,
+            );
+        }
+    }
+}
+
 pub(crate) fn index_text_binding_dependencies(
     mut commands: Commands,
     mut index: ResMut<DeclarativeDependencyIndex>,

@@ -1,5 +1,29 @@
 use super::*;
 
+pub(super) fn conditional_class(
+    c: &JSXExpressionContainer<'_>,
+    scope: &Scope<'_>,
+) -> Result<String, Error> {
+    let JSXExpression::ConditionalExpression(condition) = &c.expression else {
+        return Err(invalid!(c, "expected a conditional className"));
+    };
+    let path = scope.resolve(&condition.test)?;
+    let (Expression::StringLiteral(yes), Expression::StringLiteral(no)) =
+        (&condition.consequent, &condition.alternate)
+    else {
+        return Err(invalid!(c, "className branches must be string literals"));
+    };
+    let classes = |literal: &oxc_ast::ast::StringLiteral<'_>| {
+        literal
+            .value
+            .as_str()
+            .filter(|s| !s.contains(['\'', '\\', '\n', '\r']))
+            .map(str::to_owned)
+            .ok_or_else(|| invalid!(c, "invalid conditional class name"))
+    };
+    Ok(format!("{path} ? '{}' : '{}'", classes(yes)?, classes(no)?))
+}
+
 pub(super) fn write_attributes(
     open: &JSXOpeningElement<'_>,
     tag: &str,
@@ -96,27 +120,7 @@ pub(super) fn write_attributes(
             }
             Some(JSXAttributeValue::ExpressionContainer(c)) => match (tag, key) {
                 (_, "className") if tag != "option" => {
-                    let JSXExpression::ConditionalExpression(condition) = &c.expression else {
-                        return Err(invalid!(c, "expected a conditional className"));
-                    };
-                    let path = scope.resolve(&condition.test)?;
-                    let (Expression::StringLiteral(yes), Expression::StringLiteral(no)) =
-                        (&condition.consequent, &condition.alternate)
-                    else {
-                        return Err(invalid!(c, "className branches must be string literals"));
-                    };
-                    let classes = |literal: &oxc_ast::ast::StringLiteral<'_>| {
-                        literal
-                            .value
-                            .as_str()
-                            .filter(|s| !s.contains(['\'', '\\', '\n', '\r']))
-                            .map(str::to_owned)
-                            .ok_or_else(|| invalid!(c, "invalid conditional class name"))
-                    };
-                    (
-                        "v-bind-class",
-                        format!("{path} ? '{}' : '{}'", classes(yes)?, classes(no)?),
-                    )
+                    ("v-bind-class", conditional_class(c, scope)?)
                 }
                 ("button", "onClick") => ("v-on-click", action(&c.expression, scope)?),
                 ("input" | "textarea", "onInput") if !picker => {

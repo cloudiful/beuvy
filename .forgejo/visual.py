@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,8 +12,35 @@ scenarios = ("initial", "date-open", "date-select", "time-open", "disabled")
 syntaxes = ("vue", "tsx")
 
 
+def screenshot(path):
+    with Image.open(path, formats=["PNG"]) as source:
+        image = source.convert("RGB")
+    if sys.platform == "linux" and image.size != (1280, 860):
+        raise ValueError(f"{path}: unexpected viewport {image.size}")
+    if sum(count > 0 for count in image.convert("L").histogram()) < 16:
+        raise ValueError(f"{path}: blank screenshot")
+    return image
+
+
+def capture_example(binary, syntax):
+    relative = Path(syntax) / f"{binary.name}.png"
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    args = [binary, "--tsx"] if syntax == "tsx" else [binary]
+    subprocess.run(args, env={**os.environ, "BEUVY_CAPTURE": str(path.resolve())},
+                   timeout=120, check=True)
+    image = screenshot(path)
+    if image.size != (1280, 860):
+        raise ValueError(f"{path}: unexpected viewport {image.size}")
+    print(relative, image.size, flush=True)
+    return {"path": str(relative), "width": image.width, "height": image.height}
+
+
 def capture(binary, syntax, scenario):
     directory = root / syntax / scenario
+    (directory / "manifest.json").unlink(missing_ok=True)
+    (directory / f"{scenario}.png").unlink(missing_ok=True)
     subprocess.run(
         [binary, "--syntax", syntax, "--scenario", scenario,
          "--artifact-dir", directory, "--keep-artifacts"],
@@ -22,13 +50,9 @@ def capture(binary, syntax, scenario):
     if manifest["status"] != "pass" or manifest["scenario"] != scenario:
         raise ValueError(f"{directory}: {manifest['message']}")
     viewport = manifest["viewport"]
-    image = Image.open(directory / f"{scenario}.png").convert("RGB")
+    image = screenshot(directory / f"{scenario}.png")
     if image.size != (viewport["physical"]["width"], viewport["physical"]["height"]):
         raise ValueError(f"{directory}: screenshot size mismatch")
-    if sys.platform == "linux" and image.size != (1280, 860):
-        raise ValueError(f"{directory}: unexpected viewport {image.size}")
-    if sum(count > 0 for count in image.convert("L").histogram()) < 16:
-        raise ValueError(f"{directory}: blank screenshot")
     controls = ["date_trigger", "time_trigger"]
     if scenario.startswith("date-"):
         controls.extend(["date_panel", "date_grid"])
@@ -55,6 +79,7 @@ def difference(a, b):
 
 
 def main():
+    (root / "manifest.json").unlink(missing_ok=True)
     report = {"commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
               "scenarios": {}}
     for scenario in scenarios:
@@ -72,6 +97,12 @@ def main():
                     )
         report["scenarios"][scenario] = diff
         print(scenario, diff, flush=True)
+    examples = Path(sys.argv[1]).parent
+    report["examples"] = [
+        capture_example(examples / name, syntax)
+        for name in ("focus_overlay", "component_gallery") for syntax in syntaxes
+    ]
+    report["examples"].append(capture_example(examples / "native_hud", ""))
     (root / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
 
 

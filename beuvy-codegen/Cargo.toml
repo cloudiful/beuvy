@@ -19,6 +19,7 @@ name = "codegen_minimal"
 path = "examples/codegen_minimal.rs"
 
 [dependencies]
+beuvy-schema.workspace = true
 
 [dev-dependencies]
 beuvy = { workspace = true }

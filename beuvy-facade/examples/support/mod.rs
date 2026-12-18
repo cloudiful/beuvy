@@ -5,6 +5,8 @@
 //! props, and runtime seeds. Visual scenarios must reuse these helpers
 //! instead of duplicating setup.
 
+#[allow(dead_code)]
+pub mod gallery;
 #[cfg(feature = "react")]
 pub mod react;
 
@@ -114,7 +116,14 @@ pub fn describe_visual_window_policy() -> &'static str {
 /// Add the shared plugin stack in the required order.
 pub fn add_demo_plugins<'a>(app: &'a mut App, title: &str) -> &'a mut App {
     app.insert_resource(DeclarativeUiRuntimeValues::default())
-        .add_plugins(DefaultPlugins.set(demo_window_plugin(title)))
+        .add_plugins(
+            DefaultPlugins
+                .set(demo_window_plugin(title))
+                .set(AssetPlugin {
+                    file_path: concat!(env!("CARGO_MANIFEST_DIR"), "/../assets").into(),
+                    ..default()
+                }),
+        )
         .add_plugins(UiKitPlugin)
         .add_plugins(PickerPlugin)
         .add_plugins(DeclarativeUiPlugin::default())

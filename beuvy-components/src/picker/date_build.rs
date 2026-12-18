@@ -50,6 +50,7 @@ pub fn add_date_picker(
                     world
                         .spawn((
                             DatePickerPanel { picker },
+                            beuvy_runtime::overlay::DismissiblePopup,
                             PopupPanel::new(trigger)
                                 .with_max_height(DATE_PANEL_MAX_HEIGHT)
                                 .with_match_anchor_width(false),

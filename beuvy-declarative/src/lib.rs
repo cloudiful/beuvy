@@ -23,7 +23,17 @@ mod actions;
 mod ast;
 #[cfg(any(feature = "vue", feature = "react", test))]
 mod basic;
+mod controls;
+mod drag;
 mod error;
+mod floating;
+mod transition;
+pub use beuvy_components::{controls::*, floating::*};
+mod native;
+pub use beuvy_components::{Progress, ProgressPlugin, VirtualGrid, VirtualList, VirtualWindow};
+pub use beuvy_schema::{NativeComponentSpec, NativeProp, NativePropKind};
+pub use native::*;
+mod interaction;
 #[cfg(any(feature = "vue", feature = "react", test))]
 mod parser;
 mod runtime;

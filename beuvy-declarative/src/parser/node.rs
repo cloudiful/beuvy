@@ -9,6 +9,9 @@ pub(super) fn parse_node(
     node: SourceNode<'_>,
     state_specs: &BTreeMap<String, DeclarativeStateSpec>,
 ) -> Result<DeclarativeUiNode, DeclarativeUiAssetLoadError> {
+    if node.tag().starts_with(|c: char| c.is_ascii_uppercase()) {
+        return super::native::parse(node, state_specs);
+    }
     reject_legacy_event_attrs(node)?;
     reject_legacy_bind_attrs(node)?;
     reject_hidden_attrs(node)?;
@@ -32,6 +35,7 @@ pub(super) fn parse_node(
                 node: parse_node_style(node)?,
                 style_binding: parse_node_style_binding(node)?,
                 outlet: Some(required_attr(node, "name")?.to_string()),
+                native: None,
                 conditional: parse_conditional(node, state_specs)?,
                 show_expr: parse_show_attr(node, state_specs)?,
                 disabled: false,
@@ -97,7 +101,7 @@ pub(crate) fn parse_child_nodes(
     Ok(children)
 }
 
-fn parse_raw_text_child(
+pub(super) fn parse_raw_text_child(
     parent: SourceNode<'_>,
     child: SourceNode<'_>,
 ) -> Result<Option<DeclarativeUiNode>, DeclarativeUiAssetLoadError> {

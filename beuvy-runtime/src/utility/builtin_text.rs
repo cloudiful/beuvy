@@ -61,6 +61,7 @@ pub(super) fn parse_text_size_token_value(
         "control-compact" => Ok(Some(theme_text_size(config, "control-compact"))),
         "title" => Ok(Some(theme_text_size(config, "title"))),
         "display" => Ok(Some(theme_text_size(config, "display"))),
+        _ if raw.starts_with("[#") || raw.starts_with("[var(--color-") => Ok(None),
         _ if raw.starts_with('[') => Ok(Some(parse_text_size_value(config, token, raw)?)),
         _ => Ok(None),
     }

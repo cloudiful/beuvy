@@ -654,7 +654,7 @@ fn option_resolved_content(option: &SelectOptionState) -> ResolvedTextContent {
     ResolvedTextContent::Plain(option.text.clone())
 }
 
-fn ui_value_to_string(value: UiValue) -> Option<String> {
+pub(super) fn ui_value_to_string(value: UiValue) -> Option<String> {
     value
         .text()
         .map(str::to_string)

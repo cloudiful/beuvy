@@ -139,7 +139,10 @@ pub(super) fn expand_children(
     keyed.then_some(KeyedLists { context, siblings })
 }
 
-fn source<'a>(values: &'a DeclarativeUiRuntimeValues, path: &str) -> Option<&'a UiValue> {
+pub(super) fn source<'a>(
+    values: &'a DeclarativeUiRuntimeValues,
+    path: &str,
+) -> Option<&'a UiValue> {
     let bare = path.strip_prefix("props.").unwrap_or(path);
     values.get(path).or_else(|| values.get(bare)).or_else(|| {
         let (head, tail) = bare.split_once('.')?;

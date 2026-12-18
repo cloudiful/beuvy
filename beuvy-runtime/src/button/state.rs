@@ -39,6 +39,9 @@ pub(super) fn button_click(
     mut button_click_message: MessageWriter<ButtonClickMessage>,
     buttons: Query<(&Button, Has<DisabledButton>)>,
 ) {
+    if event.button != PointerButton::Primary {
+        return;
+    }
     let Ok((button, disabled)) = buttons.get(event.entity) else {
         return;
     };
