@@ -45,6 +45,6 @@ pub use picker::{
     TimePicker, TimePickerValueChangedMessage,
 };
 pub use picker::{DatePickerGrid, DatePickerHeader, DatePickerPlugin, TimePickerPlugin};
-pub use progress::{Progress, ProgressFill, ProgressPlugin, ProgressSet};
+pub use progress::{Progress, ProgressFill, ProgressPlugin, ProgressSet, ProgressTone};
 pub use time::{TimeError, TimeValue};
 pub use time_range::{TimeRange, TimeRangeError, TimeStep, TimeStepError};

@@ -3,12 +3,12 @@ use beuvy_runtime::{
     focus::{UiFocusable, hidden_outline},
     interaction_style::UiDisabled,
     navigation::NavigationPlugin,
-    theme::{ComponentSize, ComponentTheme},
+    theme::{ComponentSize, ComponentStyle, ComponentTheme},
 };
 use bevy::{input_focus::InputFocus, prelude::*, ui::UiSystems};
 
 #[derive(Component, Clone, Debug, Default)]
-#[require(Node, BackgroundColor, Button, UiFocusable = UiFocusable, Outline = hidden_outline())]
+#[require(Node, BackgroundColor, BorderColor, ComponentStyle, Button, UiFocusable = UiFocusable, Outline = hidden_outline())]
 pub struct Switch {
     pub checked: bool,
     pub disabled: bool,
@@ -17,7 +17,7 @@ pub struct Switch {
 }
 
 #[derive(Component, Clone, Debug, Default)]
-#[require(Node, BackgroundColor)]
+#[require(Node, BackgroundColor, BorderColor, ComponentStyle)]
 pub struct Badge {
     pub variant: String,
     pub size: ComponentSize,
@@ -30,7 +30,7 @@ pub struct Tabs {
 }
 
 #[derive(Component, Clone, Debug, Default)]
-#[require(Node, BackgroundColor, Button, UiFocusable = UiFocusable, Outline = hidden_outline())]
+#[require(Node, BackgroundColor, BorderColor, ComponentStyle, Button, UiFocusable = UiFocusable, Outline = hidden_outline())]
 pub struct Tab {
     pub active: bool,
     pub disabled: bool,
@@ -55,7 +55,12 @@ impl Plugin for ControlsPlugin {
             .add_systems(Update, pointer_clicks.in_set(ControlClicks))
             .add_systems(
                 PostUpdate,
-                (switches, labels, tabs, label_colors)
+                (
+                    switches,
+                    labels,
+                    tabs,
+                    label_colors::<Or<(With<Tab>, With<Badge>)>>,
+                )
                     .before(beuvy_runtime::transition::TransitionSet)
                     .before(beuvy_runtime::overlay::OverlaySet::Stack),
             )
@@ -68,28 +73,54 @@ impl Plugin for ControlsPlugin {
     }
 }
 
-fn label_colors(
+#[derive(Component)]
+pub(crate) struct InheritedColor(Color);
+
+pub(crate) fn label_colors<F: bevy::ecs::query::QueryFilter>(
+    mut commands: Commands,
     theme: Res<ComponentTheme>,
     controls: Query<
-        (&Children, Option<Ref<Tab>>, Option<Ref<Badge>>),
-        Or<(With<Tab>, With<Badge>)>,
+        (
+            Ref<Children>,
+            Ref<ComponentStyle>,
+            Option<Ref<Tab>>,
+            Has<Badge>,
+        ),
+        F,
     >,
-    mut labels: Query<&mut TextColor, With<Text>>,
+    mut labels: Query<
+        (
+            &mut TextColor,
+            Option<Ref<ComponentStyle>>,
+            Option<&InheritedColor>,
+        ),
+        With<Text>,
+    >,
 ) {
-    for (children, tab, badge) in &controls {
+    for (children, style, tab, badge) in &controls {
         let changed = theme.is_changed()
-            || tab.as_ref().is_some_and(|t| t.is_changed())
-            || badge.as_ref().is_some_and(|b| b.is_changed());
-        let color = match tab.as_deref() {
+            || children.is_changed()
+            || style.is_changed()
+            || tab.as_ref().is_some_and(|t| t.is_changed());
+        let color = style.foreground.unwrap_or(match tab.as_deref() {
             Some(t) if t.disabled => theme.muted,
             Some(t) if !t.active => theme.text,
+            None if !badge => theme.text,
             _ => theme.on_accent,
-        };
+        });
         for child in children.iter() {
-            if let Ok(mut label) = labels.get_mut(child)
-                && (changed || label.is_added())
+            if let Ok((mut label, own, inherited)) = labels.get_mut(child)
+                && (changed || label.is_added() || own.as_ref().is_some_and(|s| s.is_changed()))
+                && own.as_ref().is_none_or(|s| s.foreground.is_none())
+                && (own.is_some()
+                    || label.0 == inherited.map_or(TextColor::default().0, |c| c.0)
+                    || (inherited.is_none()
+                        && label.0 == beuvy_runtime::style::text_primary_color()))
             {
                 label.set_if_neq(TextColor(color));
+                if inherited.is_none_or(|c| c.0 != color) {
+                    commands.entity(child).insert(InheritedColor(color));
+                }
             }
         }
     }
@@ -159,48 +190,52 @@ fn switches(
     mut switches: Query<(
         Entity,
         Ref<Switch>,
+        Ref<ComponentStyle>,
+        &mut BorderColor,
         &mut Node,
         &mut BackgroundColor,
         Option<&Children>,
     )>,
     thumbs: Query<(), With<Thumb>>,
 ) {
-    for (entity, switch, mut node, mut color, children) in &mut switches {
-        if !switch.is_changed() && !theme.is_changed() {
+    for (entity, switch, style, mut border, mut node, mut color, children) in &mut switches {
+        if !switch.is_changed() && !theme.is_changed() && !style.is_changed() {
             continue;
         }
         if switch.is_changed() {
             disabled(&mut commands, entity, switch.disabled);
         }
         let height = switch.size.height();
-        node.width = px(height * 1.8);
-        node.height = px(height);
+        node.width = style.width.unwrap_or(px(height * 1.8));
+        node.height = style.height.unwrap_or(px(height));
+        node.border = style.border.unwrap_or_default();
+        *border = BorderColor::all(style.border_color.unwrap_or(theme.border));
         node.flex_shrink = 0.;
-        node.padding = UiRect::all(px(3));
-        node.border_radius = BorderRadius::MAX;
+        node.padding = style.padding.unwrap_or(UiRect::all(px(3)));
+        node.border_radius = style.radius.unwrap_or(BorderRadius::MAX);
         node.align_items = AlignItems::Center;
         node.justify_content = if switch.checked {
             JustifyContent::End
         } else {
             JustifyContent::Start
         };
-        color.0 = if switch.checked {
+        color.0 = style.background.unwrap_or(if switch.checked {
             theme.color(&switch.variant)
         } else {
             theme.track
-        };
+        });
         let thumb = (
             Node {
-                width: px(height - 6.),
-                height: px(height - 6.),
+                height: percent(100),
+                aspect_ratio: Some(1.),
                 border_radius: BorderRadius::MAX,
                 ..default()
             },
-            BackgroundColor(if switch.disabled {
+            BackgroundColor(style.foreground.unwrap_or(if switch.disabled {
                 theme.muted
             } else {
                 theme.on_accent
-            }),
+            })),
         );
         if let Some(id) = children.and_then(|c| c.iter().find(|id| thumbs.contains(*id))) {
             commands.entity(id).insert(thumb);
@@ -220,15 +255,17 @@ fn labels(
             Entity,
             Option<Ref<Tab>>,
             Option<Ref<Badge>>,
+            Ref<ComponentStyle>,
+            &mut BorderColor,
             &mut Node,
             &mut BackgroundColor,
         ),
         Or<(With<Tab>, With<Badge>)>,
     >,
 ) {
-    for (entity, tab, badge, mut node, mut color) in &mut labels {
+    for (entity, tab, badge, style, mut border, mut node, mut color) in &mut labels {
         let size = if let Some(tab) = tab {
-            if !tab.is_changed() && !theme.is_changed() {
+            if !tab.is_changed() && !theme.is_changed() && !style.is_changed() {
                 continue;
             }
             if tab.is_changed() {
@@ -244,7 +281,7 @@ fn labels(
             node.border_radius = BorderRadius::all(px(tab.size.padding()));
             tab.size
         } else if let Some(badge) = badge {
-            if !badge.is_changed() && !theme.is_changed() {
+            if !badge.is_changed() && !theme.is_changed() && !style.is_changed() {
                 continue;
             }
             color.0 = theme.color(&badge.variant);
@@ -253,8 +290,20 @@ fn labels(
         } else {
             continue;
         };
-        node.min_height = px(size.height());
-        node.padding = UiRect::horizontal(px(size.padding()));
+        color.0 = style.background.unwrap_or(color.0);
+        *border = BorderColor::all(style.border_color.unwrap_or(theme.border));
+        node.border = style.border.unwrap_or_default();
+        node.border_radius = style.radius.unwrap_or(node.border_radius);
+        node.width = style.width.unwrap_or(Val::Auto);
+        node.height = style.height.unwrap_or(Val::Auto);
+        node.min_height = if style.height.is_some() {
+            Val::Auto
+        } else {
+            px(size.height())
+        };
+        node.padding = style
+            .padding
+            .unwrap_or(UiRect::horizontal(px(size.padding() + 2.)));
         node.align_items = AlignItems::Center;
         node.justify_content = JustifyContent::Center;
     }

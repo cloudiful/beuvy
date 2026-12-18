@@ -1,9 +1,9 @@
-use beuvy_runtime::theme::ComponentTheme;
+use beuvy_runtime::theme::{ComponentStyle, ComponentTheme};
 use bevy::prelude::*;
 use bevy::ui::UiSystems;
 
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[require(Node = track(), BackgroundColor)]
+#[require(Node = track(), BackgroundColor, ComponentStyle)]
 pub struct Progress {
     pub value: f32,
     pub max: f32,
@@ -37,6 +37,13 @@ fn track() -> Node {
     }
 }
 
+#[derive(Component, Clone, Copy, Debug)]
+pub enum ProgressTone {
+    Primary,
+    Success,
+    Warning,
+}
+
 #[derive(Component)]
 pub struct ProgressFill;
 
@@ -49,30 +56,11 @@ impl Plugin for ProgressPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ComponentTheme>().add_systems(
             PostUpdate,
-            (sync_progress, color_progress)
-                .chain()
+            sync_progress
                 .in_set(ProgressSet)
+                .before(beuvy_runtime::transition::TransitionSet)
                 .before(UiSystems::Layout),
         );
-    }
-}
-
-fn color_progress(
-    theme: Res<ComponentTheme>,
-    mut fills: Query<&mut BackgroundColor, With<ProgressFill>>,
-    mut tracks: Query<&mut BackgroundColor, (With<Progress>, Without<ProgressFill>)>,
-    mut previous: Local<Option<Color>>,
-) {
-    if theme.is_changed() {
-        for mut fill in &mut fills {
-            fill.0 = theme.success;
-        }
-        for mut track in &mut tracks {
-            if Some(track.0) == *previous {
-                track.0 = theme.track;
-            }
-        }
-        *previous = Some(theme.track);
     }
 }
 
@@ -83,27 +71,55 @@ fn sync_progress(
         (
             Entity,
             Ref<Progress>,
+            Ref<ComponentStyle>,
+            Option<Ref<ProgressTone>>,
             &mut Node,
             &mut BackgroundColor,
             Option<&Children>,
         ),
-        (Changed<Progress>, Without<ProgressFill>),
+        Without<ProgressFill>,
     >,
-    mut fills: Query<&mut Node, With<ProgressFill>>,
+    mut fills: Query<(&mut Node, &mut BackgroundColor), With<ProgressFill>>,
 ) {
-    for (entity, progress, mut node, mut background, children) in &mut bars {
-        if progress.is_added() && background.0.alpha() == 0. {
-            background.0 = theme.track;
+    for (entity, progress, style, tone, mut node, mut background, children) in &mut bars {
+        let restyle = theme.is_changed()
+            || style.is_changed()
+            || progress.is_added()
+            || tone.as_ref().is_some_and(|t| t.is_changed());
+        if !restyle && !progress.is_changed() {
+            continue;
         }
-        if node.width == Val::Auto {
-            node.width = track().width;
+        if restyle {
+            background.0 = style.background.unwrap_or(theme.track);
+            node.border_radius = style.radius.unwrap_or(BorderRadius::MAX);
+            if let Some(width) = style.width {
+                node.width = width;
+            }
+            if let Some(height) = style.height {
+                node.height = height;
+            }
+            if node.width == Val::Auto {
+                node.width = track().width;
+            }
+            if node.height == Val::Auto {
+                node.height = track().height;
+            }
         }
-        if node.height == Val::Auto {
-            node.height = track().height;
-        }
+        let color = style.foreground.unwrap_or(match tone.as_deref() {
+            Some(ProgressTone::Success) => theme.success,
+            Some(ProgressTone::Warning) => theme.warning,
+            _ => theme.accent,
+        });
         let width = Val::Percent(progress.fraction() * 100.0);
         if let Some(fill) = children.and_then(|c| c.iter().find(|id| fills.contains(*id))) {
-            fills.get_mut(fill).unwrap().width = width;
+            let (mut child, mut fill_color) = fills.get_mut(fill).unwrap();
+            if child.width != width {
+                child.width = width;
+            }
+            if restyle {
+                fill_color.0 = color;
+                child.border_radius = node.border_radius;
+            }
         } else {
             commands.entity(entity).with_child((
                 ProgressFill,
@@ -113,9 +129,10 @@ fn sync_progress(
                     top: Val::ZERO,
                     width,
                     height: Val::Percent(100.0),
+                    border_radius: node.border_radius,
                     ..default()
                 },
-                BackgroundColor(theme.success),
+                BackgroundColor(color),
                 Pickable::IGNORE,
             ));
         }

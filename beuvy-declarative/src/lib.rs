@@ -30,7 +30,9 @@ mod floating;
 mod transition;
 pub use beuvy_components::{controls::*, floating::*};
 mod native;
-pub use beuvy_components::{Progress, ProgressPlugin, VirtualGrid, VirtualList, VirtualWindow};
+pub use beuvy_components::{
+    Progress, ProgressPlugin, ProgressTone, VirtualGrid, VirtualList, VirtualWindow,
+};
 pub use beuvy_schema::{NativeComponentSpec, NativeProp, NativePropKind};
 pub use native::*;
 mod interaction;

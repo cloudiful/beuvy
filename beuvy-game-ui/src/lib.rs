@@ -3,14 +3,14 @@ mod slots;
 pub use anchor::WorldAnchor;
 pub use slots::{ItemSlot, SkillSlot, Slot};
 
-use beuvy_components::{Progress, ProgressPlugin, ProgressSet};
+use beuvy_components::{Progress, ProgressPlugin, ProgressSet, ProgressTone};
 use beuvy_declarative::{
     NativeComponentSpec, NativeProp, NativePropKind, NativeProps, NativeUiAppExt, NativeUiComponent,
 };
 use bevy::prelude::*;
 
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[require(Progress)]
+#[require(Progress, ProgressTone = ProgressTone::Success)]
 pub struct StatusBar {
     pub current: f32,
     pub max: f32,
@@ -36,7 +36,7 @@ impl StatusBar {
 pub struct StatusBarShield;
 
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[require(Progress)]
+#[require(Progress, ProgressTone = ProgressTone::Warning)]
 pub struct Cooldown {
     pub remaining: f32,
     pub duration: f32,
@@ -111,10 +111,12 @@ fn sync_status(
                     top: Val::ZERO,
                     width,
                     height: Val::Percent(35.0),
+                    border_radius: BorderRadius::MAX,
                     ..default()
                 },
                 ZIndex(1),
-                BackgroundColor(Color::srgb(0.35, 0.75, 1.0)),
+                BackgroundColor(Color::srgba(0.9, 0.98, 1.0, 0.8)),
+                Pickable::IGNORE,
             ));
         }
     }

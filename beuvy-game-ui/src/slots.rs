@@ -6,7 +6,7 @@ use beuvy_declarative::{
 use beuvy_runtime::{
     button::{Button, ButtonClickMessage, DisabledButton},
     drag::{DragPlugin, DragSource, DropTarget},
-    theme::ComponentTheme,
+    theme::{ComponentStyle, ComponentTheme},
 };
 use bevy::prelude::*;
 
@@ -76,7 +76,7 @@ impl Slot {
 macro_rules! slot {
     ($name:ident) => {
         #[derive(Component, Clone, Debug, Default, PartialEq, Deref, DerefMut)]
-        #[require(Node)]
+        #[require(Node, ComponentStyle)]
         pub struct $name(pub Slot);
 
         impl $name {
@@ -200,10 +200,10 @@ fn build(commands: &mut Commands, parent: Entity) -> Parts {
     };
     let parts = Parts {
         previous: Slot::default(),
-        icon: child(percent(20), px(0), Val::Auto, px(0)),
+        icon: child(percent(25), px(0), Val::Auto, px(0)),
         image: child(px(0), px(0), px(0), px(0)),
-        count: child(Val::Auto, Val::Auto, px(5), px(3)),
-        hint: child(px(1), px(3), Val::Auto, Val::Auto),
+        count: child(Val::Auto, Val::Auto, px(4), px(7)),
+        hint: child(px(3), px(7), Val::Auto, Val::Auto),
         bar: child(Val::Auto, px(0), px(0), px(0)),
     };
     commands.entity(parts.bar).insert(Node {
@@ -231,18 +231,20 @@ fn sync_slots(
             Option<Ref<ItemSlot>>,
             Option<Ref<SkillSlot>>,
             &mut Node,
+            Ref<ComponentStyle>,
             Option<&mut Parts>,
         ),
         Or<(With<ItemSlot>, With<SkillSlot>)>,
     >,
 ) {
-    for (entity, item, skill, mut node, mut existing) in &mut slots {
+    for (entity, item, skill, mut node, style, mut existing) in &mut slots {
         let (slot, kind, changed) = match (&item, &skill) {
             (Some(item), _) => (&item.0, "item", item.is_changed()),
             (_, Some(skill)) => (&skill.0, "skill", skill.is_changed()),
             _ => continue,
         };
-        if !changed && !theme.is_changed() {
+        let restyle = style.is_changed() || theme.is_changed();
+        if !changed && !restyle {
             continue;
         }
         let fresh = existing.is_none();
@@ -250,24 +252,37 @@ fn sync_slots(
         let parts = existing.as_deref_mut().or(new.as_mut()).unwrap();
         commands.entity(parts.bar).insert((
             slot.cooldown.unwrap_or(Cooldown::new(0., 1.)),
-            if slot.cooldown.is_some() {
+            if slot
+                .cooldown
+                .is_some_and(|c| c.remaining > 0. && c.duration > 0.)
+            {
                 Visibility::Inherited
             } else {
                 Visibility::Hidden
             },
         ));
         parts.previous.cooldown = slot.cooldown;
-        if !fresh && !theme.is_changed() && parts.previous == *slot {
+        if !fresh && !restyle && parts.previous == *slot {
             continue;
         }
         parts.previous.clone_from(slot);
+        if let Some(width) = style.width {
+            node.width = width;
+        }
+        if let Some(height) = style.height {
+            node.height = height;
+        }
         if node.width == Val::Auto {
-            node.width = px(56);
+            node.width = px(64);
         }
         if node.height == Val::Auto {
-            node.height = px(56);
+            node.height = px(64);
         }
-        node.border = UiRect::all(px(2));
+        node.border = style
+            .border
+            .unwrap_or(UiRect::all(px(if slot.selected { 2 } else { 1 })));
+        node.border_radius = style.radius.unwrap_or(BorderRadius::all(px(12)));
+        node.overflow = Overflow::clip();
         let mut root = commands.entity(entity);
         root.insert((
             beuvy_runtime::focus::UiFocusable,
@@ -275,16 +290,16 @@ fn sync_slots(
                 name: slot.action.clone(),
                 ..default()
             },
-            BackgroundColor(if slot.disabled {
+            BackgroundColor(style.background.unwrap_or(if slot.disabled {
                 theme.track
             } else {
                 theme.surface
-            }),
-            BorderColor::all(if slot.selected {
+            })),
+            BorderColor::all(style.border_color.unwrap_or(if slot.selected {
                 theme.accent
             } else {
-                theme.muted
-            }),
+                theme.border
+            })),
         ));
         if slot.disabled {
             root.insert(DisabledButton);
@@ -312,11 +327,11 @@ fn sync_slots(
                 disabled: slot.disabled,
             });
         }
-        let color = if slot.disabled {
+        let color = style.foreground.unwrap_or(if slot.disabled {
             theme.muted
         } else {
             theme.text
-        };
+        });
         if let Some(server) = assets.as_ref().filter(|_| !slot.image.is_empty()) {
             commands.entity(parts.icon).insert(Visibility::Hidden);
             commands.entity(parts.image).insert((

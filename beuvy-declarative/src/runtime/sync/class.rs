@@ -37,6 +37,7 @@ pub(crate) fn sync_declarative_class_bindings(
     roots: Query<&DeclarativeRootViewModel>,
     values: Res<DeclarativeUiRuntimeValues>,
     ref_rects: Res<DeclarativeRefRects>,
+    native_roots: Query<(), With<crate::NativeBinding>>,
     mut query: Query<(
         Entity,
         &mut DeclarativeClassBindings,
@@ -49,6 +50,8 @@ pub(crate) fn sync_declarative_class_bindings(
         Option<&DeclarativeClassBindingObserverState>,
         Option<&ButtonLabel>,
         Option<&LinkLabel>,
+        Has<crate::NativeBinding>,
+        Has<beuvy_runtime::AddText>,
     )>,
 ) {
     for entity in dirty.entities(DeclarativeBindingKind::Class) {
@@ -64,6 +67,8 @@ pub(crate) fn sync_declarative_class_bindings(
             observer_state,
             label,
             link_label,
+            native,
+            pending_text,
         )) = query.get_mut(entity)
         else {
             continue;
@@ -111,12 +116,22 @@ pub(crate) fn sync_declarative_class_bindings(
             continue;
         }
         binding.resolved_class = resolved.clone();
+        let patch = resolve_class_patch_or_empty(&resolved, "declarative dynamic class");
+        if native
+            || ((pending_text || text.is_some())
+                && parents
+                    .get(entity)
+                    .is_ok_and(|parent| native_roots.contains(parent.parent())))
+        {
+            commands
+                .entity(entity)
+                .try_insert(beuvy_runtime::theme::ComponentStyle::from(&patch));
+        }
 
         if let Some(node) = node.as_deref_mut()
             && let Some(base_node) = &baseline.node
         {
             *node = base_node.clone();
-            let patch = resolve_class_patch_or_empty(&resolved, "declarative dynamic class");
             apply_utility_patch(node, &patch);
         }
 
@@ -130,7 +145,6 @@ pub(crate) fn sync_declarative_class_bindings(
             outline.as_deref_mut(),
         );
 
-        let patch = resolve_class_patch_or_empty(&resolved, "declarative dynamic class");
         let root_styles = if text.is_some() && background.is_none() && border.is_none() {
             text_visual_styles_from_patch(&patch).unwrap_or_default()
         } else {

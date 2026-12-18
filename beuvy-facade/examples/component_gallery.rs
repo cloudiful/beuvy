@@ -28,6 +28,14 @@ fn install_actions() {
 fn main() {
     install_actions();
     let mut app = App::new();
+    app.insert_resource(BeuvyStyleSource::file(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/examples/component_gallery.css"
+    )))
+    .insert_resource(ComponentTheme {
+        accent: Color::srgb_u8(79, 70, 202),
+        ..default()
+    });
     support::add_demo_plugins(&mut app, "Beuvy · Component gallery")
         .add_plugins(GameUiPlugin)
         .add_systems(PreStartup, setup)
@@ -37,11 +45,28 @@ fn main() {
 }
 
 fn inventory() -> UiValue {
+    let names = [
+        "Health potion",
+        "Mana crystal",
+        "Iron ore",
+        "Moon herb",
+        "Silk thread",
+        "Travel rations",
+        "Ice shard",
+        "Silver dust",
+    ];
     UiValue::list((1..=10_000).map(|id: i32| {
         UiValue::object([
             ("id", UiValue::from(id)),
-            ("name", UiValue::from(format!("Supply crate #{id:05}"))),
+            (
+                "name",
+                UiValue::from(names[(id as usize - 1) % names.len()]),
+            ),
             ("code", UiValue::from(format!("#{id:05}"))),
+            (
+                "quantity",
+                UiValue::from(format!("× {}", 1 + (id * 17) % 48)),
+            ),
         ])
     }))
 }

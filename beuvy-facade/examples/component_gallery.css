@@ -1,0 +1,45 @@
+@utility kit-page {
+    @apply w-full h-full flex flex-col items-center justify-center gap-4 bg-[#eef2f8];
+}
+@utility kit-header {
+    @apply w-[952px] flex items-center gap-3;
+}
+@utility kit-title {
+    @apply text-[28px] font-bold text-[#16243c];
+}
+@utility kit-card {
+    @apply flex flex-col gap-4 h-[440px] p-[24px] rounded-[20px] border border-[#dbe3ee] bg-[#ffffff];
+}
+@utility kit-section {
+    @apply flex items-center justify-between;
+}
+@utility kit-heading {
+    @apply text-[21px] font-bold text-[#182841];
+}
+@utility kit-note {
+    @apply text-[14px] text-[#566783];
+}
+@utility kit-icon {
+    @apply w-[80px] h-[72px] rounded-[14px];
+}
+@utility kit-action {
+    @apply items-center justify-center rounded-control py-2 px-4 bg-[#eef2ff] hover:bg-[#e1e7ff];
+}
+@utility kit-pill {
+    @apply bg-[#e1f7ee] text-[#126449] rounded-pill px-3;
+}
+@utility kit-reset {
+    @apply button-root w-[116px] bg-[#ffffff] border-[#d5deed] hover:bg-[#e2e8f4];
+}
+@utility kit-drag {
+    @apply flex-1 items-center justify-center h-[52px] bg-[#eef2ff] rounded-panel;
+}
+@utility kit-target {
+    @apply flex-1 items-center justify-center h-[52px] rounded-panel border border-[#a5b4fc] bg-[#fafaff];
+}
+@utility kit-row {
+    @apply w-full h-[48px] flex items-center gap-3 border-b border-[#e9edf4];
+}
+@utility kit-cell {
+    @apply w-[98px] h-[60px] bg-[#f0f4fa] rounded-control items-center justify-center;
+}

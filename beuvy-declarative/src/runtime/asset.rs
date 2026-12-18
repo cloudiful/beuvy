@@ -175,7 +175,7 @@ impl Plugin for DeclarativeUiPlugin {
                     collect_declarative_dirty_bindings.after(super::sync::index_native_bindings),
                     super::sync::sync_native_bindings
                         .in_set(crate::NativeUiSet::SyncProps)
-                        .after(collect_declarative_dirty_bindings)
+                        .after(sync_declarative_class_bindings)
                         .before(clear_declarative_binding_changes),
                 ),
             )

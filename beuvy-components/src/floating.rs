@@ -3,12 +3,12 @@ use beuvy_runtime::{
     navigation::{FocusScope, NavigationActivate, NavigationPlugin},
     overlay::{DismissiblePopup, Overlay, OverlayStack},
     popup::{PopupPanel, PopupPlugin, sync_popup_panel_placement},
-    theme::ComponentTheme,
+    theme::{ComponentStyle, ComponentTheme},
 };
 use bevy::{input_focus::InputFocus, picking::hover::Hovered, prelude::*, window::PrimaryWindow};
 
 #[derive(Component, Default, Clone, Debug)]
-#[require(Overlay, FocusScope)]
+#[require(Overlay, FocusScope, ComponentStyle)]
 pub struct Dialog {
     pub open: bool,
 }
@@ -32,7 +32,7 @@ pub struct ContextMenu;
 pub struct FloatingContent;
 
 #[derive(Component, Clone, Debug)]
-#[require(Node)]
+#[require(Node, ComponentStyle)]
 pub struct Toast {
     pub text: String,
     pub timeout: f32,
@@ -86,7 +86,12 @@ impl Plugin for FloatingPlugin {
                     .in_set(FloatingSet)
                     .before(sync_popup_panel_placement),
             )
-            .add_systems(Update, position_menus.after(sync_popup_panel_placement));
+            .add_systems(Update, position_menus.after(sync_popup_panel_placement))
+            .add_systems(
+                PostUpdate,
+                crate::controls::label_colors::<Or<(With<Dialog>, With<Toast>)>>
+                    .before(beuvy_runtime::transition::TransitionSet),
+            );
     }
 }
 
@@ -94,8 +99,25 @@ fn surface(node: &mut Node) {
     node.position_type = PositionType::Absolute;
     node.flex_direction = FlexDirection::Column;
     node.border = UiRect::all(px(1));
-    node.padding = UiRect::all(px(10));
-    node.border_radius = BorderRadius::all(px(6));
+    node.padding = UiRect::axes(px(14), px(10));
+    node.border_radius = BorderRadius::all(px(10));
+}
+
+fn styled_surface(
+    node: &mut Node,
+    style: &ComponentStyle,
+    theme: &ComponentTheme,
+) -> (BackgroundColor, BorderColor) {
+    surface(node);
+    node.width = style.width.unwrap_or(Val::Auto);
+    node.height = style.height.unwrap_or(Val::Auto);
+    node.border = style.border.unwrap_or(node.border);
+    node.padding = style.padding.unwrap_or(node.padding);
+    node.border_radius = style.radius.unwrap_or(node.border_radius);
+    (
+        BackgroundColor(style.background.unwrap_or(theme.surface)),
+        BorderColor::all(style.border_color.unwrap_or(theme.border)),
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -106,11 +128,12 @@ fn sync_surfaces(
     mut dialogs: Query<(
         Entity,
         Ref<Dialog>,
+        Ref<ComponentStyle>,
         &mut Overlay,
         &mut FocusScope,
         &mut Node,
     )>,
-    mut toasts: Query<(Entity, Ref<Toast>, &mut Node), Without<Dialog>>,
+    mut toasts: Query<(Entity, Ref<Toast>, Ref<ComponentStyle>, &mut Node), Without<Dialog>>,
     labels: Query<(), With<LabelText>>,
     mut removed: RemovedComponents<Dialog>,
     mut removed_toasts: RemovedComponents<Toast>,
@@ -135,34 +158,36 @@ fn sync_surfaces(
             }
         }
     }
-    for (id, dialog, mut overlay, mut scope, mut node) in &mut dialogs {
-        if dialog.is_changed() || theme.is_changed() {
+    for (id, dialog, style, mut overlay, mut scope, mut node) in &mut dialogs {
+        if dialog.is_changed() {
             overlay.open = dialog.open;
             scope.autofocus = true;
-            surface(&mut node);
+        }
+        if dialog.is_changed() || theme.is_changed() || style.is_changed() {
+            commands
+                .entity(id)
+                .insert(styled_surface(&mut node, &style, &theme));
+            node.padding = style.padding.unwrap_or(UiRect::all(px(20)));
+            node.border_radius = style.radius.unwrap_or(BorderRadius::all(px(14)));
             node.align_self = AlignSelf::Center;
             node.justify_self = JustifySelf::Center;
-            commands.entity(id).insert((
-                BackgroundColor(theme.surface),
-                BorderColor::all(theme.track),
-            ));
         }
     }
-    for (id, toast, mut node) in &mut toasts {
-        if !toast.is_changed() && !theme.is_changed() {
+    for (id, toast, style, mut node) in &mut toasts {
+        if !toast.is_changed() && !theme.is_changed() && !style.is_changed() {
             continue;
         }
-        if toast.is_changed() {
-            commands.entity(id).insert(Elapsed::default());
-            node.display = Display::Flex;
+        commands
+            .entity(id)
+            .insert(styled_surface(&mut node, &style, &theme));
+        if !toast.is_changed() {
+            continue;
         }
-        surface(&mut node);
+        commands
+            .entity(id)
+            .insert((Elapsed::default(), GlobalZIndex(10000)));
+        node.display = Display::Flex;
         node.right = px(16);
-        commands.entity(id).insert((
-            GlobalZIndex(10000),
-            BackgroundColor(theme.surface),
-            BorderColor::all(theme.track),
-        ));
         for child in children
             .get(id)
             .into_iter()
@@ -176,7 +201,8 @@ fn sync_surfaces(
                 LabelText,
                 Text::new(&toast.text),
                 beuvy_runtime::theme::component_font(fonts.as_deref(), 15.),
-                TextColor(theme.text),
+                TextColor(style.foreground.unwrap_or(theme.text)),
+                ComponentStyle::default(),
                 ChildOf(id),
             ));
         }
@@ -241,7 +267,7 @@ fn prepare_panels(
                 for child in children.iter() {
                     commands
                         .entity(child)
-                        .insert((Text::new(&tip.text), TextColor(theme.text)));
+                        .insert((Text::new(&tip.text), TextColor(theme.surface)));
                 }
             }
         } else {
@@ -260,13 +286,13 @@ fn prepare_panels(
                     PopupPanel::new(id).with_match_anchor_width(false),
                     GlobalZIndex(900),
                     Pickable::IGNORE,
-                    BackgroundColor(theme.surface),
-                    BorderColor::all(theme.track),
+                    BackgroundColor(theme.text),
+                    BorderColor::all(theme.text),
                 ))
                 .with_child((
                     Text::new(&tip.text),
                     beuvy_runtime::theme::component_font(fonts.as_deref(), 14.),
-                    TextColor(theme.text),
+                    TextColor(theme.surface),
                     Pickable::IGNORE,
                 ));
         }
@@ -311,10 +337,16 @@ fn prepare_panels(
             }
         }
         if state.is_none() || theme.is_changed() {
-            commands.entity(id).insert((
-                BackgroundColor(theme.surface),
-                BorderColor::all(theme.track),
-            ));
+            commands
+                .entity(id)
+                .insert(if tip && generated.contains(id) {
+                    (BackgroundColor(theme.text), BorderColor::all(theme.text))
+                } else {
+                    (
+                        BackgroundColor(theme.surface),
+                        BorderColor::all(theme.border),
+                    )
+                });
         }
     }
 }

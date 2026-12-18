@@ -27,8 +27,8 @@ impl NativeUiComponent for HudPanel {
 
     fn from_props(props: &NativeProps) -> Self {
         Self(match props.string("variant") {
-            Some("frost") => Color::srgb(0.75, 0.94, 1.0),
-            _ => Color::WHITE,
+            Some("frost") => Color::srgb_u8(36, 67, 87),
+            _ => Color::srgb_u8(18, 30, 49),
         })
     }
 }
@@ -96,7 +96,7 @@ fn setup(mut commands: Commands, registry: Res<NativeRegistry>, assets: Res<Asse
                 column_gap: Val::Px(24.0),
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.9, 0.93, 0.96)),
+            BackgroundColor(Color::srgb_u8(7, 14, 28)),
         ))
         .with_children(|parent| {
             for page in [vue, tsx] {
@@ -118,7 +118,13 @@ fn update_values(
     }
     values.set("tone", if *frost { "frost" } else { "plain" });
     let elapsed = time.elapsed_secs();
-    values.set("health", 60.0 + 30.0 * elapsed.sin());
-    values.set("remaining", 5.0 - elapsed % 5.0);
-    values.set("charge", (elapsed % 8.0) * 12.5);
+    let health = 60.0 + 30.0 * elapsed.sin();
+    let remaining = 5.0 - elapsed % 5.0;
+    let charge = (elapsed % 8.0) * 12.5;
+    values.set("health", health);
+    values.set("remaining", remaining);
+    values.set("charge", charge);
+    values.set("healthLabel", format!("{health:.0} / 100"));
+    values.set("cooldownLabel", format!("{remaining:.1} s"));
+    values.set("chargeLabel", format!("{charge:.0}%"));
 }

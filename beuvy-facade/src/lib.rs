@@ -35,7 +35,7 @@ pub use beuvy_runtime::{
     scroll_container_node, select, selected_option, stylesheet, stylesheet_font_size_for_tag,
     sync_select_label, text,
     text::FontResource,
-    theme::{ComponentSize, ComponentTheme},
+    theme::{ComponentSize, ComponentStyle, ComponentTheme},
     transition::*,
     trigger_label_entity, utility,
 };
