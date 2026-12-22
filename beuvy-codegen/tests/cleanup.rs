@@ -39,6 +39,10 @@ fn unique_temp_dir(label: &str) -> PathBuf {
     dir
 }
 
+fn preflight_path() -> &'static Path {
+    Path::new("ui/scripts/require-node.js")
+}
+
 fn shim_path() -> &'static Path {
     Path::new("ui/src/shims/vue-lite.ts")
 }
@@ -47,11 +51,40 @@ fn shim_path() -> &'static Path {
 fn full_mode_declares_the_lite_shim_as_stale() {
     let lite = generate(&empty_schema(), &config(UiWorkspaceMode::Lite)).expect("lite generate");
     assert!(lite.files.contains_key(shim_path()));
-    assert!(lite.stale_files.is_empty());
+    assert_eq!(lite.stale_files, vec![PathBuf::from(preflight_path())]);
 
     let full = generate(&empty_schema(), &config(UiWorkspaceMode::Full)).expect("full generate");
     assert!(!full.files.contains_key(shim_path()));
-    assert_eq!(full.stale_files, vec![PathBuf::from(shim_path())]);
+    assert_eq!(
+        full.stale_files,
+        vec![PathBuf::from(preflight_path()), PathBuf::from(shim_path())]
+    );
+}
+
+#[test]
+fn refresh_removes_stale_preflight_and_keeps_unknown_files() {
+    let repo_root = unique_temp_dir("preflight-cleanup");
+    let preflight_dir = repo_root.join("ui/scripts");
+    std::fs::create_dir_all(&preflight_dir).expect("mkdir");
+    let preflight = repo_root.join(preflight_path());
+    std::fs::write(&preflight, "legacy preflight\n").expect("legacy preflight");
+
+    write_files(
+        &repo_root,
+        &generate(&empty_schema(), &config(UiWorkspaceMode::Lite)).expect("lite generate"),
+    )
+    .expect("lite write");
+
+    assert!(
+        !preflight.exists(),
+        "regeneration must delete the stale generated preflight"
+    );
+    assert!(
+        preflight_dir.is_dir(),
+        "cleanup must not remove the scripts directory"
+    );
+
+    let _ = std::fs::remove_dir_all(&repo_root);
 }
 
 #[test]

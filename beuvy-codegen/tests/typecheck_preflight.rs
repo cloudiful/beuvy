@@ -1,12 +1,3 @@
-//! Behavioral regression for the generated `scripts/require-node.js` preflight.
-//!
-//! `vue-tsc` needs the real Node runtime; when `node` is absent Bun's script
-//! runner injects its own `node` shim, so `bun run typecheck` would otherwise
-//! exit 0 without checking any `.vue` file. The generated preflight must reject
-//! both a missing binary and a Bun-backed shim, and accept a real Node. The
-//! test drives the generated helper through `bun`, so it needs neither an
-//! installed Vue toolchain nor a real Node binary.
-//!
 //! This target also hosts the codegen edge-case assertions (dynamic JSON
 //! escaping and surrogate-pair decoding) so `generation.rs` stays within the
 //! repository file-size cap.
@@ -17,10 +8,23 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use beuvy_codegen::{
     GeneratedFiles, GeneratorConfig, ToolchainVersions, UiActionSpec, UiField, UiSchema, UiType,
-    UiWorkspaceMode, generate,
+    UiWorkspaceMode, generate, write_files,
 };
 
 mod support;
+
+const VALID_PAGE: &str = r#"<template>
+  <div class="w-full h-full flex-col">
+    <h1 class="text-title">{{ heading }}</h1>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+
+const heading = computed(() => "hello");
+</script>
+"#;
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -54,17 +58,6 @@ fn generated_at<'a>(files: &'a GeneratedFiles, path: &str) -> &'a str {
         .as_str()
 }
 
-fn write_generated(dir: &Path, relative: &str, files: &GeneratedFiles) -> PathBuf {
-    let path = dir.join(relative);
-    std::fs::create_dir_all(path.parent().expect("parent")).expect("create parent");
-    let contents = files
-        .files
-        .get(Path::new(relative))
-        .unwrap_or_else(|| panic!("missing generated file `{relative}`"));
-    std::fs::write(&path, contents).expect("write generated file");
-    path
-}
-
 fn unique_temp_dir(label: &str) -> PathBuf {
     let counter = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
@@ -94,105 +87,180 @@ fn find_in_path(binary: &str) -> Option<PathBuf> {
     None
 }
 
-fn run(bun: &Path, args: &[&str], current_dir: Option<&Path>, path_dir: &Path) -> Output {
-    let mut command = Command::new(bun);
-    command.args(args).env("PATH", path_dir);
-    if let Some(current_dir) = current_dir {
-        command.current_dir(current_dir);
+fn find_bun() -> Option<PathBuf> {
+    #[cfg(unix)]
+    {
+        let preferred = PathBuf::from("/usr/bin/bun");
+        if preferred.is_file() {
+            return Some(preferred);
+        }
     }
-    command.output().expect("spawn bun")
+    find_in_path("bun")
 }
 
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
+fn is_ci() -> bool {
+    ["CI", "GITEA_ACTIONS", "FORGEJO_ACTIONS", "GITHUB_ACTIONS"]
+        .iter()
+        .any(|key| {
+            std::env::var(key)
+                .map(|value| !value.is_empty() && !value.eq_ignore_ascii_case("false"))
+                .unwrap_or(false)
+        })
+}
+
+fn find_bun_or_skip(label: &str) -> Option<PathBuf> {
+    match find_bun() {
+        Some(bun) => Some(bun),
+        None => {
+            if is_ci() {
+                panic!("{label}: `bun` is not on PATH in CI");
+            }
+            eprintln!("skipping {label}: `bun` is not on PATH");
+            None
+        }
+    }
+}
+
+fn write_workspace(dir: &Path, page: &str) {
+    let files = generated();
+    write_files(dir, &files).expect("write generated workspace");
+    let page_path = dir.join("ui/pages/home.vue");
+    std::fs::create_dir_all(page_path.parent().expect("page parent")).expect("create pages");
+    std::fs::write(page_path, page).expect("write page");
+}
+
+fn install_mapper_offline(bun: &Path, dir: &Path) -> Result<(), String> {
+    let install_dir = dir.join("mapper-install");
+    std::fs::create_dir_all(&install_dir).expect("create install dir");
+    std::fs::write(
+        install_dir.join("package.json"),
+        r#"{"name":"mapper-install","private":true,"devDependencies":{"@chatium/vue-ts-mapper-rs":"0.2.7"}}"#,
+    )
+    .expect("write install package.json");
+    let path_dir = bun.parent().expect("bun parent");
+    let output = Command::new(bun)
+        .args(["install", "--offline"])
+        .current_dir(&install_dir)
+        .env("PATH", path_dir)
+        .output()
+        .expect("spawn bun install");
+    if !output.status.success() {
+        return Err(format!(
+            "mapper 0.2.7 is not available in the offline Bun cache: {}",
+            output_text(&output)
+        ));
+    }
+    std::fs::rename(
+        install_dir.join("node_modules"),
+        dir.join("ui/node_modules"),
+    )
+    .map_err(|error| format!("cannot move installed mapper into the workspace: {error}"))
+}
+
+fn run_typecheck(bun: &Path, dir: &Path) -> Output {
+    Command::new(bun)
+        .args(["run", "typecheck"])
+        .current_dir(dir.join("ui"))
+        .env("PATH", bun.parent().expect("bun parent"))
+        .output()
+        .expect("spawn bun run typecheck")
+}
+
+fn output_text(output: &Output) -> String {
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    )
+}
+
+fn prepared_workspace(label: &str, page: &str) -> Option<(PathBuf, PathBuf)> {
+    let bun = find_bun_or_skip(label)?;
+    let dir = unique_temp_dir(label);
+    write_workspace(&dir, page);
+    if let Err(error) = install_mapper_offline(&bun, &dir) {
+        let _ = std::fs::remove_dir_all(&dir);
+        if is_ci() {
+            panic!("{label}: {error}");
+        }
+        eprintln!("skipping {label}: {error}");
+        return None;
+    }
+    Some((bun, dir))
 }
 
 #[test]
-fn preflight_rejects_a_missing_node_and_a_bun_backed_shim() {
-    let Some(bun) = find_in_path("bun") else {
-        eprintln!("skipping require-node preflight test: `bun` is not on PATH");
+fn typecheck_accepts_a_valid_vue_workspace() {
+    let Some((bun, dir)) = prepared_workspace("typecheck-valid", VALID_PAGE) else {
         return;
     };
-    let files = generated();
-    let dir = unique_temp_dir("preflight-reject");
-    let script = write_generated(&dir, "ui/scripts/require-node.js", &files);
-
-    // No `node` at all: `Bun.which` resolves nothing and the preflight fails.
-    let empty = dir.join("empty-path");
-    std::fs::create_dir_all(&empty).expect("empty path dir");
-    let missing = run(&bun, &[script.to_str().unwrap()], None, &empty);
+    let output = run_typecheck(&bun, &dir);
     assert!(
-        !missing.status.success(),
-        "a missing node must fail the preflight instead of passing silently"
+        output.status.success(),
+        "valid Vue workspace must pass bun check: {}",
+        output_text(&output)
     );
-    assert!(
-        stderr(&missing).contains("real `node`"),
-        "error must name the Node requirement: {}",
-        stderr(&missing)
-    );
-
-    // `bun run` injects a Bun-backed `node` shim when node is absent; end-to-end
-    // `typecheck` must still exit non-zero with the preflight error.
-    let workspace = dir.join("workspace");
-    write_generated(&workspace, "ui/package.json", &files);
-    write_generated(&workspace, "ui/scripts/require-node.js", &files);
-    let bun_dir = bun.parent().expect("bun parent").to_path_buf();
-    let shim = run(
-        &bun,
-        &["run", "typecheck"],
-        Some(&workspace.join("ui")),
-        &bun_dir,
-    );
-    assert!(
-        !shim.status.success(),
-        "a Bun-backed node shim must not satisfy `bun run typecheck`"
-    );
-    assert!(
-        stderr(&shim).contains("real `node`"),
-        "`bun run typecheck` must surface the preflight error: {}",
-        stderr(&shim)
-    );
-
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn preflight_accepts_a_node_like_binary() {
-    let Some(bun) = find_in_path("bun") else {
-        eprintln!("skipping require-node preflight test: `bun` is not on PATH");
+fn typecheck_rejects_a_bad_template() {
+    let page = VALID_PAGE.replace("{{ heading }}", "{{ heading.toFixed() }}");
+    let Some((bun, dir)) = prepared_workspace("typecheck-bad-template", &page) else {
         return;
     };
-    let files = generated();
-    let dir = unique_temp_dir("preflight-accept");
-    let script = write_generated(&dir, "ui/scripts/require-node.js", &files);
-
-    let bin = dir.join("bin");
-    std::fs::create_dir_all(&bin).expect("bin dir");
-    #[cfg(windows)]
-    let stub = {
-        let stub = bin.join("node.cmd");
-        std::fs::write(&stub, "@exit /b 0\r\n").expect("windows stub");
-        stub
-    };
-    #[cfg(not(windows))]
-    let stub = {
-        let stub = bin.join("node");
-        std::fs::write(&stub, "#!/bin/sh\nexit 0\n").expect("unix stub");
-        use std::os::unix::fs::PermissionsExt;
-        let mut permissions = std::fs::metadata(&stub).expect("stub").permissions();
-        permissions.set_mode(0o755);
-        std::fs::set_permissions(&stub, permissions).expect("stub permissions");
-        stub
-    };
-    assert!(stub.is_file());
-
-    let accepted = run(&bun, &[script.to_str().unwrap()], None, &bin);
+    let output = run_typecheck(&bun, &dir);
+    let text = output_text(&output);
     assert!(
-        accepted.status.success(),
-        "a real Node must pass the preflight: {}",
-        stderr(&accepted)
+        !output.status.success(),
+        "a bad Vue template must fail bun check"
     );
+    assert!(
+        text.contains("toFixed"),
+        "the template error must be reported: {text}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
 
+#[test]
+fn typecheck_rejects_a_bad_script() {
+    let page = VALID_PAGE.replace(
+        "const heading = computed(() => \"hello\");",
+        "const heading = computed(() => \"hello\");\nconst broken: number = \"no\";",
+    );
+    let Some((bun, dir)) = prepared_workspace("typecheck-bad-script", &page) else {
+        return;
+    };
+    let output = run_typecheck(&bun, &dir);
+    let text = output_text(&output);
+    assert!(
+        !output.status.success(),
+        "a bad Vue script must fail bun check"
+    );
+    assert!(
+        text.contains("TS2322"),
+        "the script error must be reported: {text}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn typecheck_reports_a_missing_mapper() {
+    let Some(bun) = find_bun_or_skip("missing-mapper test") else {
+        return;
+    };
+    let dir = unique_temp_dir("typecheck-missing-mapper");
+    write_workspace(&dir, VALID_PAGE);
+    let output = run_typecheck(&bun, &dir);
+    let text = output_text(&output);
+    assert!(
+        !output.status.success(),
+        "a missing content mapper must fail bun check"
+    );
+    assert!(
+        text.contains("@chatium/vue-ts-mapper-rs") && text.contains("could not be resolved"),
+        "the missing mapper must be reported: {text}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

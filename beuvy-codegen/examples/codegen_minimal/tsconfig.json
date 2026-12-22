@@ -17,5 +17,15 @@
     "**/*.vue",
     "src/**/*.ts",
     "src/**/*.d.ts"
+  ],
+  "contentMappers": [
+    {
+      "package": "@chatium/vue-ts-mapper-rs",
+      "extensions": [".vue"],
+      "options": {
+        "languageFeatures": false,
+        "strictTemplates": true
+      }
+    }
   ]
 }

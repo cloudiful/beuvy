@@ -343,8 +343,8 @@ pub fn escaping_config() -> GeneratorConfig {
             compiler_sfc: "3.5\\42".to_string(),
             postcss: "8.5\n28".to_string(),
             tailwindcss: "4.3\t3".to_string(),
-            typescript: "6.0\"3".to_string(),
-            vue_tsc: "3.3\\11".to_string(),
+            typescript: "7.1\"2".to_string(),
+            vue_ts_mapper: "0.2\\7".to_string(),
         },
     }
 }
@@ -385,7 +385,7 @@ pub fn assert_package_json_round_trips(package: &str, config: &GeneratorConfig) 
         ("postcss", &config.toolchain.postcss),
         ("tailwindcss", &config.toolchain.tailwindcss),
         ("typescript", &config.toolchain.typescript),
-        ("vue-tsc", &config.toolchain.vue_tsc),
+        ("@chatium/vue-ts-mapper-rs", &config.toolchain.vue_ts_mapper),
     ] {
         assert_eq!(deps.get(key).as_str(), expected.as_str(), "key `{key}`");
     }

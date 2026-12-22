@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf -- target/visual-smoke/{gallery,previous}
-          for cmd in cargo rustc cc git pkg-config bun node python3 xvfb-run Xvfb xauth vulkaninfo; do
+          for cmd in cargo rustc cc git pkg-config bun python3 xvfb-run Xvfb xauth vulkaninfo; do
             command -v "$cmd" || { echo "Missing $cmd"; exit 1; }
           done
           pkg-config --print-errors --exists alsa libudev wayland-client xkbcommon
@@ -46,6 +46,7 @@ jobs:
       - name: Build and test
         run: |
           set -euo pipefail
+          (cd beuvy-codegen/examples/codegen_minimal && bun install --no-save)
           cargo test --workspace --all-features
           cargo test --locked -p beuvy --example visual_picker --features react
           cargo build --locked -p beuvy --features react,game-ui \

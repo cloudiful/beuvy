@@ -223,6 +223,10 @@ mod tests {
                 "missing scaffold file {path}"
             );
         }
+        assert!(
+            !repo_root.join("ui/scripts/require-node.js").exists(),
+            "scaffold must not generate the obsolete Node preflight"
+        );
         assert_eq!(
             fs::read_to_string(repo_root.join("ui/home.vue")).expect("read home.vue"),
             HOME_VUE
