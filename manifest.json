@@ -1,5 +1,5 @@
 {
-  "commit": "f6d86907508fe4c3f3436d1a27a3ea50eba8c618",
+  "commit": "02cf9b46deedde3ede14df107fc3a4308e6a7a39",
   "scenarios": {
     "initial": {
       "vue_tsx_percent": 0.274,
@@ -12,11 +12,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 20886
       },
+      "vue_changed_percent": 0.0,
       "tsx": {
         "path": "tsx/initial.webp",
         "baseline": "baseline/tsx/initial.webp",
@@ -26,11 +27,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 20904
-      }
+      },
+      "tsx_changed_percent": 0.0
     },
     "date-open": {
       "vue_tsx_percent": 0.274,
@@ -43,11 +45,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 23308
       },
+      "vue_changed_percent": 0.0,
       "tsx": {
         "path": "tsx/date-open.webp",
         "baseline": "baseline/tsx/date-open.webp",
@@ -57,11 +60,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 23326
-      }
+      },
+      "tsx_changed_percent": 0.0
     },
     "date-select": {
       "vue_tsx_percent": 0.274,
@@ -74,11 +78,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 23078
       },
+      "vue_changed_percent": 0.0,
       "tsx": {
         "path": "tsx/date-select.webp",
         "baseline": "baseline/tsx/date-select.webp",
@@ -88,11 +93,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 23112
-      }
+      },
+      "tsx_changed_percent": 0.0
     },
     "time-open": {
       "vue_tsx_percent": 0.274,
@@ -105,11 +111,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
-        "bytes": 22472
+        "bytes": 22402
       },
+      "vue_changed_percent": 0.0,
       "tsx": {
         "path": "tsx/time-open.webp",
         "baseline": "baseline/tsx/time-open.webp",
@@ -119,11 +126,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 22420
-      }
+      },
+      "tsx_changed_percent": 0.0
     },
     "disabled": {
       "vue_tsx_percent": 0.274,
@@ -136,11 +144,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 20886
       },
+      "vue_changed_percent": 0.0,
       "tsx": {
         "path": "tsx/disabled.webp",
         "baseline": "baseline/tsx/disabled.webp",
@@ -150,11 +159,12 @@
           1152,
           540
         ],
-        "legacy_crop_changed_percent": 0.0,
+        "changed_percent": 0.0,
         "width": 1024,
         "height": 540,
         "bytes": 20904
-      }
+      },
+      "tsx_changed_percent": 0.0
     }
   },
   "examples": [
@@ -167,6 +177,7 @@
         852,
         538
       ],
+      "changed_percent": 0.0,
       "width": 435,
       "height": 198,
       "bytes": 6014
@@ -180,6 +191,7 @@
         852,
         538
       ],
+      "changed_percent": 0.0,
       "width": 435,
       "height": 198,
       "bytes": 6022
@@ -193,6 +205,7 @@
         1152,
         716
       ],
+      "changed_percent": 0.0,
       "width": 1024,
       "height": 566,
       "bytes": 27844
@@ -206,6 +219,7 @@
         1152,
         716
       ],
+      "changed_percent": 0.0,
       "width": 1024,
       "height": 566,
       "bytes": 27858
@@ -219,6 +233,7 @@
         1084,
         675
       ],
+      "changed_percent": 0.0,
       "width": 888,
       "height": 489,
       "bytes": 12574
