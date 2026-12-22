@@ -101,8 +101,7 @@ fn tick_requests_screenshot_then_times_out_bounded() {
         entity_handlers, 1,
         "tick must attach exactly one ScreenshotCaptured handler"
     );
-    let grace = CAPTURE_GRACE_FRAMES as usize + 5;
-    for _ in 0..grace {
+    for _ in 0..CAPTURE_GRACE_FRAMES {
         app.update();
     }
     assert!(app.world().resource::<VisualFrames>().done);
