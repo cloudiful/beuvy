@@ -216,7 +216,7 @@ fn typecheck_rejects_a_bad_template() {
         "a bad Vue template must fail bun check"
     );
     assert!(
-        text.contains("toFixed"),
+        text.contains("Property 'toFixed' does not exist on type 'string'"),
         "the template error must be reported: {text}"
     );
     let _ = std::fs::remove_dir_all(&dir);
