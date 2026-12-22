@@ -194,12 +194,23 @@ fn minimal_schema_generates_a_consumable_workspace() {
         let tsconfig = at(files, "ui/tsconfig.json");
         assert!(!tsconfig.contains("baseUrl"));
         assert!(tsconfig.contains("\"@/*\": [\"./src/*\"]"));
-        assert!(at(files, "ui/package.json").contains("\"vue-tsc\": \"^3.3.11\""));
+        assert!(at(files, "ui/package.json").contains("\"@chatium/vue-ts-mapper-rs\": \"0.2.7\""));
+        assert!(at(files, "ui/package.json").contains("\"typescript\": \"^7.1.2\""));
         assert!(
-            files
+            at(files, "ui/package.json")
+                .contains("\"typecheck\": \"bun check --runExternalCode --no-script\"")
+        );
+        assert!(
+            !files
                 .files
                 .contains_key(Path::new("ui/scripts/require-node.js"))
         );
+        assert!(
+            files
+                .stale_files
+                .contains(&PathBuf::from("ui/scripts/require-node.js"))
+        );
+        assert!(at(files, "ui/tsconfig.json").contains("\"contentMappers\": ["));
     }
 
     // Action TypeScript: union, per-domain helpers, globals, barrel.

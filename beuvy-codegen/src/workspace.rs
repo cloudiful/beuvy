@@ -34,7 +34,7 @@ pub struct ToolchainVersions {
     pub postcss: String,
     pub tailwindcss: String,
     pub typescript: String,
-    pub vue_tsc: String,
+    pub vue_ts_mapper: String,
 }
 
 impl Default for ToolchainVersions {
@@ -44,8 +44,8 @@ impl Default for ToolchainVersions {
             compiler_sfc: "^3.5.42".to_string(),
             postcss: "^8.5.28".to_string(),
             tailwindcss: "^4.3.3".to_string(),
-            typescript: "^6.0.3".to_string(),
-            vue_tsc: "^3.3.11".to_string(),
+            typescript: "^7.1.2".to_string(),
+            vue_ts_mapper: "0.2.7".to_string(),
         }
     }
 }
@@ -83,7 +83,7 @@ pub fn generate(
 
     let ui_root = config.ui_root.as_path();
     let mut files = BTreeMap::new();
-    let mut stale_files = Vec::new();
+    let mut stale_files = vec![ui_root.join(preflight::LEGACY_REQUIRE_NODE_SCRIPT_PATH)];
 
     files.insert(ui_root.join("package.json"), package_json(config));
     files.insert(ui_root.join("tsconfig.json"), tsconfig_json(config));
@@ -94,10 +94,6 @@ pub fn generate(
     files.insert(
         ui_root.join("src/env.d.ts"),
         typescript::env_d_ts(config.mode == UiWorkspaceMode::Lite),
-    );
-    files.insert(
-        ui_root.join(preflight::REQUIRE_NODE_SCRIPT_PATH),
-        preflight::require_node_js(),
     );
 
     let generated_relative_to_src =
@@ -176,15 +172,10 @@ pub fn write_files(repo_root: &Path, files: &GeneratedFiles) -> Result<(), Codeg
 }
 
 fn package_json(config: &GeneratorConfig) -> String {
-    // `vue-tsc` patches the TypeScript compiler by intercepting Node's
-    // `fs.readFileSync`; Bun's runtime bypasses that hook and silently skips
-    // `.vue` files, so a preflight resolves the Node binary and fails non-zero
-    // when it is missing before the script invokes Node explicitly.
     let ui_root = shell_quote(&normalize(config.ui_root.as_path()));
     let command = config.generate_command.trim_end();
     let mode = config.mode.as_str();
     let toolchain = &config.toolchain;
-    let typecheck = json_string(preflight::TYPECHECK_SCRIPT);
     let vue_dependency = if config.mode == UiWorkspaceMode::Full {
         format!(",\n    \"vue\": {}", json_string(&toolchain.vue))
     } else {
@@ -193,13 +184,14 @@ fn package_json(config: &GeneratorConfig) -> String {
     let generate_script =
         |mode: &str| json_string(&format!("{command} --mode {mode} --ui-root {ui_root}"));
     if config.mode == UiWorkspaceMode::Tsx {
+        let typecheck = json_string(preflight::TSX_TYPECHECK_SCRIPT);
         return format!(
             r#"{{
   "name": {},
   "private": true,
   "scripts": {{
     "generate:ui": {},
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": {typecheck}
   }},
   "devDependencies": {{ "typescript": {} }}
 }}
@@ -209,6 +201,7 @@ fn package_json(config: &GeneratorConfig) -> String {
             json_string(&toolchain.typescript),
         );
     }
+    let typecheck = json_string(preflight::VUE_TYPECHECK_SCRIPT);
     format!(
         r#"{{
   "name": {},
@@ -221,11 +214,11 @@ fn package_json(config: &GeneratorConfig) -> String {
     "typecheck": {typecheck}
   }},
   "devDependencies": {{
+    "@chatium/vue-ts-mapper-rs": {},
     "@vue/compiler-sfc": {},
     "postcss": {},
     "tailwindcss": {},
-    "typescript": {},
-    "vue-tsc": {}{vue_dependency}
+    "typescript": {}{vue_dependency}
   }}
 }}
 "#,
@@ -233,11 +226,11 @@ fn package_json(config: &GeneratorConfig) -> String {
         generate_script(mode),
         generate_script("lite"),
         generate_script("full"),
+        json_string(&toolchain.vue_ts_mapper),
         json_string(&toolchain.compiler_sfc),
         json_string(&toolchain.postcss),
         json_string(&toolchain.tailwindcss),
         json_string(&toolchain.typescript),
-        json_string(&toolchain.vue_tsc),
     )
 }
 
@@ -309,6 +302,16 @@ fn tsconfig_json(config: &GeneratorConfig) -> String {
     "**/*.vue",
     "src/**/*.ts",
     "src/**/*.d.ts"
+  ],
+  "contentMappers": [
+    {{
+      "package": "@chatium/vue-ts-mapper-rs",
+      "extensions": [".vue"],
+      "options": {{
+        "languageFeatures": false,
+        "strictTemplates": true
+      }}
+    }}
   ]
 }}
 "#

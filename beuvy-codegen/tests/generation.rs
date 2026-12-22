@@ -110,7 +110,9 @@ fn lite_workspace_uses_local_vue_shim() {
     assert!(tsconfig.contains("\"vue\": [\"./src/shims/vue-lite.ts\"]"));
     let package = at(&files, "ui/package.json");
     assert!(!package.contains("\"vue\": \"^3.5.42\""));
-    assert!(package.contains("\"vue-tsc\": \"^3.3.11\""));
+    assert!(package.contains("\"@chatium/vue-ts-mapper-rs\": \"0.2.7\""));
+    assert!(package.contains("\"typescript\": \"^7.1.2\""));
+    assert!(!package.contains("\"vue-tsc\""));
 }
 
 #[test]
@@ -126,6 +128,7 @@ fn full_workspace_uses_real_vue_package() {
     assert!(tsconfig.contains("\"types\": [\"vue\"]"));
     let package = at(&files, "ui/package.json");
     assert!(package.contains("\"vue\": \"^3.5.42\""));
+    assert!(package.contains("\"@chatium/vue-ts-mapper-rs\": \"0.2.7\""));
 }
 
 #[test]
@@ -150,27 +153,51 @@ fn package_json_scripts_use_generate_command_and_mode() {
     assert!(package.contains("\"@vue/compiler-sfc\": \"^3.5.42\""));
     assert!(package.contains("\"postcss\": \"^8.5.28\""));
     assert!(package.contains("\"tailwindcss\": \"^4.3.3\""));
-    assert!(package.contains("\"typescript\": \"^6.0.3\""));
+    assert!(package.contains("\"typescript\": \"^7.1.2\""));
+    assert!(package.contains("\"@chatium/vue-ts-mapper-rs\": \"0.2.7\""));
 }
 
 #[test]
-fn package_json_typecheck_preflights_the_node_runtime() {
+fn package_json_typechecks_vue_workspaces_with_bun_check_and_mapper() {
     for mode in [UiWorkspaceMode::Lite, UiWorkspaceMode::Full] {
         let files = generate(&sample_schema(), &config(mode)).expect("generate");
         let package = at(&files, "ui/package.json");
 
         assert!(
-            package.contains(
-                "\"typecheck\": \"bun ./scripts/require-node.js && node ./node_modules/vue-tsc/bin/vue-tsc.js -p tsconfig.json --noEmit\""
-            ),
-            "typecheck must resolve Node before vue-tsc runs"
+            package.contains("\"typecheck\": \"bun check --runExternalCode --no-script\""),
+            "typecheck must run bun check with the content mapper enabled"
         );
-
-        let preflight = at(&files, "ui/scripts/require-node.js");
-        assert!(preflight.contains("Bun.which(\"node\")"));
-        assert!(preflight.contains("process.versions.bun"));
-        assert!(preflight.contains("process.exit(1)"));
+        assert!(
+            !files
+                .files
+                .contains_key(Path::new("ui/scripts/require-node.js")),
+            "the obsolete Node preflight must not be generated"
+        );
+        assert!(
+            files
+                .stale_files
+                .contains(&PathBuf::from("ui/scripts/require-node.js")),
+            "existing Node preflight files must be marked stale"
+        );
+        let tsconfig = at(&files, "ui/tsconfig.json");
+        assert!(tsconfig.contains("\"contentMappers\": ["));
+        assert!(tsconfig.contains("\"package\": \"@chatium/vue-ts-mapper-rs\""));
+        assert!(tsconfig.contains("\"extensions\": [\".vue\"]"));
+        assert!(tsconfig.contains("\"languageFeatures\": false"));
+        assert!(tsconfig.contains("\"strictTemplates\": true"));
     }
+}
+
+#[test]
+fn package_json_typechecks_tsx_workspaces_with_bun_check_without_mapper() {
+    let files = generate(&sample_schema(), &config(UiWorkspaceMode::Tsx)).expect("generate");
+    let package = at(&files, "ui/package.json");
+    let tsconfig = at(&files, "ui/tsconfig.json");
+
+    assert!(package.contains("\"typecheck\": \"bun check --no-script\""));
+    assert!(package.contains("\"typescript\": \"^7.1.2\""));
+    assert!(!package.contains("@chatium/vue-ts-mapper-rs"));
+    assert!(!tsconfig.contains("contentMappers"));
 }
 
 #[test]
@@ -351,8 +378,8 @@ fn toolchain_defaults_are_pinned() {
     assert_eq!(toolchain.compiler_sfc, "^3.5.42");
     assert_eq!(toolchain.postcss, "^8.5.28");
     assert_eq!(toolchain.tailwindcss, "^4.3.3");
-    assert_eq!(toolchain.typescript, "^6.0.3");
-    assert_eq!(toolchain.vue_tsc, "^3.3.11");
+    assert_eq!(toolchain.typescript, "^7.1.2");
+    assert_eq!(toolchain.vue_ts_mapper, "0.2.7");
 }
 
 #[test]
