@@ -3,11 +3,19 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops
 
 
-root = Path("target/visual-smoke/gallery")
+root = Path(os.environ["SNAPSHOT_DIR"])
+previous_root = Path(os.environ["SNAPSHOT_BASELINE"])
+for directory in (root, previous_root):
+    if directory != directory.resolve(strict=True) or not directory.is_dir():
+        raise ValueError(f"Invalid snapshot directory: {directory}")
+if (any(root.iterdir()) or root.is_relative_to(previous_root)
+        or previous_root.is_relative_to(root)):
+    raise ValueError("Expected separate snapshot directories and an empty output")
 scenarios = ("initial", "date-open", "date-select", "time-open", "disabled")
 syntaxes = ("vue", "tsx")
 
@@ -24,9 +32,8 @@ def screenshot(path):
 
 def capture_example(binary, syntax):
     relative = Path(syntax) / f"{binary.name}.png"
-    path = root / relative
+    path = scratch / relative
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.unlink(missing_ok=True)
     args = [binary, "--tsx"] if syntax == "tsx" else [binary]
     subprocess.run(args, env={**os.environ, "BEUVY_CAPTURE": str(path.resolve())},
                    timeout=120, check=True)
@@ -44,9 +51,7 @@ def capture_example(binary, syntax):
 
 
 def capture(binary, syntax, scenario):
-    directory = root / syntax / scenario
-    (directory / "manifest.json").unlink(missing_ok=True)
-    (directory / f"{scenario}.png").unlink(missing_ok=True)
+    directory = scratch / syntax / scenario
     subprocess.run(
         [binary, "--syntax", syntax, "--scenario", scenario,
          "--artifact-dir", directory, "--keep-artifacts"],
@@ -89,11 +94,12 @@ def export(image, relative, crop):
     image.save(baseline, lossless=True)
     preview = image.crop(crop)
     path = root / relative
-    previous = Path("target/visual-smoke/previous") / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    previous = previous_root / "baseline" / relative
     record = {"path": str(relative), "baseline": str(baseline.relative_to(root)), "crop": crop}
     reference, metric = image, "changed_percent"
     if not previous.is_file():
-        previous = previous.with_suffix(".png")
+        previous = previous_root / relative.with_suffix(".png")
         reference, metric = preview, "legacy_crop_changed_percent"
     if previous.is_file():
         with Image.open(previous) as old:
@@ -109,7 +115,6 @@ def export(image, relative, crop):
 
 
 def main():
-    (root / "manifest.json").unlink(missing_ok=True)
     report = {"commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
               "scenarios": {}}
     for scenario in scenarios:
@@ -136,4 +141,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    work = Path("target/visual-smoke")
+    work.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=work) as temp:
+        scratch = work / Path(temp).name
+        main()
