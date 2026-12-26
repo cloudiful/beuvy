@@ -1,5 +1,5 @@
 {
-  "commit": "02cf9b46deedde3ede14df107fc3a4308e6a7a39",
+  "commit": "5698ec40463a7a4120894e90c64c1d1cff304dea",
   "scenarios": {
     "initial": {
       "vue_tsx_percent": 0.274,
@@ -208,7 +208,7 @@
       "changed_percent": 0.0,
       "width": 1024,
       "height": 566,
-      "bytes": 27844
+      "bytes": 27846
     },
     {
       "path": "tsx/component_gallery.webp",
@@ -222,7 +222,7 @@
       "changed_percent": 0.0,
       "width": 1024,
       "height": 566,
-      "bytes": 27858
+      "bytes": 27860
     },
     {
       "path": "native_hud.webp",
@@ -236,7 +236,7 @@
       "changed_percent": 0.0,
       "width": 888,
       "height": 489,
-      "bytes": 12574
+      "bytes": 12566
     }
   ]
 }

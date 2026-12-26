@@ -1,0 +1,197 @@
+{
+  "source_sha": "5698ec40463a7a4120894e90c64c1d1cff304dea",
+  "images": [
+    {
+      "path": "baseline/native_hud.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "0a9d7ef4f0e34290f85db66acdc67cfd6b8aa17a9faf2dce648fbdf5c7e1e1c7"
+    },
+    {
+      "path": "baseline/tsx/component_gallery.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "34af8337354d288e5530c41b51b2b91fb36e035b8783b41a77248c5e0b6f0b7c"
+    },
+    {
+      "path": "baseline/tsx/date-open.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "96b42eed1d3e1b72952ba3cc12b618ee799ff12b7570f467a57cc33c8e97b696"
+    },
+    {
+      "path": "baseline/tsx/date-select.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "1a227abf3b6fea7bc9d73c6d6a255f6d38afc318ce17b7d6d89aba36d52e78a6"
+    },
+    {
+      "path": "baseline/tsx/disabled.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "5e413d96f80c47d07169474de37d8f93a576b99525d5ac1cb39d3bd78d613888"
+    },
+    {
+      "path": "baseline/tsx/focus_overlay.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "71ecdacbd94ad850180e4ed949150565bea9e1552e08c7d27041311f55b43879"
+    },
+    {
+      "path": "baseline/tsx/initial.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "f47e398ab435523be1e92b5fe40ab3992abb89fa9e24c4bac326e1966d020385"
+    },
+    {
+      "path": "baseline/tsx/time-open.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "229382e777466b07ff10c95626147dbe3f47846f431ab51e026fcaf88617f158"
+    },
+    {
+      "path": "baseline/vue/component_gallery.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "7be30320d4579c1282579c74fb4ef71e8fc1c4912851cb5ac8bd5b1cc2e1e208"
+    },
+    {
+      "path": "baseline/vue/date-open.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "77e52f90b56e3bfacb2b078b9065075274e61dddd7a9021a4d61e617beb171a3"
+    },
+    {
+      "path": "baseline/vue/date-select.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "bd9fd8aca460620c2b7a8f72829c4fc67f2e8518cf88b30180d82684e3a970b0"
+    },
+    {
+      "path": "baseline/vue/disabled.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "a11775410b9dbb1b9b83fb3d67fe899a1710b235d8f6783bb1c4fbaba69aae29"
+    },
+    {
+      "path": "baseline/vue/focus_overlay.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "7d1ea8813fb30226db5d23ad7f47dd08922843ed6ff0ce4b1cda16a1f06a141c"
+    },
+    {
+      "path": "baseline/vue/initial.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "a11775410b9dbb1b9b83fb3d67fe899a1710b235d8f6783bb1c4fbaba69aae29"
+    },
+    {
+      "path": "baseline/vue/time-open.webp",
+      "width": 1280,
+      "height": 860,
+      "sha256": "9381f10e40027ba5447f305e10743709f98c16c2f158e23860c438dda630cc9e"
+    },
+    {
+      "path": "native_hud.webp",
+      "width": 888,
+      "height": 489,
+      "sha256": "038d21edc7092450f16b089cc31f0b7fb0a8f7d40f5072bfab85d42fdd7d43bd"
+    },
+    {
+      "path": "tsx/component_gallery.webp",
+      "width": 1024,
+      "height": 566,
+      "sha256": "f3b84ad873252b471e6946f0236868e906b82fe2c50a9d1f1deae5cd8cb2c1f8"
+    },
+    {
+      "path": "tsx/date-open.png",
+      "width": 1024,
+      "height": 540,
+      "sha256": "06df2bcd69ecf63ee72e9e7aaec0c0773da756ca5f718a8f8f20902775d01133"
+    },
+    {
+      "path": "tsx/date-open.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "cb98a920c41631cd29731f11f9fa3af864b680370dae3ff01b2ca3a00ade39f4"
+    },
+    {
+      "path": "tsx/date-select.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "6e3039f3d463ed3a67a598ed3af82452ee22615a6917aece30a76244bcf688ca"
+    },
+    {
+      "path": "tsx/disabled.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "fdfc8b6f817abf6df721f639cd4e99379da6d487a0b6bc05bb1648ae9f3a98cf"
+    },
+    {
+      "path": "tsx/focus_overlay.webp",
+      "width": 435,
+      "height": 198,
+      "sha256": "a589a80eae978df18622727bdbca4f6001d89680f01011a03e82fa5a71ed76bb"
+    },
+    {
+      "path": "tsx/initial.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "276a788da4d818ffb84c7de18d7df171c731549c935664fb8369039d3ed9dd82"
+    },
+    {
+      "path": "tsx/time-open.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "c69c727c22f0c8c75d1b3db0153eab9daa449df2d9e7e41d2ae6bee877510075"
+    },
+    {
+      "path": "vue/component_gallery.webp",
+      "width": 1024,
+      "height": 566,
+      "sha256": "7288e6195730c1d6d6c6ca797c950ef14599ef0eca59587e766b1f3231688524"
+    },
+    {
+      "path": "vue/date-open.png",
+      "width": 1024,
+      "height": 540,
+      "sha256": "926dc4de00c30585ca78aeb822be313965ee2b8c980cbc07a8a51e1d907b296c"
+    },
+    {
+      "path": "vue/date-open.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "1488b1ea3ff425920eaa32d7928fbe922ead16e90be270eda7edc060a7b52799"
+    },
+    {
+      "path": "vue/date-select.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "0fc902359ffc3d69949301a1b4e3462a03f1f4b231b48ae3400a4974cae19065"
+    },
+    {
+      "path": "vue/disabled.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "527f6e5e3d3140a8fa40045093c1f5f50a224734113f0858bb794c2e5e461d80"
+    },
+    {
+      "path": "vue/focus_overlay.webp",
+      "width": 435,
+      "height": 198,
+      "sha256": "5ccadb91dae2e293371ced2b08bc6067c5d4f52701ae1fdc2267292c96650881"
+    },
+    {
+      "path": "vue/initial.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "527f6e5e3d3140a8fa40045093c1f5f50a224734113f0858bb794c2e5e461d80"
+    },
+    {
+      "path": "vue/time-open.webp",
+      "width": 1024,
+      "height": 540,
+      "sha256": "c085d075ecd83dd5862f068777b25bb398803282700bb340e32e49baa8b98b2b"
+    }
+  ]
+}
